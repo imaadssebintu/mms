@@ -1,0 +1,258 @@
+<div class="p-4 lg:p-6 space-y-6 animate-in fade-in duration-500">
+    <!-- Header Section -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 px-1 mb-2">
+        <div>
+            <h2 class="text-lg font-black text-slate-900 tracking-tight uppercase flex items-center gap-2.5">
+                <span class="w-1 h-6 bg-gradient-to-b from-slate-400 to-slate-700 rounded-full"></span>
+                System Settings
+            </h2>
+            <div class="flex items-center gap-2 mt-0.5">
+                <span class="text-slate-400 text-[9px] font-bold uppercase tracking-wider">SYSTEM NODE:
+                    CONFIGURATION_MATRIX</span>
+                <span class="w-1 h-1 rounded-full bg-slate-300"></span>
+                <span class="text-slate-600 text-[9px] font-bold uppercase tracking-wider">SECURE PREFERENCES</span>
+            </div>
+        </div>
+        <div class="flex items-center gap-2">
+            <button
+                class="px-4 py-2 bg-gradient-to-br from-indigo-500 to-indigo-600 text-white text-[9px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center gap-2 whitespace-nowrap">
+                <i class="fas fa-save text-[8px]"></i> <span>Save Changes</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <!-- Sidebar Navigation -->
+        <div class="col-span-1">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
+                <nav class="space-y-1">
+                    <button onclick="switchTab('profile')" id="nav-profile" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-50 text-indigo-600 font-bold text-[11px] uppercase tracking-wider transition-all">
+                        <i class="fas fa-user-circle text-sm w-5 text-center"></i>
+                        Profile Settings
+                    </button>
+                    <button onclick="switchTab('preferences')" id="nav-preferences" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-slate-700 font-bold text-[11px] uppercase tracking-wider transition-all">
+                        <i class="fas fa-sliders text-sm w-5 text-center"></i>
+                        App Preferences
+                    </button>
+                    <button onclick="switchTab('security')" id="nav-security" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-slate-700 font-bold text-[11px] uppercase tracking-wider transition-all">
+                        <i class="fas fa-shield-halved text-sm w-5 text-center"></i>
+                        Security & Login
+                    </button>
+                    <button onclick="switchTab('notifications')" id="nav-notifications" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-slate-700 font-bold text-[11px] uppercase tracking-wider transition-all">
+                        <i class="fas fa-bell text-sm w-5 text-center"></i>
+                        Notifications
+                    </button>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="col-span-1 lg:col-span-3">
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden min-h-[500px] transition-all duration-300">
+                
+                <!-- Profile Settings Tab -->
+                <div id="tab-profile" class="p-6 animate-in fade-in duration-500 block">
+                    <div class="border-b border-slate-100 pb-4 mb-6">
+                        <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
+                            <i class="fas fa-user-circle text-indigo-500"></i> Profile Information
+                        </h3>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Manage your personal and company details</p>
+                    </div>
+
+                    <div class="flex items-center gap-6 mb-8">
+                        <div class="relative">
+                            <div class="w-24 h-24 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-3xl font-black text-white shadow-lg shadow-indigo-200">
+                                {{substr .User.FirstName 0 1}}{{substr .User.LastName 0 1}}
+                            </div>
+                            <button class="absolute -bottom-2 -right-2 w-8 h-8 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:border-indigo-200 transition-all shadow-sm">
+                                <i class="fas fa-camera text-[10px]"></i>
+                            </button>
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-black text-slate-900 uppercase tracking-widest">{{.User.FirstName}} {{.User.LastName}}</h4>
+                            <p class="text-[10px] font-bold text-slate-500 mb-2">{{.User.Email}}</p>
+                            <span class="px-2.5 py-1 rounded-md text-[8px] font-black uppercase tracking-tight border bg-indigo-50 text-indigo-600 border-indigo-100">Administrator</span>
+                        </div>
+                    </div>
+
+                    <form class="space-y-5">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">First Name</label>
+                                <input type="text" value="{{.User.FirstName}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Last Name</label>
+                                <input type="text" value="{{.User.LastName}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Email Address</label>
+                                <input type="email" value="{{.User.Email}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Phone Number</label>
+                                <input type="tel" placeholder="Add phone number" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                            </div>
+                        </div>
+                        <div class="space-y-1 pt-2">
+                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Company / Dealership Name</label>
+                            <input type="text" value="{{.User.CompanyName}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Preferences Tab -->
+                <div id="tab-preferences" class="p-6 hidden">
+                    <div class="border-b border-slate-100 pb-4 mb-6">
+                        <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
+                            <i class="fas fa-sliders text-indigo-500"></i> App Preferences
+                        </h3>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Customize your workspace experience</p>
+                    </div>
+
+                    <div class="space-y-6">
+                        <!-- Theme Toggle -->
+                        <div class="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 shadow-sm">
+                                    <i class="fas fa-moon"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-[11px] font-black text-slate-900 uppercase tracking-widest">Dark Mode</h4>
+                                    <p class="text-[9px] font-bold text-slate-400 mt-0.5">Toggle dark theme for the interface (Coming Soon)</p>
+                                </div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer opacity-50">
+                                <input type="checkbox" value="" class="sr-only peer" disabled>
+                                <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-500"></div>
+                            </label>
+                        </div>
+
+                        <!-- Currency -->
+                        <div class="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 shadow-sm">
+                                    <i class="fas fa-money-bill-wave"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-[11px] font-black text-slate-900 uppercase tracking-widest">Default Currency</h4>
+                                    <p class="text-[9px] font-bold text-slate-400 mt-0.5">Set system-wide currency formatting</p>
+                                </div>
+                            </div>
+                            <select class="text-xs font-semibold px-3 py-1.5 bg-white border border-slate-200 rounded-lg outline-none cursor-pointer">
+                                <option value="UGX">UGX (Ugandan Shilling)</option>
+                                <option value="USD">USD (US Dollar)</option>
+                                <option value="KES">KES (Kenyan Shilling)</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security Tab -->
+                <div id="tab-security" class="p-6 hidden">
+                    <div class="border-b border-slate-100 pb-4 mb-6">
+                        <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
+                            <i class="fas fa-shield-halved text-rose-500"></i> Security & Login
+                        </h3>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Manage passwords and authentication</p>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="p-5 border border-slate-100 rounded-xl bg-slate-50/50">
+                            <h4 class="text-xs font-black text-slate-900 uppercase tracking-widest mb-4">Change Password</h4>
+                            <form class="space-y-4">
+                                <div class="space-y-1">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Current Password</label>
+                                    <input type="password" class="w-full md:w-2/3 text-xs font-semibold px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">New Password</label>
+                                    <input type="password" class="w-full md:w-2/3 text-xs font-semibold px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                </div>
+                                <div class="space-y-1">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Confirm New Password</label>
+                                    <input type="password" class="w-full md:w-2/3 text-xs font-semibold px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                </div>
+                                <div class="pt-2">
+                                    <button type="button" class="px-4 py-2 bg-slate-900 text-white text-[9px] font-black uppercase tracking-widest rounded-lg hover:bg-slate-800 transition-all shadow-md">
+                                        Update Password
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Notifications Tab -->
+                <div id="tab-notifications" class="p-6 hidden">
+                    <div class="border-b border-slate-100 pb-4 mb-6">
+                        <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
+                            <i class="fas fa-bell text-amber-500"></i> Notification Preferences
+                        </h3>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Control how you receive system alerts</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div class="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-amber-500 shadow-sm">
+                                    <i class="fas fa-envelope"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-[11px] font-black text-slate-900 uppercase tracking-widest">Email Alerts</h4>
+                                    <p class="text-[9px] font-bold text-slate-400 mt-0.5">Receive daily summaries and debt reminders</p>
+                                </div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" value="" class="sr-only peer" checked>
+                                <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+                            </label>
+                        </div>
+
+                        <div class="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-indigo-500 shadow-sm">
+                                    <i class="fas fa-desktop"></i>
+                                </div>
+                                <div>
+                                    <h4 class="text-[11px] font-black text-slate-900 uppercase tracking-widest">In-App Notifications</h4>
+                                    <p class="text-[9px] font-bold text-slate-400 mt-0.5">Show real-time alerts in the top bar</p>
+                                </div>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" value="" class="sr-only peer" checked>
+                                <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-500"></div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function switchTab(tabId) {
+        // Hide all tabs
+        const tabs = ['profile', 'preferences', 'security', 'notifications'];
+        tabs.forEach(t => {
+            document.getElementById(`tab-${t}`).classList.add('hidden');
+            document.getElementById(`tab-${t}`).classList.remove('block');
+            
+            // Reset nav styling
+            const nav = document.getElementById(`nav-${t}`);
+            nav.className = "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-slate-700 font-bold text-[11px] uppercase tracking-wider transition-all";
+        });
+        
+        // Show active tab
+        document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+        document.getElementById(`tab-${tabId}`).classList.add('block');
+        
+        // Set active nav styling
+        const activeNav = document.getElementById(`nav-${tabId}`);
+        activeNav.className = "w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-50 text-indigo-600 font-bold text-[11px] uppercase tracking-wider transition-all";
+    }
+</script>

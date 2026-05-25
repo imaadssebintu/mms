@@ -644,4 +644,15 @@
 
     // Initial Manifest Fetch
     fetchCars();
+
+    // Check for query params
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('add') === 'true') {
+        openCarModal();
+        // Remove param from url to avoid reopening on refresh
+        window.history.replaceState({}, document.title, window.location.pathname);
+    } else if (urlParams.get('edit')) {
+        editCar(urlParams.get('edit'));
+        window.history.replaceState({}, document.title, window.location.pathname);
+    }
 </script>

@@ -10,6 +10,8 @@ import (
 	"mms/app/routes/dashboard"
 	"mms/app/routes/debts"
 	"mms/app/routes/expenses"
+	"mms/app/routes/reports"
+	"mms/app/routes/settings"
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/logger"
@@ -64,6 +66,8 @@ func main() {
 	clients.SetupClientRoutes(app)
 	expenses.SetupExpenseRoutes(app)
 	debts.SetupDebtRoutes(app)
+	reports.SetupReportRoutes(app)
+	settings.SetupSettingsRoutes(app)
 
 	app.Get("/", func(c *fiber.Ctx) error {
 		return c.Redirect("/auth/login")
