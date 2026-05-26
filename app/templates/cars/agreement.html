@@ -325,6 +325,56 @@
             margin-top: 2px;
         }
 
+        /* ---- Witnesses ---- */
+        .witnesses {
+            margin-top: 40px;
+            padding-top: 20px;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .witnesses-title {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #94a3b8;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .witnesses-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px 40px;
+        }
+
+        .witness-block {
+            text-align: center;
+        }
+
+        .witness-block .witness-signature-line {
+            margin-top: 40px;
+            padding-top: 4px;
+            border-top: 1px solid #94a3b8;
+        }
+
+        .witness-block .witness-label {
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #b0bcc8;
+        }
+
+        .witness-block .witness-sub {
+            font-size: 8px;
+            font-weight: 500;
+            color: #cbd5e1;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-top: 1px;
+        }
+
         /* ---- Footer ---- */
         .footer {
             padding: 20px 48px;
@@ -378,41 +428,88 @@
         }
 
         /* ---- Print Styles ---- */
+        @page {
+            size: A4 portrait;
+            margin: 12mm 15mm 15mm 15mm;
+        }
+
         @media print {
-            body {
-                background: #ffffff;
-                padding: 0;
-                margin: 0;
+            html, body {
+                background: #ffffff !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                width: 100% !important;
+                height: 100% !important;
+            }
+
+            body * {
+                visibility: visible;
             }
 
             .page {
-                max-width: 100%;
-                border-radius: 0;
-                box-shadow: none;
-                margin: 0;
+                max-width: 100% !important;
+                width: 100% !important;
+                border-radius: 0 !important;
+                box-shadow: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
                 page-break-after: avoid;
+                overflow: visible !important;
+                background: #ffffff !important;
             }
 
             .header {
-                padding: 30px 40px 24px;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+                padding: 28px 36px 22px;
             }
 
             .body {
-                padding: 30px 40px 24px;
+                padding: 28px 36px 22px;
             }
 
             .footer {
-                padding: 16px 40px;
+                padding: 14px 36px;
             }
 
             .actions {
                 display: none !important;
             }
-        }
 
-        @page {
-            margin: 15mm;
-            size: A4 portrait;
+            .details-grid {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .summary-bar {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .terms {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .installment-table thead {
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+
+            .signatures {
+                page-break-before: always;
+                break-before: page;
+                margin-top: 0;
+                padding-top: 40px;
+            }
+
+            .signature-line {
+                border-top-color: #0f172a !important;
+            }
+
+            .witness-signature-line {
+                border-top-color: #0f172a !important;
+            }
         }
     </style>
 </head>
@@ -615,6 +712,33 @@
                     <div class="label">Buyer</div>
                     <div class="signature-line"></div>
                     <div class="name">{{.BuyerName}}</div>
+                </div>
+            </div>
+
+            <!-- Witnesses -->
+            <div class="witnesses">
+                <div class="witnesses-title">Witnesses</div>
+                <div class="witnesses-grid">
+                    <div class="witness-block">
+                        <div class="witness-signature-line"></div>
+                        <div class="witness-label">Witness 1</div>
+                        <div class="witness-sub">Signature &amp; Name</div>
+                    </div>
+                    <div class="witness-block">
+                        <div class="witness-signature-line"></div>
+                        <div class="witness-label">Witness 2</div>
+                        <div class="witness-sub">Signature &amp; Name</div>
+                    </div>
+                    <div class="witness-block">
+                        <div class="witness-signature-line"></div>
+                        <div class="witness-label">Witness 3</div>
+                        <div class="witness-sub">Signature &amp; Name</div>
+                    </div>
+                    <div class="witness-block">
+                        <div class="witness-signature-line"></div>
+                        <div class="witness-label">Witness 4</div>
+                        <div class="witness-sub">Signature &amp; Name</div>
+                    </div>
                 </div>
             </div>
         </div>

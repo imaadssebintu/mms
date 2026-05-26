@@ -117,7 +117,7 @@ func ShowAgreement(c *fiber.Ctx) error {
 		"Title":                      "Sale Agreement - MMS Motors",
 		"CurrentPage":                "cars",
 		"User":                       user,
-		"layout":                     "",
+		"layout":                     "layouts/empty",
 		"Car":                        car,
 		"BuyerName":                  buyerName,
 		"BuyerPhone":                 buyerPhone,

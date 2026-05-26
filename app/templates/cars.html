@@ -265,6 +265,17 @@
                     </div>
                 </div>
 
+                <!-- Registration Summary -->
+                <div id="registerPreview" class="hidden p-4 bg-indigo-50/30 rounded-2xl border border-indigo-100 space-y-3 transition-all duration-300">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-clipboard-list text-[10px] text-indigo-400"></i>
+                        <span class="text-[9px] font-black text-indigo-500 uppercase tracking-widest">Registration Summary</span>
+                    </div>
+                    <div id="registerPreviewContent" class="space-y-2">
+                        <!-- Populated by JS -->
+                    </div>
+                </div>
+
                 <div class="flex items-center gap-3 pt-2">
                     <button type="button" onclick="closeCarModal()"
                         class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">Discard</button>
@@ -604,6 +615,8 @@
         toggleSellerMode('search');
 
         carModal.classList.remove('hidden');
+        // Reset registration preview
+        document.getElementById('registerPreview').classList.add('hidden');
         requestAnimationFrame(() => {
             carModal.classList.add('opacity-100');
             const card = carModal.children[0];
@@ -646,6 +659,7 @@
             isNewSellerInput.value = "true";
             clearSelectedSeller();
         }
+        updateRegistrationPreview();
     }
 
     const sellerSearchInput = document.getElementById('sellerSearchInput');
@@ -684,6 +698,7 @@
         document.getElementById('selectedSellerDisplay').classList.remove('hidden');
         sellerSearchInput.parentElement.classList.add('hidden');
         sellerSearchResults.classList.add('hidden');
+        updateRegistrationPreview();
     }
 
     function clearSelectedSeller() {
@@ -693,6 +708,7 @@
         document.getElementById('selectedSellerDisplay').classList.add('hidden');
         sellerSearchInput.parentElement.classList.remove('hidden');
         sellerSearchInput.value = '';
+        updateRegistrationPreview();
     }
 
     async function editCar(id) {
@@ -1032,6 +1048,123 @@
         }
 
         content.innerHTML = html;
+    }
+
+    // ---- Registration Summary Preview ----
+    function updateRegistrationPreview() {
+        const preview = document.getElementById('registerPreview');
+        const content = document.getElementById('registerPreviewContent');
+
+        const make = document.querySelector('[name="make"]').value.trim();
+        const model = document.querySelector('[name="model"]').value.trim();
+        const year = document.querySelector('[name="year"]').value.trim();
+        const plate = document.querySelector('[name="number_plate"]').value.trim();
+        const price = parseFloat(document.querySelector('[name="purchase_price"]').value) || 0;
+        const color = document.querySelector('[name="color"]').value.trim();
+        const engine = document.querySelector('[name="engine_number"]').value.trim();
+        const chassis = document.querySelector('[name="chassis_number"]').value.trim();
+
+        // Seller info
+        const sellerId = document.getElementById('selectedSellerId').value;
+        const isNewSeller = document.getElementById('isNewSeller').value === "true";
+        let sellerName = '';
+        let sellerPhone = '';
+        if (sellerId) {
+            sellerName = document.getElementById('selectedSellerName').textContent;
+            sellerPhone = document.getElementById('selectedSellerPhone').textContent;
+        } else if (isNewSeller) {
+            sellerName = document.querySelector('[name="seller_name"]').value.trim();
+            sellerPhone = document.querySelector('[name="seller_phone"]').value.trim();
+        }
+
+        // Show preview only if at least make+model or plate is filled
+        if (!make && !model && !plate) {
+            preview.classList.add('hidden');
+            return;
+        }
+
+        preview.classList.remove('hidden');
+
+        let html = '';
+
+        // Vehicle card
+        const vehicleName = (make || '???') + (model ? ' ' + model : '') + (year ? ' ' + year : '');
+        html += `
+            <div class="flex items-center gap-2.5 p-2.5 bg-white rounded-xl border border-slate-100">
+                <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-500 flex items-center justify-center text-xs shrink-0">
+                    <i class="fas fa-car-side"></i>
+                </div>
+                <div class="flex flex-col flex-1 min-w-0">
+                    <span class="text-[10px] font-black text-slate-900 uppercase tracking-tight truncate">${vehicleName}</span>
+                    ${plate ? `<span class="text-[8px] font-bold text-indigo-600 uppercase tracking-wider">${plate}</span>` : `<span class="text-[8px] font-bold text-slate-400 italic">No plate set</span>`}
+                </div>
+                ${price > 0 ? `<span class="text-[10px] font-black text-indigo-600 shrink-0">Ush ${price.toLocaleString()}</span>` : ''}
+            </div>
+        `;
+
+        // Specs row (compact)
+        const specs = [];
+        if (color) specs.push({ icon: 'fa-palette', label: color });
+        if (engine) specs.push({ icon: 'fa-cog', label: engine });
+        if (chassis) specs.push({ icon: 'fa-barcode', label: chassis });
+
+        if (specs.length > 0) {
+            html += `
+                <div class="flex flex-wrap gap-1.5 px-2.5">
+                    ${specs.map(function(s) {
+                        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 bg-white rounded-lg border border-slate-100 text-[8px] font-bold text-slate-500">
+                            <i class="fas ${s.icon} text-[7px] text-slate-400"></i>
+                            ${s.label}
+                        </span>`;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        // Seller row
+        if (sellerName) {
+            html += `
+                <div class="flex items-center gap-2 px-2.5 pt-1 border-t border-slate-100">
+                    <i class="fas fa-user-tag text-[9px] text-slate-400 shrink-0"></i>
+                    <span class="text-[9px] font-bold text-slate-600 truncate">${sellerName}</span>
+                    ${sellerPhone && sellerPhone !== 'No contact info' ? `<span class="text-[8px] font-bold text-slate-400">${sellerPhone}</span>` : ''}
+                </div>
+            `;
+        }
+
+        // Ready badge
+        const isComplete = make && model && year && plate;
+        html += `
+            <div class="flex items-center justify-between px-2.5 pt-1 border-t border-slate-100">
+                <span class="text-[8px] font-black text-slate-400 uppercase tracking-wider">${isComplete ? 'Ready to register' : 'Fill required fields'}</span>
+                <span class="text-[8px] font-black uppercase tracking-wider ${isComplete ? 'text-emerald-600' : 'text-amber-500'}">
+                    <i class="fas ${isComplete ? 'fa-check-circle' : 'fa-circle-exclamation'} text-[9px]"></i>
+                    ${isComplete ? 'All set' : 'Incomplete'}
+                </span>
+            </div>
+        `;
+
+        content.innerHTML = html;
+    }
+
+    // Wire registration preview to all relevant inputs
+    function wireRegistrationPreview() {
+        const inputs = [
+            '[name="make"]',
+            '[name="model"]',
+            '[name="year"]',
+            '[name="number_plate"]',
+            '[name="purchase_price"]',
+            '[name="color"]',
+            '[name="engine_number"]',
+            '[name="chassis_number"]',
+            '[name="seller_name"]',
+            '[name="seller_phone"]'
+        ];
+        inputs.forEach(function(sel) {
+            const el = document.querySelector(sel);
+            if (el) el.addEventListener('input', updateRegistrationPreview);
+        });
     }
 
     // Recalculate on price/down payment changes
@@ -1458,6 +1591,9 @@
 
     // ---- Initial Fetch ----
     fetchCars();
+
+    // ---- Registration Preview Init ----
+    wireRegistrationPreview();
 
     // ---- URL Params ----
     const urlParams = new URLSearchParams(window.location.search);
