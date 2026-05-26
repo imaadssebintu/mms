@@ -31,7 +31,7 @@ func GetCarInventoryAPI(c *fiber.Ctx) error {
 
 	// For dashboard inventory, we likely only want cars that are NOT sold
 	sold := false
-	cars, total, err := database.GetAllCars(config.GetDB(), search, &sold, limit, offset)
+	cars, total, err := database.GetAllCars(config.GetDB(), search, &sold, "", limit, offset)
 	if err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to fetch car inventory"})
 	}
@@ -49,7 +49,7 @@ func GetActiveDebtsAPI(c *fiber.Ctx) error {
 	limit, _ := strconv.Atoi(c.Query("limit", "8"))
 	offset := (page - 1) * limit
 
-	debts, total, err := database.GetDebts(config.GetDB(), search, limit, offset)
+	debts, total, err := database.GetDebts(config.GetDB(), search, "", limit, offset)
 	if err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to fetch debts"})
 	}

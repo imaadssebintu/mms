@@ -48,3 +48,31 @@ func CreateClientAPI(c *fiber.Ctx) error {
 
 	return c.Status(201).JSON(client)
 }
+
+func UpdateClientAPI(c *fiber.Ctx) error {
+	id := c.Params("id")
+	client := new(models.Client)
+	if err := c.BodyParser(client); err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
+	}
+
+	if err := database.UpdateClient(config.GetDB(), id, client); err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to update client"})
+	}
+
+	// Fetch updated client
+	updated, err := database.GetClientByID(config.GetDB(), id)
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Client updated but failed to fetch"})
+	}
+
+	return c.JSON(updated)
+}
+
+func DeleteClientAPI(c *fiber.Ctx) error {
+	id := c.Params("id")
+	if err := database.DeleteClient(config.GetDB(), id); err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to delete client"})
+	}
+	return c.JSON(fiber.Map{"message": "Client deleted successfully"})
+}

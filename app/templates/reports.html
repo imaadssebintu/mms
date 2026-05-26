@@ -13,11 +13,39 @@
                 <span class="text-indigo-600 text-[9px] font-bold uppercase tracking-wider">LIVE METRICS</span>
             </div>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-3">
+            <!-- Date Range Filter -->
+            <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-sm">
+                <i class="fas fa-calendar text-[9px] text-slate-400"></i>
+                <input type="date" id="dateFrom"
+                    class="text-[9px] font-bold text-slate-600 uppercase tracking-wider border-0 p-0 outline-none focus:ring-0 bg-transparent w-[110px]"
+                    placeholder="From">
+                <span class="text-slate-300 text-[8px]">—</span>
+                <input type="date" id="dateTo"
+                    class="text-[9px] font-bold text-slate-600 uppercase tracking-wider border-0 p-0 outline-none focus:ring-0 bg-transparent w-[110px]"
+                    placeholder="To">
+                <button onclick="applyDateFilter()"
+                    class="px-2.5 py-1 bg-indigo-500 hover:bg-indigo-600 text-white text-[8px] font-black uppercase tracking-widest rounded-lg transition-all active:scale-95">
+                    Apply
+                </button>
+                <button onclick="clearDateFilter()" id="clearDateBtn"
+                    class="px-2 py-1 text-slate-400 hover:text-rose-500 text-[8px] font-black uppercase tracking-widest transition-all hidden">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
             <button
                 class="px-4 py-2 bg-gradient-to-br from-indigo-500 to-purple-600 text-white text-[9px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center gap-2 whitespace-nowrap">
                 <i class="fas fa-download text-[8px]"></i> <span>Export Full Report</span>
             </button>
+        </div>
+    </div>
+
+    <!-- Active Filter Indicator -->
+    <div id="activeFilterBar" class="hidden px-1">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 bg-indigo-50 border border-indigo-100 rounded-lg text-[9px] font-bold text-indigo-600 uppercase tracking-wider">
+            <i class="fas fa-filter text-[8px]"></i>
+            <span id="activeFilterLabel">Filtered</span>
+            <button onclick="clearDateFilter()" class="ml-1 hover:text-indigo-900 transition-colors"><i class="fas fa-times"></i></button>
         </div>
     </div>
 
@@ -74,12 +102,59 @@
             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Select a report module above to visualize data</p>
         </div>
     </div>
-</div>
+</div><script>
+    let lastReportType = null;
 
-<script>
-    function generateReport(type) {
+    function rerunLastReport() {
+        if (lastReportType) generateReport(lastReportType);
+    }
+
+    function getDateParams() {
+        const from = document.getElementById('dateFrom').value;
+        const to = document.getElementById('dateTo').value;
+        const params = new URLSearchParams();
+        if (from) params.set('from', from);
+        if (to) params.set('to', to);
+        return params.toString();
+    }
+
+    function updateFilterUI() {
+        const from = document.getElementById('dateFrom').value;
+        const to = document.getElementById('dateTo').value;
+        const bar = document.getElementById('activeFilterBar');
+        const clearBtn = document.getElementById('clearDateBtn');
+        const label = document.getElementById('activeFilterLabel');
+
+        if (from || to) {
+            bar.classList.remove('hidden');
+            clearBtn.classList.remove('hidden');
+            const f = from ? new Date(from).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'any';
+            const t = to ? new Date(to).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : 'any';
+            label.textContent = 'From ' + f + ' — To ' + t;
+        } else {
+            bar.classList.add('hidden');
+            clearBtn.classList.add('hidden');
+        }
+    }
+
+    function applyDateFilter() {
+        updateFilterUI();
+        rerunLastReport();
+    }
+
+    function clearDateFilter() {
+        document.getElementById('dateFrom').value = '';
+        document.getElementById('dateTo').value = '';
+        updateFilterUI();
+        rerunLastReport();
+    }
+
+    async function generateReport(type) {
+        lastReportType = type;
+        updateFilterUI();
+
         const container = document.getElementById('reportContainer');
-        
+
         // Show loading state
         container.innerHTML = `
             <div class="flex flex-col items-center justify-center w-full min-h-[300px] animate-pulse">
@@ -88,153 +163,213 @@
                 <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Compiling metrics for ${type} report</p>
             </div>
         `;
-        
-        // Simulate network request/data processing time
-        setTimeout(() => {
-            renderReportUI(type, container);
-        }, 1200);
+
+        try {
+            const qs = getDateParams();
+            const url = '/api/reports/' + type + (qs ? '?' + qs : '');
+            const response = await fetch(url);
+            if (!response.ok) {
+                throw new Error('Failed to fetch report data');
+            }
+            const data = await response.json();
+
+            setTimeout(() => {
+                renderReportUI(type, data, container);
+            }, 400);
+        } catch (err) {
+            container.innerHTML = `
+                <div class="flex flex-col items-center justify-center w-full min-h-[300px] text-center p-10">
+                    <div class="w-16 h-16 bg-rose-50 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-rose-100">
+                        <i class="fas fa-exclamation-triangle text-xl text-rose-400"></i>
+                    </div>
+                    <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Failed to Load Report</h3>
+                    <p class="text-[10px] font-bold text-rose-400 uppercase tracking-widest mt-1">${err.message}</p>
+                    <button onclick="generateReport('${type}')" class="mt-4 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[9px] font-black uppercase tracking-widest rounded-lg transition-all">
+                        <i class="fas fa-redo mr-1"></i> Retry
+                    </button>
+                </div>
+            `;
+        }
     }
 
-    function renderReportUI(type, container) {
-        // Different UI layouts based on the report type
+    function formatCurrency(amount) {
+        return 'Ush ' + Number(amount).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    function formatDate(dateStr) {
+        if (!dateStr) return 'N/A';
+        const d = new Date(dateStr);
+        return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    }
+
+    function renderReportUI(type, data, container) {
+        const qs = getDateParams();
+        const filterTag = qs ? `<span class="text-[9px] text-indigo-500 font-bold ml-2">(Filtered: ${document.getElementById('activeFilterLabel').textContent})</span>` : '';
+
         if (type === 'sales') {
+            const sales = data.recent_sales || [];
+            const salesRows = sales.length > 0 ? sales.map(s => `
+                <div class="flex justify-between items-center text-xs py-2 border-b border-slate-50 last:border-b-0">
+                    <div>
+                        <span class="font-bold text-slate-700">${s.make || ''} ${s.model || ''} ${s.year || ''}</span>
+                        <span class="text-[9px] text-slate-400 ml-2">${s.number_plate || ''}</span>
+                        <span class="text-[9px] text-slate-300 ml-1 block md:inline">${formatDate(s.sold_date)}</span>
+                    </div>
+                    <div class="text-right">
+                        <span class="font-black text-emerald-600">${formatCurrency(s.price)}</span>
+                        <span class="text-[9px] text-slate-400 block">${s.client_name || 'Unknown'}</span>
+                    </div>
+                </div>
+            `).join('') : `<div class="text-center py-6 text-slate-400 text-[10px] font-bold uppercase tracking-widest">No sales recorded yet</div>`;
+
             container.innerHTML = `
                 <div class="w-full p-6 animate-in fade-in duration-500">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
                         <div>
                             <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
                                 <i class="fas fa-chart-line text-emerald-500"></i> Sales Performance Report
+                                ${filterTag}
                             </h3>
                             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Generated: ${new Date().toLocaleDateString()}</p>
                         </div>
                         <div class="flex gap-2">
-                            <span class="px-3 py-1 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-lg text-[10px] font-black uppercase tracking-wider">Total: Ush 45,000,000</span>
+                            <span class="px-3 py-1 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-lg text-[10px] font-black uppercase tracking-wider">Total: ${formatCurrency(data.total_revenue)}</span>
+                            <span class="px-3 py-1 bg-slate-50 text-slate-600 border border-slate-100 rounded-lg text-[10px] font-black uppercase tracking-wider">${data.total_sold || 0} Sold</span>
                         </div>
                     </div>
                     
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                         <div class="p-4 border border-slate-100 rounded-xl bg-slate-50/50 flex flex-col justify-center items-center h-48 group hover:bg-emerald-50/30 transition-colors">
                             <i class="fas fa-arrow-trend-up text-3xl text-emerald-400 mb-3 group-hover:scale-110 transition-transform"></i>
-                            <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Growth Trend</h4>
-                            <p class="text-xl font-black text-emerald-600">+24.5%</p>
+                            <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Revenue</h4>
+                            <p class="text-xl font-black text-emerald-600">${formatCurrency(data.total_revenue)}</p>
                         </div>
                         <div class="p-4 border border-slate-100 rounded-xl bg-slate-50/50">
                             <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 border-b border-slate-200 pb-2">Recent Transactions</h4>
-                            <div class="space-y-3 mt-2">
-                                <div class="flex justify-between items-center text-xs">
-                                    <span class="font-bold text-slate-700">Toyota Vitz 2018</span>
-                                    <span class="font-black text-emerald-600">Ush 22,000,000</span>
-                                </div>
-                                <div class="flex justify-between items-center text-xs">
-                                    <span class="font-bold text-slate-700">Subaru Forester 2015</span>
-                                    <span class="font-black text-emerald-600">Ush 18,500,000</span>
-                                </div>
-                                <div class="flex justify-between items-center text-xs opacity-75">
-                                    <span class="font-bold text-slate-700">Honda Fit 2017</span>
-                                    <span class="font-black text-emerald-600">Ush 14,000,000</span>
-                                </div>
+                            <div class="space-y-0 mt-2">
+                                ${salesRows}
                             </div>
                         </div>
                     </div>
                 </div>
             `;
         } else if (type === 'expenses') {
+            const categories = data.by_category || [];
+            const categoryColors = ['bg-rose-500', 'bg-amber-500', 'bg-indigo-500', 'bg-emerald-500', 'bg-purple-500', 'bg-cyan-500'];
+            const categoryRows = categories.length > 0 ? categories.map((cat, i) => `
+                <div>
+                    <div class="flex justify-between text-[10px] font-black uppercase mb-1">
+                        <span class="text-slate-600">${cat.category || 'General'}</span>
+                        <span class="text-rose-500">${Number(cat.percentage || 0).toFixed(1)}%</span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-1.5">
+                        <div class="${categoryColors[i % categoryColors.length]} h-1.5 rounded-full transition-all duration-700" style="width: ${Math.min(cat.percentage || 0, 100)}%"></div>
+                    </div>
+                    <div class="flex justify-between text-[9px] text-slate-400 mt-0.5">
+                        <span>${formatCurrency(cat.total)}</span>
+                        <span>${cat.count || 0} entries</span>
+                    </div>
+                </div>
+            `).join('') : `<div class="text-center py-6 text-slate-400 text-[10px] font-bold uppercase tracking-widest">No expenses recorded yet</div>`;
+
             container.innerHTML = `
                 <div class="w-full p-6 animate-in fade-in duration-500">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
                         <div>
                             <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
                                 <i class="fas fa-chart-pie text-rose-500"></i> Expenditure Analysis
+                                ${filterTag}
                             </h3>
                             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Generated: ${new Date().toLocaleDateString()}</p>
                         </div>
                         <div class="flex gap-2">
-                            <span class="px-3 py-1 bg-rose-50 text-rose-600 border border-rose-100 rounded-lg text-[10px] font-black uppercase tracking-wider">Spend: Ush 5,200,000</span>
+                            <span class="px-3 py-1 bg-rose-50 text-rose-600 border border-rose-100 rounded-lg text-[10px] font-black uppercase tracking-wider">Spend: ${formatCurrency(data.total_spend)}</span>
+                            <span class="px-3 py-1 bg-slate-50 text-slate-600 border border-slate-100 rounded-lg text-[10px] font-black uppercase tracking-wider">${data.total_count || 0} Expenses</span>
                         </div>
                     </div>
                     
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div class="col-span-1 p-4 border border-slate-100 rounded-xl bg-slate-50/50 flex flex-col justify-center items-center h-48">
-                            <div class="relative w-24 h-24 rounded-full border-8 border-rose-500 border-r-amber-400 border-b-indigo-400 flex items-center justify-center mb-3 shadow-inner">
+                            <div class="relative w-24 h-24 rounded-full ${categories.length >= 3 ?
+                                'border-8 border-rose-500 border-r-amber-400 border-b-indigo-400' :
+                                categories.length === 2 ? 'border-8 border-rose-500 border-r-amber-400' :
+                                'border-8 border-rose-500'} 
+                                flex items-center justify-center mb-3 shadow-inner">
                                 <i class="fas fa-wallet text-rose-400 text-xl"></i>
                             </div>
                             <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Cost Distribution</h4>
+                            <p class="text-[9px] text-slate-400 mt-1">${categories.length} categories</p>
                         </div>
                         <div class="col-span-2 p-4 border border-slate-100 rounded-xl bg-slate-50/50">
-                            <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 border-b border-slate-200 pb-2">Top Categories</h4>
+                            <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 border-b border-slate-200 pb-2">Spend by Category</h4>
                             <div class="space-y-4 mt-3">
-                                <div>
-                                    <div class="flex justify-between text-[10px] font-black uppercase mb-1">
-                                        <span class="text-slate-600">Maintenance</span>
-                                        <span class="text-rose-500">45%</span>
-                                    </div>
-                                    <div class="w-full bg-slate-200 rounded-full h-1.5"><div class="bg-rose-500 h-1.5 rounded-full" style="width: 45%"></div></div>
-                                </div>
-                                <div>
-                                    <div class="flex justify-between text-[10px] font-black uppercase mb-1">
-                                        <span class="text-slate-600">Fuel & Transport</span>
-                                        <span class="text-amber-500">30%</span>
-                                    </div>
-                                    <div class="w-full bg-slate-200 rounded-full h-1.5"><div class="bg-amber-500 h-1.5 rounded-full" style="width: 30%"></div></div>
-                                </div>
-                                <div>
-                                    <div class="flex justify-between text-[10px] font-black uppercase mb-1">
-                                        <span class="text-slate-600">Operations</span>
-                                        <span class="text-indigo-500">25%</span>
-                                    </div>
-                                    <div class="w-full bg-slate-200 rounded-full h-1.5"><div class="bg-indigo-500 h-1.5 rounded-full" style="width: 25%"></div></div>
-                                </div>
+                                ${categoryRows}
                             </div>
                         </div>
                     </div>
                 </div>
             `;
         } else if (type === 'fleet') {
+            const valuation = Number(data.total_valuation || 0);
+            const avgMargin = Number(data.avg_margin || 0).toFixed(1);
+
             container.innerHTML = `
                 <div class="w-full p-6 animate-in fade-in duration-500">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
                         <div>
                             <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
                                 <i class="fas fa-car text-indigo-500"></i> Fleet Valuation Report
+                                ${filterTag}
                             </h3>
                             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Generated: ${new Date().toLocaleDateString()}</p>
                         </div>
                         <div class="flex gap-2">
-                            <span class="px-3 py-1 bg-indigo-50 text-indigo-600 border border-indigo-100 rounded-lg text-[10px] font-black uppercase tracking-wider">Assets: 14 Active</span>
+                            <span class="px-3 py-1 bg-indigo-50 text-indigo-600 border border-indigo-100 rounded-lg text-[10px] font-black uppercase tracking-wider">Assets: ${formatCurrency(valuation)}</span>
+                            <span class="px-3 py-1 bg-slate-50 text-slate-600 border border-slate-100 rounded-lg text-[10px] font-black uppercase tracking-wider">${data.total_cars || 0} Total</span>
                         </div>
                     </div>
                     
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        <div class="p-4 border border-slate-100 rounded-xl bg-indigo-50/30 text-center">
-                            <h4 class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Available Inventory</h4>
-                            <p class="text-lg font-black text-indigo-600">8 Units</p>
+                        <div class="p-4 border border-slate-100 rounded-xl bg-indigo-50/30 text-center group hover:bg-indigo-50 transition-colors">
+                            <h4 class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Available</h4>
+                            <p class="text-lg font-black text-indigo-600 group-hover:scale-110 transition-transform">${data.available_cars || 0}</p>
                         </div>
-                        <div class="p-4 border border-slate-100 rounded-xl bg-indigo-50/30 text-center">
-                            <h4 class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Reserved/Pending</h4>
-                            <p class="text-lg font-black text-amber-500">2 Units</p>
+                        <div class="p-4 border border-slate-100 rounded-xl bg-amber-50/30 text-center group hover:bg-amber-50 transition-colors">
+                            <h4 class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Sold</h4>
+                            <p class="text-lg font-black text-amber-500 group-hover:scale-110 transition-transform">${data.sold_cars || 0}</p>
                         </div>
-                        <div class="p-4 border border-slate-100 rounded-xl bg-indigo-50/30 text-center">
-                            <h4 class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Sold (YTD)</h4>
-                            <p class="text-lg font-black text-emerald-500">12 Units</p>
+                        <div class="p-4 border border-slate-100 rounded-xl bg-emerald-50/30 text-center group hover:bg-emerald-50 transition-colors">
+                            <h4 class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Valuation</h4>
+                            <p class="text-lg font-black text-emerald-600 group-hover:scale-110 transition-transform">${valuation >= 1000000 ? (valuation / 1000000).toFixed(1) + 'M' : valuation >= 1000 ? (valuation / 1000).toFixed(0) + 'K' : valuation}</p>
                         </div>
-                        <div class="p-4 border border-slate-100 rounded-xl bg-indigo-50/30 text-center">
+                        <div class="p-4 border border-slate-100 rounded-xl bg-purple-50/30 text-center group hover:bg-purple-50 transition-colors">
                             <h4 class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Avg Margin</h4>
-                            <p class="text-lg font-black text-slate-700">18.5%</p>
+                            <p class="text-lg font-black text-purple-600 group-hover:scale-110 transition-transform">${avgMargin}%</p>
                         </div>
                     </div>
                     
-                    <div class="mt-4 p-4 border border-slate-100 rounded-xl bg-slate-50/50 flex items-center justify-center h-24 overflow-hidden">
-                        <div class="w-full flex items-end justify-around h-full pt-4 opacity-70">
-                            <div class="w-8 bg-indigo-200 rounded-t-sm" style="height: 40%"></div>
-                            <div class="w-8 bg-indigo-300 rounded-t-sm" style="height: 60%"></div>
-                            <div class="w-8 bg-indigo-400 rounded-t-sm" style="height: 45%"></div>
-                            <div class="w-8 bg-indigo-500 rounded-t-sm" style="height: 80%"></div>
-                            <div class="w-8 bg-indigo-600 rounded-t-sm" style="height: 65%"></div>
-                            <div class="w-8 bg-indigo-700 rounded-t-sm" style="height: 90%"></div>
+                    <div class="mt-4 p-4 border border-slate-100 rounded-xl bg-slate-50/50">
+                        <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Fleet Summary</h4>
+                        <div class="grid grid-cols-2 gap-4 text-xs">
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                                <span class="font-bold text-slate-600">Total Cars: <span class="text-slate-900">${data.total_cars || 0}</span></span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
+                                <span class="font-bold text-slate-600">Available: <span class="text-indigo-600">${data.available_cars || 0}</span></span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                                <span class="font-bold text-slate-600">Sold: <span class="text-emerald-600">${data.sold_cars || 0}</span></span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="w-2 h-2 rounded-full bg-purple-400"></span>
+                                <span class="font-bold text-slate-600">Avg Margin: <span class="text-purple-600">${avgMargin}%</span></span>
+                            </div>
                         </div>
                     </div>
                 </div>
             `;
         }
-    }
-</script>
+    }</script>

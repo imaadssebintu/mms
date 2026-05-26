@@ -199,6 +199,23 @@
                     </div>
                 </div>
 
+                <div id="expenseDeleteConfirmArea" class="hidden pt-3 border-t border-red-100">
+                    <p class="text-[10px] font-bold text-rose-600 uppercase tracking-widest mb-3">
+                        <i class="fas fa-exclamation-triangle mr-1"></i> Are you sure? This cannot be undone.
+                    </p>
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="cancelExpenseDelete()"
+                            class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">
+                            Cancel
+                        </button>
+                        <button type="button" onclick="confirmExpenseDelete()"
+                            class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-700 uppercase transition-all flex items-center justify-center gap-2">
+                            <i class="fas fa-trash"></i>
+                            Delete Expense
+                        </button>
+                    </div>
+                </div>
+
                 <div class="flex items-center gap-3 pt-2">
                     <button type="button" onclick="closeExpenseModal()"
                         class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">
@@ -254,6 +271,9 @@
     let hasMore = true;
     let searchTerm = "";
     let activeAssetTab = "vehicles";
+    let isExpenseEditMode = false;
+    let isExpenseDeleteMode = false;
+    let currentExpenseId = null;
 
     const tableBody = document.getElementById('expensesTableBody');
     const loadingIndicator = document.getElementById('loadingIndicator');
@@ -329,9 +349,14 @@
                             <span class="text-[10px] font-black text-rose-600 tracking-tight">Ush ${expense.amount.toLocaleString()}</span>
                         </td>
                         <td class="px-5 py-3 text-right">
-                            <button onclick="deleteExpense('${expense.id}')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-500 rounded-lg transition-all shadow-sm ml-auto">
-                                <i class="fas fa-trash text-[9px]"></i>
-                            </button>
+                            <div class="flex justify-end gap-1.5">
+                                <button onclick="editExpense('${expense.id}')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-500 rounded-lg transition-all shadow-sm">
+                                    <i class="fas fa-edit text-[9px]"></i>
+                                </button>
+                                <button onclick="deleteExpense('${expense.id}')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-500 rounded-lg transition-all shadow-sm">
+                                    <i class="fas fa-trash text-[9px]"></i>
+                                </button>
+                            </div>
                         </td>
                     `;
                     tableBody.appendChild(row);
@@ -364,16 +389,20 @@
 
     async function openAssetSelector() {
         assetModal.classList.remove('hidden');
-        setTimeout(() => {
+        requestAnimationFrame(() => {
             assetModal.classList.add('opacity-100');
-            assetModal.children[0].classList.replace('scale-95', 'scale-100');
-        }, 10);
+            const card = assetModal.children[0];
+            card.classList.remove('scale-95', 'translate-y-4');
+            card.classList.add('scale-100', 'translate-y-0');
+        });
         fetchSelectionItems();
     }
 
     function closeAssetSelector() {
         assetModal.classList.remove('opacity-100');
-        assetModal.children[0].classList.replace('scale-100', 'scale-95');
+        const card = assetModal.children[0];
+        card.classList.remove('scale-100', 'translate-y-0');
+        card.classList.add('scale-95', 'translate-y-4');
         setTimeout(() => assetModal.classList.add('hidden'), 300);
     }
 
@@ -456,6 +485,7 @@
 
     document.getElementById('expenseForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (isExpenseDeleteMode) return;
         const formData = new FormData(e.target);
         const data = Object.fromEntries(formData.entries());
         data.amount = parseFloat(data.amount);
@@ -463,38 +493,197 @@
         if (!data.car_id) delete data.car_id;
         if (!data.client_id) delete data.client_id;
 
+        const submitBtn = e.target.querySelector('button[type="submit"]');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+
         try {
-            const res = await fetch('/api/expenses/', {
-                method: 'POST',
+            const url = isExpenseEditMode ? `/api/expenses/${currentExpenseId}` : '/api/expenses/';
+            const method = isExpenseEditMode ? 'PUT' : 'POST';
+            const res = await fetch(url, {
+                method,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(data)
             });
-            if (res.ok) { closeExpenseModal(); fetchExpenses(true); e.target.reset(); }
-        } catch (err) { console.error(err); }
+            if (res.ok) { closeExpenseModal(); fetchExpenses(true); e.target.reset(); showToast(isExpenseEditMode ? 'Expense updated' : 'Expense recorded', 'success'); }
+            else { showToast('Operation failed', 'error'); submitBtn.disabled = false; submitBtn.innerHTML = originalText; }
+        } catch (err) { console.error(err); showToast('Operation failed', 'error'); submitBtn.disabled = false; submitBtn.innerHTML = originalText; }
     });
 
-    async function deleteExpense(id) {
-        if (!confirm('Are you sure you want to delete this record?')) return;
+    function deleteExpense(id) {
+        isExpenseEditMode = false;
+        isExpenseDeleteMode = true;
+        currentExpenseId = id;
+        fetch('/api/expenses/' + id).then(function(r) { if (!r.ok) throw new Error(); return r.json(); }).then(function(expense) {
+            document.querySelector('[name="date"]').value = expense.date ? expense.date.slice(0, 10) : '';
+            document.querySelector('[name="category"]').value = expense.category || '';
+            document.querySelector('[name="description"]').value = expense.description || '';
+            document.querySelector('[name="amount"]').value = expense.amount || 0;
+            if (expense.car_id) {
+                document.getElementById('selectedAssetId').value = expense.car_id;
+                document.getElementById('selectedAssetDisplay').value = (expense.car_plate || 'Vehicle') + ' (Vehicle)';
+            } else if (expense.client_id) {
+                document.getElementById('selectedClientId').value = expense.client_id;
+                document.getElementById('selectedAssetDisplay').value = (expense.client_name || 'Client') + ' (Client)';
+            } else {
+                document.getElementById('selectedAssetDisplay').value = 'General Expense / No Asset';
+            }
+            document.querySelector('.px-6.py-5.border-b h3').textContent = 'Delete Expense';
+            document.querySelector('.px-6.py-5.border-b span').textContent = 'Warning - irreversible action';
+            document.querySelector('#expenseForm button[type="submit"]').style.display = 'none';
+            document.getElementById('expenseDeleteConfirmArea').classList.remove('hidden');
+            document.querySelectorAll('#expenseForm input, #expenseForm textarea, #expenseForm select').forEach(el => el.disabled = true);
+            document.getElementById('expenseModal').classList.remove('hidden');
+            requestAnimationFrame(() => {
+                document.getElementById('expenseModal').classList.add('opacity-100');
+                const card = document.getElementById('expenseModal').children[0];
+                card.classList.remove('scale-95', 'translate-y-4');
+                card.classList.add('scale-100', 'translate-y-0');
+            });
+        }).catch(function(err) { console.error(err); showToast('Failed to load expense', 'error'); });
+    }
+
+    function cancelExpenseDelete() {
+        isExpenseDeleteMode = false;
+        document.getElementById('expenseDeleteConfirmArea').classList.add('hidden');
+        document.querySelector('#expenseForm button[type="submit"]').style.display = '';
+        document.querySelector('#expenseForm button[type="submit"]').innerHTML = '<i class="fas fa-check"></i> Save Changes';
+        if (!isExpenseEditMode) { closeExpenseModal(); }
+    }
+
+    async function confirmExpenseDelete() {
+        if (!currentExpenseId) return;
         try {
-            const res = await fetch(`/api/expenses/${id}`, { method: 'DELETE' });
-            if (res.ok) fetchExpenses(true);
-        } catch (err) { console.error(err); }
+            const res = await fetch('/api/expenses/' + currentExpenseId, { method: 'DELETE' });
+            if (res.ok) { closeExpenseModal(); fetchExpenses(true); showToast('Expense deleted', 'success'); }
+            else { showToast('Failed to delete', 'error'); }
+        } catch (err) { console.error(err); showToast('Failed to delete', 'error'); }
     }
 
     function openExpenseModal() {
+        isExpenseEditMode = false;
+        isExpenseDeleteMode = false;
+        currentExpenseId = null;
+        document.getElementById('expenseForm').reset();
+        document.getElementById('expenseDeleteConfirmArea').classList.add('hidden');
+        document.querySelector('#expenseForm button[type="submit"]').style.display = '';
+        document.querySelectorAll('#expenseForm input, #expenseForm textarea, #expenseForm select').forEach(el => el.disabled = false);
+        document.querySelector('.px-6.py-5.border-b h3').textContent = 'Record Expenditure';
+        document.querySelector('.px-6.py-5.border-b span').textContent = 'Authorized financial outflow registration';
+        document.querySelector('#expenseForm button[type="submit"]').innerHTML = '<i class="fas fa-plus"></i> Finalize Transaction';
+        document.getElementById('selectedAssetId').value = '';
+        document.getElementById('selectedClientId').value = '';
+        document.getElementById('selectedAssetDisplay').value = '';
+
         document.getElementById('expenseModal').classList.remove('hidden');
-        setTimeout(() => {
+        requestAnimationFrame(() => {
             document.getElementById('expenseModal').classList.add('opacity-100');
-            document.getElementById('expenseModal').children[0].classList.replace('scale-95', 'scale-100');
-        }, 10);
+            const card = document.getElementById('expenseModal').children[0];
+            card.classList.remove('scale-95', 'translate-y-4');
+            card.classList.add('scale-100', 'translate-y-0');
+        });
         document.querySelector('[name="date"]').valueAsDate = new Date();
+    }
+
+    async function editExpense(id) {
+        try {
+            const response = await fetch('/api/expenses/' + id);
+            if (!response.ok) throw new Error('Failed to fetch expense');
+            const expense = await response.json();
+
+            isExpenseEditMode = true;
+            currentExpenseId = id;
+
+            document.querySelector('[name="date"]').value = expense.date ? expense.date.slice(0, 10) : '';
+            document.querySelector('[name="category"]').value = expense.category || 'General';
+            document.querySelector('[name="description"]').value = expense.description || '';
+            document.querySelector('[name="amount"]').value = expense.amount || 0;
+
+            if (expense.car_id) {
+                document.getElementById('selectedAssetId').value = expense.car_id;
+                document.getElementById('selectedAssetDisplay').value = (expense.car_plate || 'Vehicle') + ' (Vehicle)';
+                document.getElementById('selectedAssetDisplay').className = 'w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none cursor-pointer bg-white transition-all text-indigo-600 font-black';
+            } else if (expense.client_id) {
+                document.getElementById('selectedClientId').value = expense.client_id;
+                document.getElementById('selectedAssetDisplay').value = (expense.client_name || 'Client') + ' (Client)';
+                document.getElementById('selectedAssetDisplay').className = 'w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none cursor-pointer bg-white transition-all text-emerald-600 font-black';
+            } else {
+                document.getElementById('selectedAssetDisplay').value = 'General Expense / No Asset';
+            }                document.querySelector('.px-6.py-5.border-b h3').textContent = 'Edit Expenditure';
+            document.querySelector('.px-6.py-5.border-b span').textContent = 'Modify financial outflow record';
+            document.querySelector('#expenseForm button[type="submit"]').innerHTML = '<i class="fas fa-check"></i> Save Changes';
+            document.getElementById('expenseDeleteConfirmArea').classList.add('hidden');
+            document.querySelector('#expenseForm button[type="submit"]').style.display = '';
+
+            document.getElementById('expenseModal').classList.remove('hidden');
+            requestAnimationFrame(() => {
+                document.getElementById('expenseModal').classList.add('opacity-100');
+                const card = document.getElementById('expenseModal').children[0];
+                card.classList.remove('scale-95', 'translate-y-4');
+                card.classList.add('scale-100', 'translate-y-0');
+            });
+        } catch (err) {
+            console.error(err);
+            showToast('Failed to load expense data', 'error');
+        }
     }
 
     function closeExpenseModal() {
         document.getElementById('expenseModal').classList.remove('opacity-100');
-        document.getElementById('expenseModal').children[0].classList.replace('scale-100', 'scale-95');
+        const card = document.getElementById('expenseModal').children[0];
+        card.classList.remove('scale-100', 'translate-y-0');
+        card.classList.add('scale-95', 'translate-y-4');
         setTimeout(() => document.getElementById('expenseModal').classList.add('hidden'), 300);
+    }
+
+    function showToast(msg, type) {
+        const t = document.getElementById('toast');
+        const ti = document.getElementById('toastInner');
+        const ic = document.getElementById('toastIcon');
+        const tm = document.getElementById('toastMessage');
+        const tp = document.getElementById('toastProgress');
+
+        tm.textContent = msg;
+        ti.className = 'px-5 py-3 rounded-xl shadow-2xl border flex items-center gap-3 min-w-[280px] overflow-hidden relative';
+        if (type === 'success') {
+            ti.className += ' bg-emerald-50 border-emerald-200 text-emerald-700';
+            ic.className = 'fas fa-check-circle text-emerald-500 text-sm shrink-0';
+        } else {
+            ti.className += ' bg-rose-50 border-rose-200 text-rose-700';
+            ic.className = 'fas fa-exclamation-circle text-rose-500 text-sm shrink-0';
+        }
+
+        t.classList.remove('hidden');
+        tp.style.width = '100%';
+        tp.classList.remove('toast-progress');
+        ti.classList.remove('toast-enter', 'toast-exit');
+
+        void tp.offsetWidth;
+        void ti.offsetWidth;
+
+        ti.classList.add('toast-enter');
+        tp.classList.add('toast-progress');
+
+        clearTimeout(t._hideTimeout);
+        t._hideTimeout = setTimeout(() => {
+            ti.classList.remove('toast-enter');
+            ti.classList.add('toast-exit');
+            setTimeout(() => {
+                t.classList.add('hidden');
+                tp.classList.remove('toast-progress');
+            }, 300);
+        }, 3500);
     }
 
     fetchExpenses();
 </script>
+
+<!-- Toast Notification -->
+<div id="toast" class="fixed top-6 right-6 z-[200] hidden">
+    <div id="toastInner" class="px-5 py-3 rounded-xl shadow-2xl border flex items-center gap-3 min-w-[280px] overflow-hidden relative">
+        <i id="toastIcon" class="fas fa-check-circle text-sm shrink-0"></i>
+        <span id="toastMessage" class="text-[11px] font-black uppercase tracking-widest flex-1"></span>
+        <div id="toastProgress" class="absolute bottom-0 left-0 h-0.5 bg-current opacity-30" style="width:100%"></div>
+    </div>
+</div>

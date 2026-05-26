@@ -15,4 +15,6 @@ func SetupClientRoutes(app *fiber.App) {
 	clients.Get("/", GetClientsAPI)
 	clients.Get("/:id", GetClientAPI)
 	clients.Post("/", CreateClientAPI)
+	clients.Put("/:id", UpdateClientAPI)
+	clients.Delete("/:id", DeleteClientAPI)
 }

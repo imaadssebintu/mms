@@ -21,7 +21,9 @@ func GetCarsAPI(c *fiber.Ctx) error {
 		sellable = &b
 	}
 
-	cars, total, err := database.GetAllCars(config.GetDB(), search, sellable, limit, offset)
+	clientID := c.Query("client_id", "")
+
+	cars, total, err := database.GetAllCars(config.GetDB(), search, sellable, clientID, limit, offset)
 	if err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to fetch cars"})
 	}

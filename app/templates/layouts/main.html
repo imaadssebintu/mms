@@ -84,6 +84,93 @@
             color: #4f46e5;
             border-left: 3px solid #6366f1;
         }
+
+        /* === Smooth Modal & Toast Transitions === */
+
+        /* Modal backdrop fade */
+        .modal-backdrop {
+            transition: opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), backdrop-filter 0.3s ease;
+        }
+
+        /* Modal card entrance: slide up + scale + fade */
+        .modal-card {
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Toast slide-in with bounce */
+        .toast-enter {
+            animation: toastSlideIn 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        .toast-exit {
+            animation: toastSlideOut 0.3s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        /* Toast progress bar */
+        .toast-progress {
+            animation: toastProgress 3.5s linear forwards;
+        }
+
+        /* Shake for delete confirmations */
+        .shake {
+            animation: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+        }
+
+        /* Form field staggered entry */
+        .form-field-enter {
+            animation: fieldFadeIn 0.4s ease-out forwards;
+            opacity: 0;
+        }
+
+        .form-field-enter:nth-child(1) { animation-delay: 0.02s; }
+        .form-field-enter:nth-child(2) { animation-delay: 0.04s; }
+        .form-field-enter:nth-child(3) { animation-delay: 0.06s; }
+        .form-field-enter:nth-child(4) { animation-delay: 0.08s; }
+        .form-field-enter:nth-child(5) { animation-delay: 0.10s; }
+        .form-field-enter:nth-child(6) { animation-delay: 0.12s; }
+
+        @keyframes toastSlideIn {
+            0% { transform: translateX(100%); opacity: 0; }
+            60% { transform: translateX(-8px); opacity: 1; }
+            80% { transform: translateX(4px); }
+            100% { transform: translateX(0); opacity: 1; }
+        }
+
+        @keyframes toastSlideOut {
+            0% { transform: translateX(0); opacity: 1; }
+            100% { transform: translateX(100%); opacity: 0; }
+        }
+
+        @keyframes toastProgress {
+            0% { width: 100%; }
+            100% { width: 0%; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            10%, 30%, 50%, 70%, 90% { transform: translateX(-2px); }
+            20%, 40%, 60%, 80% { transform: translateX(2px); }
+        }
+
+        @keyframes fieldFadeIn {
+            0% { opacity: 0; transform: translateY(6px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Modal entrance override classes */
+        .modal-enter-active {
+            opacity: 1 !important;
+        }
+
+        .modal-card-enter-active {
+            transform: scale(1) translateY(0) !important;
+            opacity: 1 !important;
+        }
+
+        .modal-card-exit {
+            transform: scale(0.95) translateY(8px) !important;
+            opacity: 0 !important;
+        }
     </style>
 </head>
 

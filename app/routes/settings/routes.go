@@ -7,5 +7,16 @@ import (
 )
 
 func SetupSettingsRoutes(app *fiber.App) {
+	// UI Route
 	app.Get("/settings", auth.AuthMiddleware, ShowSettings)
+
+	// API Routes
+	api := app.Group("/api/settings")
+	api.Use(auth.AuthMiddleware)
+
+	api.Put("/profile", UpdateProfileAPI)
+	api.Put("/password", UpdatePasswordAPI)
+	api.Get("/preferences", GetPreferencesAPI)
+	api.Put("/preferences", UpdatePreferencesAPI)
+	api.Get("/refresh-user", RefreshUserAPI)
 }

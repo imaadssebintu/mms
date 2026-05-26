@@ -15,4 +15,8 @@ func SetupDebtRoutes(app *fiber.App) {
 	debts.Use(auth.AuthMiddleware)
 
 	debts.Get("/", GetDebtsAPI)
+	debts.Post("/", CreateDebtAPI)
+	debts.Get("/:id", GetDebtAPI)
+	debts.Put("/:id", UpdateDebtAPI)
+	debts.Delete("/:id", DeleteDebtAPI)
 }

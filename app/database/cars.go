@@ -2,6 +2,7 @@ package database
 
 import (
 	"database/sql"
+	"fmt"
 	"mms/app/models"
 )
 
@@ -16,14 +17,22 @@ func CreateCar(db *sql.DB, car *models.Car) error {
 	).Scan(&car.ID, &car.CreatedAt, &car.UpdatedAt)
 }
 
-func GetAllCars(db *sql.DB, search string, sold *bool, limit, offset int) ([]*models.Car, int, error) {
+func GetAllCars(db *sql.DB, search string, sold *bool, clientID string, limit, offset int) ([]*models.Car, int, error) {
 	var total int
 	whereClause := "WHERE (make ILIKE $1 OR model ILIKE $1 OR number_plate ILIKE $1)"
 	args := []interface{}{"%" + search + "%"}
+	argIdx := 1
 
 	if sold != nil {
-		whereClause += " AND sold = $2"
+		argIdx++
+		whereClause += fmt.Sprintf(" AND sold = $%d", argIdx)
 		args = append(args, *sold)
+	}
+
+	if clientID != "" {
+		argIdx++
+		whereClause += fmt.Sprintf(" AND (client_id = $%d OR seller_id = $%d)", argIdx, argIdx)
+		args = append(args, clientID)
 	}
 
 	countQuery := `SELECT COUNT(*) FROM cars ` + whereClause

@@ -299,15 +299,32 @@
                     </div>
                 </div>
 
+                <div id="carDeleteConfirmArea" class="hidden pt-3 border-t border-red-100">
+                    <p class="text-[10px] font-bold text-rose-600 uppercase tracking-widest mb-3">
+                        <i class="fas fa-exclamation-triangle mr-1"></i> Are you sure? This cannot be undone.
+                    </p>
+                    <div class="flex items-center gap-3">
+                        <button type="button" onclick="cancelCarDelete()"
+                            class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">
+                            Cancel
+                        </button>
+                        <button type="button" onclick="confirmCarDelete()"
+                            class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-700 uppercase transition-all flex items-center justify-center gap-2">
+                            <i class="fas fa-trash"></i>
+                            Delete Vehicle
+                        </button>
+                    </div>
+                </div>
+
                 <div class="flex items-center gap-3 pt-2">
                     <button type="button" onclick="closeCarModal()"
                         class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">
                         Discard
                     </button>
-                    <button type="submit"
+                    <button type="submit" id="carSubmitBtn"
                         class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-slate-900 hover:bg-slate-800 uppercase shadow-lg transition-all flex items-center justify-center gap-2">
                         <i class="fas fa-plus"></i>
-                        Finalize Registration
+                        <span id="carSubmitText">Finalize Registration</span>
                     </button>
                 </div>
             </form>
@@ -321,6 +338,8 @@
     let hasMore = true;
     let searchTerm = "";
     let isEdit = false;
+    let isDeleteMode = false;
+    let currentCarId = null;
 
     const tableBody = document.getElementById('carsTableBody');
     const loadingIndicator = document.getElementById('loadingIndicator');
@@ -387,7 +406,7 @@
                             <span class="px-2.5 py-1 rounded-full text-[8px] font-black uppercase tracking-tight border ${statusClass}">${statusText}</span>
                         </td>
                         <td class="px-5 py-3 text-right">
-                            <div class="flex justify-end gap-1.5 opacity-0 group-hover:opacity-100 transition-all duration-300">
+                            <div class="flex justify-end gap-1.5 transition-all duration-300">
                                 <button onclick="editCar('${car.id}')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-500 rounded-lg transition-all shadow-sm">
                                     <i class="fas fa-edit text-[9px]"></i>
                                 </button>
@@ -430,10 +449,12 @@
         toggleSellerMode('search');
 
         carModal.classList.remove('hidden');
-        setTimeout(() => {
+        requestAnimationFrame(() => {
             carModal.classList.add('opacity-100');
-            carModal.children[0].classList.replace('scale-95', 'scale-100');
-        }, 10);
+            const card = carModal.children[0];
+            card.classList.remove('scale-95', 'translate-y-4');
+            card.classList.add('scale-100', 'translate-y-0');
+        });
     }
 
     // Seller UI Logic
@@ -530,7 +551,9 @@
 
     function closeCarModal() {
         carModal.classList.remove('opacity-100');
-        carModal.children[0].classList.replace('scale-100', 'scale-95');
+        const card = carModal.children[0];
+        card.classList.remove('scale-100', 'translate-y-0');
+        card.classList.add('scale-95', 'translate-y-4');
         setTimeout(() => carModal.classList.add('hidden'), 300);
     }
 
@@ -566,16 +589,70 @@
     }
 
     async function deleteCar(id) {
-        if (!confirm('CRITICAL: Permanent removal of asset record?')) return;
+        isEdit = false;
+        isDeleteMode = true;
+        currentCarId = id;
         try {
-            const response = await fetch(`/api/cars/${id}`, { method: 'DELETE' });
+            const response = await fetch(`/api/cars/${id}`);
+            if (!response.ok) throw new Error('Failed to fetch car details');
+            const car = await response.json();
+
+            document.querySelector('[name="number_plate"]').value = car.number_plate;
+            document.querySelector('[name="make"]').value = car.make;
+            document.querySelector('[name="model"]').value = car.model;
+            document.querySelector('[name="year"]').value = car.year;
+            document.querySelector('[name="purchase_price"]').value = car.purchase_price || '';
+            document.querySelector('[name="color"]').value = car.color || '';
+            document.querySelector('[name="engine_number"]').value = car.engine_number || '';
+            document.querySelector('[name="chassis_number"]').value = car.chassis_number || '';
+
+            document.getElementById('modalTitle').textContent = 'Delete Vehicle';
+            document.querySelector('.px-6.py-5.border-b span').textContent = 'Warning - irreversible action';
+            document.getElementById('carSubmitBtn').classList.add('hidden');
+            document.getElementById('carSubmitBtn').style.display = 'none';
+            document.getElementById('carDeleteConfirmArea').classList.remove('hidden');
+            document.querySelectorAll('#carForm input, #carForm select, #carForm textarea').forEach(el => el.disabled = true);
+
+            carModal.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                carModal.classList.add('opacity-100');
+                const card = carModal.children[0];
+                card.classList.remove('scale-95', 'translate-y-4');
+                card.classList.add('scale-100', 'translate-y-0');
+            });
+        } catch (err) {
+            console.error(err);
+            showToast('Failed to load car data', 'error');
+        }
+    }
+
+    function cancelCarDelete() {
+        isDeleteMode = false;
+        document.getElementById('carDeleteConfirmArea').classList.add('hidden');
+        document.getElementById('carSubmitBtn').classList.remove('hidden');
+        document.getElementById('carSubmitBtn').style.display = '';
+        if (isEdit) {
+            document.getElementById('modalTitle').textContent = 'Update Asset Record';
+            document.querySelector('.px-6.py-5.border-b span').textContent = 'Modify vehicle data in the system';
+        } else {
+            closeCarModal();
+        }
+    }
+
+    async function confirmCarDelete() {
+        if (!currentCarId) return;
+        try {
+            const response = await fetch(`/api/cars/${currentCarId}`, { method: 'DELETE' });
             if (response.ok) {
+                closeCarModal();
                 fetchCars(true);
+                showToast('Vehicle deleted successfully', 'success');
             } else {
-                alert('Deletion Protocol Failed');
+                showToast('Failed to delete vehicle', 'error');
             }
         } catch (err) {
             console.error(err);
+            showToast('Failed to delete vehicle', 'error');
         }
     }
 
@@ -598,12 +675,14 @@
     // Asset Manifest Submission
     carForm.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const submitBtn = e.target.querySelector('button[type="submit"]');
+        if (isDeleteMode) return;
+
+        const submitBtn = document.getElementById('carSubmitBtn');
         const originalBtnContent = submitBtn.innerHTML;
 
         // Lock UI to prevent double-submission
         submitBtn.disabled = true;
-        submitBtn.innerHTML = `<i class="fas fa-spinner fa-spin"></i> Processing Asset...`;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing Asset...';
         submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
 
         const formData = new FormData(e.target);
@@ -625,9 +704,10 @@
             if (response.ok) {
                 closeCarModal();
                 fetchCars(true);
+                showToast(isEdit ? 'Vehicle updated successfully' : 'Vehicle registered successfully', 'success');
             } else {
                 const err = await response.json();
-                alert(`Operation Failed: ${err.error || 'Unknown Error'}`);
+                showToast(err.error || 'Operation failed', 'error');
                 // Unlock UI on failure
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = originalBtnContent;
@@ -635,15 +715,64 @@
             }
         } catch (err) {
             console.error(err);
-            alert('Critical System Error during transmission');
+            showToast('Critical system error', 'error');
             submitBtn.disabled = false;
             submitBtn.innerHTML = originalBtnContent;
             submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
         }
     });
 
+    function showToast(msg, type) {
+        const t = document.getElementById('toast');
+        const ti = document.getElementById('toastInner');
+        const ic = document.getElementById('toastIcon');
+        const tm = document.getElementById('toastMessage');
+        const tp = document.getElementById('toastProgress');
+
+        tm.textContent = msg;
+        ti.className = 'px-5 py-3 rounded-xl shadow-2xl border flex items-center gap-3 min-w-[280px] overflow-hidden relative';
+        if (type === 'success') {
+            ti.className += ' bg-emerald-50 border-emerald-200 text-emerald-700';
+            ic.className = 'fas fa-check-circle text-emerald-500 text-sm shrink-0';
+        } else {
+            ti.className += ' bg-rose-50 border-rose-200 text-rose-700';
+            ic.className = 'fas fa-exclamation-circle text-rose-500 text-sm shrink-0';
+        }
+
+        t.classList.remove('hidden');
+        tp.style.width = '100%';
+        tp.classList.remove('toast-progress');
+        ti.classList.remove('toast-enter', 'toast-exit');
+
+        void tp.offsetWidth;
+        void ti.offsetWidth;
+
+        ti.classList.add('toast-enter');
+        tp.classList.add('toast-progress');
+
+        clearTimeout(t._hideTimeout);
+        t._hideTimeout = setTimeout(() => {
+            ti.classList.remove('toast-enter');
+            ti.classList.add('toast-exit');
+            setTimeout(() => {
+                t.classList.add('hidden');
+                tp.classList.remove('toast-progress');
+            }, 300);
+        }, 3500);
+    }
+
     // Initial Manifest Fetch
     fetchCars();
+</script>
+
+<!-- Toast Notification -->
+<div id="toast" class="fixed top-6 right-6 z-[200] hidden">
+    <div id="toastInner" class="px-5 py-3 rounded-xl shadow-2xl border flex items-center gap-3 min-w-[280px] overflow-hidden relative">
+        <i id="toastIcon" class="fas fa-check-circle text-sm shrink-0"></i>
+        <span id="toastMessage" class="text-[11px] font-black uppercase tracking-widest flex-1"></span>
+        <div id="toastProgress" class="absolute bottom-0 left-0 h-0.5 bg-current opacity-30" style="width:100%"></div>
+    </div>
+</div>
 
     // Check for query params
     const urlParams = new URLSearchParams(window.location.search);

@@ -54,6 +54,37 @@ func GetClientByID(db *sql.DB, id string) (*models.Client, error) {
 	return c, nil
 }
 
+func UpdateClient(db *sql.DB, id string, client *models.Client) error {
+	query := `UPDATE clients SET name=$1, email=$2, phone=$3, address=$4, notes=$5, updated_at=NOW() WHERE id=$6`
+	result, err := db.Exec(query, client.Name, client.Email, client.Phone, client.Address, client.Notes, id)
+	if err != nil {
+		return err
+	}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
+func DeleteClient(db *sql.DB, id string) error {
+	result, err := db.Exec(`DELETE FROM clients WHERE id=$1`, id)
+	if err != nil {
+		return err
+	}
+	rows, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if rows == 0 {
+		return sql.ErrNoRows
+	}
+	return nil
+}
+
 func GetClientByNameAndPhone(db *sql.DB, name, phone string) (*models.Client, error) {
 	c := &models.Client{}
 	query := `SELECT id, name, email, phone, address, notes, created_at, updated_at FROM clients WHERE name = $1 AND phone = $2 LIMIT 1`

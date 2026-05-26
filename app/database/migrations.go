@@ -99,8 +99,10 @@ func RunMigrations(db *sql.DB) error {
 		}
 	}
 
-	// Add new columns to cars table if they don't exist
+	// Add preferences column to users table
 	alterQueries := []string{
+		"ALTER TABLE users ADD COLUMN IF NOT EXISTS preferences JSONB DEFAULT '{}'::jsonb",
+		
 		"ALTER TABLE cars ADD COLUMN IF NOT EXISTS color VARCHAR(50)",
 		"ALTER TABLE cars ADD COLUMN IF NOT EXISTS engine_number VARCHAR(100)",
 		"ALTER TABLE cars ADD COLUMN IF NOT EXISTS chassis_number VARCHAR(100)",

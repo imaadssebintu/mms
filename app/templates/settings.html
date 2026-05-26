@@ -14,7 +14,7 @@
             </div>
         </div>
         <div class="flex items-center gap-2">
-            <button
+            <button id="saveSettingsBtn"
                 class="px-4 py-2 bg-gradient-to-br from-indigo-500 to-indigo-600 text-white text-[9px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center gap-2 whitespace-nowrap">
                 <i class="fas fa-save text-[8px]"></i> <span>Save Changes</span>
             </button>
@@ -75,30 +75,30 @@
                         </div>
                     </div>
 
-                    <form class="space-y-5">
+                    <form id="profileForm" class="space-y-5">
                         <div class="grid grid-cols-2 gap-4">
                             <div class="space-y-1">
                                 <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">First Name</label>
-                                <input type="text" value="{{.User.FirstName}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                <input type="text" name="first_name" value="{{.User.FirstName}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
                             </div>
                             <div class="space-y-1">
                                 <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Last Name</label>
-                                <input type="text" value="{{.User.LastName}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                <input type="text" name="last_name" value="{{.User.LastName}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-4">
                             <div class="space-y-1">
                                 <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Email Address</label>
-                                <input type="email" value="{{.User.Email}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                <input type="email" name="email" value="{{.User.Email}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
                             </div>
                             <div class="space-y-1">
                                 <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Phone Number</label>
-                                <input type="tel" placeholder="Add phone number" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                <input type="tel" name="phone1" value="{{.User.Phone1}}" placeholder="Add phone number" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
                             </div>
                         </div>
                         <div class="space-y-1 pt-2">
                             <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Company / Dealership Name</label>
-                            <input type="text" value="{{.User.CompanyName}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                            <input type="text" name="company_name" value="{{.User.CompanyName}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
                         </div>
                     </form>
                 </div>
@@ -141,7 +141,7 @@
                                     <p class="text-[9px] font-bold text-slate-400 mt-0.5">Set system-wide currency formatting</p>
                                 </div>
                             </div>
-                            <select class="text-xs font-semibold px-3 py-1.5 bg-white border border-slate-200 rounded-lg outline-none cursor-pointer">
+                            <select id="currencySelect" class="text-xs font-semibold px-3 py-1.5 bg-white border border-slate-200 rounded-lg outline-none cursor-pointer">
                                 <option value="UGX">UGX (Ugandan Shilling)</option>
                                 <option value="USD">USD (US Dollar)</option>
                                 <option value="KES">KES (Kenyan Shilling)</option>
@@ -162,21 +162,21 @@
                     <div class="space-y-6">
                         <div class="p-5 border border-slate-100 rounded-xl bg-slate-50/50">
                             <h4 class="text-xs font-black text-slate-900 uppercase tracking-widest mb-4">Change Password</h4>
-                            <form class="space-y-4">
+                            <form id="passwordForm" class="space-y-4">
                                 <div class="space-y-1">
                                     <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Current Password</label>
-                                    <input type="password" class="w-full md:w-2/3 text-xs font-semibold px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                    <input type="password" name="current_password" class="w-full md:w-2/3 text-xs font-semibold px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
                                 </div>
                                 <div class="space-y-1">
                                     <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">New Password</label>
-                                    <input type="password" class="w-full md:w-2/3 text-xs font-semibold px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                    <input type="password" name="new_password" class="w-full md:w-2/3 text-xs font-semibold px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
                                 </div>
                                 <div class="space-y-1">
                                     <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Confirm New Password</label>
-                                    <input type="password" class="w-full md:w-2/3 text-xs font-semibold px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                    <input type="password" name="confirm_password" class="w-full md:w-2/3 text-xs font-semibold px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
                                 </div>
                                 <div class="pt-2">
-                                    <button type="button" class="px-4 py-2 bg-slate-900 text-white text-[9px] font-black uppercase tracking-widest rounded-lg hover:bg-slate-800 transition-all shadow-md">
+                                    <button type="submit" class="px-4 py-2 bg-slate-900 text-white text-[9px] font-black uppercase tracking-widest rounded-lg hover:bg-slate-800 transition-all shadow-md">
                                         Update Password
                                     </button>
                                 </div>
@@ -206,7 +206,7 @@
                                 </div>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" value="" class="sr-only peer" checked>
+                                <input type="checkbox" id="emailAlertsToggle" value="" class="sr-only peer" checked>
                                 <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
                             </label>
                         </div>
@@ -222,7 +222,7 @@
                                 </div>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" value="" class="sr-only peer" checked>
+                                <input type="checkbox" id="inAppNotificationsToggle" value="" class="sr-only peer" checked>
                                 <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-500"></div>
                             </label>
                         </div>
@@ -232,27 +232,216 @@
             </div>
         </div>
     </div>
+    <!-- Toast Notification -->
+    <div id="toastNotification"
+        class="fixed bottom-6 right-6 z-[9999] hidden max-w-sm bg-white rounded-2xl shadow-[0_15px_40px_rgba(0,0,0,0.15)] border border-slate-200 p-4 animate-in fade-in duration-300">
+        <div class="flex items-start gap-3">
+            <div id="toastIcon" class="w-8 h-8 rounded-xl flex items-center justify-center text-sm flex-shrink-0"></div>
+            <div class="flex-1 min-w-0">
+                <p id="toastTitle" class="text-[11px] font-black text-slate-900 uppercase tracking-wider"></p>
+                <p id="toastMessage" class="text-[10px] font-bold text-slate-500 mt-0.5"></p>
+            </div>
+            <button onclick="hideToast()" class="text-slate-300 hover:text-slate-500 transition-colors flex-shrink-0">
+                <i class="fas fa-times text-xs"></i>
+            </button>
+        </div>
+    </div>
 </div>
 
 <script>
+    // ========== Tab Navigation ==========
+    let activeTab = 'profile';
+
     function switchTab(tabId) {
-        // Hide all tabs
+        activeTab = tabId;
         const tabs = ['profile', 'preferences', 'security', 'notifications'];
         tabs.forEach(t => {
             document.getElementById(`tab-${t}`).classList.add('hidden');
             document.getElementById(`tab-${t}`).classList.remove('block');
-            
-            // Reset nav styling
             const nav = document.getElementById(`nav-${t}`);
             nav.className = "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-slate-700 font-bold text-[11px] uppercase tracking-wider transition-all";
         });
-        
-        // Show active tab
         document.getElementById(`tab-${tabId}`).classList.remove('hidden');
         document.getElementById(`tab-${tabId}`).classList.add('block');
-        
-        // Set active nav styling
         const activeNav = document.getElementById(`nav-${tabId}`);
         activeNav.className = "w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-50 text-indigo-600 font-bold text-[11px] uppercase tracking-wider transition-all";
     }
+
+    // ========== Toast Notification System ==========
+    function showToast(type, title, message) {
+        const toast = document.getElementById('toastNotification');
+        const icon = document.getElementById('toastIcon');
+        const titleEl = document.getElementById('toastTitle');
+        const messageEl = document.getElementById('toastMessage');
+
+        const configs = {
+            success: { bg: 'bg-emerald-50 text-emerald-600', icon: 'fa-circle-check' },
+            error: { bg: 'bg-rose-50 text-rose-600', icon: 'fa-circle-exclamation' },
+            info: { bg: 'bg-indigo-50 text-indigo-600', icon: 'fa-circle-info' }
+        };
+        const cfg = configs[type] || configs.info;
+
+        icon.className = `w-8 h-8 rounded-xl flex items-center justify-center text-sm flex-shrink-0 ${cfg.bg}`;
+        icon.innerHTML = `<i class="fas ${cfg.icon}"></i>`;
+        titleEl.textContent = title;
+        messageEl.textContent = message;
+        toast.classList.remove('hidden');
+
+        setTimeout(hideToast, 5000);
+    }
+
+    function hideToast() {
+        document.getElementById('toastNotification').classList.add('hidden');
+    }
+
+    // ========== API Helper ==========
+    async function apiRequest(url, method, body) {
+        const options = {
+            method: method,
+            headers: { 'Content-Type': 'application/json' },
+        };
+        if (body) options.body = JSON.stringify(body);
+        const response = await fetch(url, options);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Request failed');
+        return data;
+    }
+
+    // ========== Profile Form ==========
+    document.getElementById('profileForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        const data = Object.fromEntries(formData.entries());
+
+        try {
+            const result = await apiRequest('/api/settings/profile', 'PUT', data);
+            showToast('success', 'Profile Updated', 'Your profile information has been saved successfully.');
+            
+            // Update the user display fields if they changed
+            if (result.user) {
+                const nameDisplay = document.querySelectorAll('.user-name-display');
+                // Update initials in avatar
+                const avatarEl = document.querySelector('.w-24.h-24');
+                if (avatarEl && result.user.first_name && result.user.last_name) {
+                    avatarEl.textContent = (result.user.first_name[0] || '') + (result.user.last_name[0] || '');
+                }
+                // Update name heading
+                const nameHeading = document.querySelector('.flex.items-center.gap-6 h4');
+                if (nameHeading && result.user.first_name) {
+                    nameHeading.textContent = result.user.first_name + ' ' + result.user.last_name;
+                }
+                // Update email
+                const emailEl = document.querySelector('.flex.items-center.gap-6 p');
+                if (emailEl) emailEl.textContent = result.user.email;
+            }
+        } catch (err) {
+            showToast('error', 'Update Failed', err.message);
+        }
+    });
+
+    // ========== Password Form ==========
+    document.getElementById('passwordForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        const data = Object.fromEntries(formData.entries());
+
+        if (data.new_password !== data.confirm_password) {
+            showToast('error', 'Validation Error', 'New passwords do not match.');
+            return;
+        }
+        if (data.new_password.length < 6) {
+            showToast('error', 'Validation Error', 'Password must be at least 6 characters.');
+            return;
+        }
+
+        try {
+            await apiRequest('/api/settings/password', 'PUT', data);
+            showToast('success', 'Password Updated', 'Your password has been changed successfully.');
+            this.reset();
+        } catch (err) {
+            showToast('error', 'Update Failed', err.message);
+        }
+    });
+
+    // ========== Preferences ==========
+    // Load preferences from server on page load
+    async function loadPreferences() {
+        try {
+            const result = await apiRequest('/api/settings/preferences', 'GET');
+            const prefs = result.preferences || {};
+
+            // Currency
+            if (prefs.currency) {
+                document.getElementById('currencySelect').value = prefs.currency;
+            }
+
+            // Notification toggles
+            if (prefs.email_alerts !== undefined) {
+                document.getElementById('emailAlertsToggle').checked = prefs.email_alerts;
+            }
+            if (prefs.in_app_notifications !== undefined) {
+                document.getElementById('inAppNotificationsToggle').checked = prefs.in_app_notifications;
+            }
+        } catch (err) {
+            // Silently load defaults; server may not have preferences yet
+            console.debug('No saved preferences found, using defaults');
+        }
+    }
+
+    // Save preferences
+    async function savePreferences() {
+        const preferences = {
+            currency: document.getElementById('currencySelect').value,
+            email_alerts: document.getElementById('emailAlertsToggle').checked,
+            in_app_notifications: document.getElementById('inAppNotificationsToggle').checked
+        };
+
+        try {
+            await apiRequest('/api/settings/preferences', 'PUT', { preferences });
+            showToast('success', 'Preferences Saved', 'Your application preferences have been saved.');
+        } catch (err) {
+            showToast('error', 'Save Failed', err.message);
+        }
+    }
+
+    // ========== Save Changes Button ==========
+    document.getElementById('saveSettingsBtn').addEventListener('click', function() {
+        const btn = this;
+        const originalHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-circle-notch fa-spin text-[8px]"></i> <span>Saving...</span>';
+        btn.classList.add('opacity-75', 'cursor-not-allowed');
+
+        let savePromise;
+        switch (activeTab) {
+            case 'profile':
+                savePromise = document.getElementById('profileForm').requestSubmit
+                    ? Promise.resolve(document.getElementById('profileForm').requestSubmit())
+                    : Promise.resolve(document.getElementById('profileForm').dispatchEvent(new Event('submit')));
+                break;
+            case 'preferences':
+                savePromise = savePreferences();
+                break;
+            case 'security':
+                savePromise = document.getElementById('passwordForm').requestSubmit
+                    ? Promise.resolve(document.getElementById('passwordForm').requestSubmit())
+                    : Promise.resolve(document.getElementById('passwordForm').dispatchEvent(new Event('submit')));
+                break;
+            case 'notifications':
+                savePromise = savePreferences();
+                break;
+            default:
+                savePromise = Promise.resolve();
+        }
+
+        // Re-enable button after a short delay (forms handle their own feedback)
+        setTimeout(() => {
+            btn.disabled = false;
+            btn.innerHTML = originalHtml;
+            btn.classList.remove('opacity-75', 'cursor-not-allowed');
+        }, 1500);
+    });
+
+    // ========== Initialize ==========
+    loadPreferences();
 </script>

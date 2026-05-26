@@ -2,7 +2,10 @@ package database
 
 import (
 	"database/sql"
+	"encoding/json"
+	"fmt"
 	"mms/app/models"
+	"strings"
 
 	"golang.org/x/crypto/bcrypt"
 )
@@ -73,4 +76,102 @@ func CreateUser(db *sql.DB, user *models.User) error {
 	return db.QueryRow(query, user.Email, hashedPassword, user.FirstName, user.LastName, user.CompanyName, user.Location, user.Phone1, user.Phone2).Scan(
 		&user.ID, &user.CreatedAt, &user.UpdatedAt,
 	)
+}
+
+func UpdateUserProfile(db *sql.DB, userID string, updates map[string]interface{}) error {
+	if len(updates) == 0 {
+		return nil
+	}
+
+	// Build dynamic SET clause
+	setClauses := make([]string, 0, len(updates))
+	args := make([]interface{}, 0, len(updates)+1)
+	i := 1
+
+	allowedFields := map[string]string{
+		"first_name":   "first_name",
+		"last_name":    "last_name",
+		"email":        "email",
+		"phone1":       "phone1",
+		"phone2":       "phone2",
+		"company_name": "company_name",
+		"location":     "location",
+	}
+
+	for field, col := range allowedFields {
+		if val, ok := updates[field]; ok {
+			setClauses = append(setClauses, fmt.Sprintf("%s = $%d", col, i))
+			args = append(args, val)
+			i++
+		}
+	}
+
+	if len(setClauses) == 0 {
+		return nil
+	}
+
+	setClauses = append(setClauses, fmt.Sprintf("updated_at = $%d", i))
+	args = append(args, userID)
+	i++
+
+	query := fmt.Sprintf("UPDATE users SET %s WHERE id = $%d", strings.Join(setClauses, ", "), i)
+	_, err := db.Exec(query, args...)
+	return err
+}
+
+func GetUserByID(db *sql.DB, userID string) (*models.User, error) {
+	user := &models.User{}
+	query := `SELECT id, email, password, first_name, last_name, email_confirmed, company_name, location, phone1, phone2, created_at, updated_at 
+			  FROM users WHERE id = $1`
+
+	err := db.QueryRow(query, userID).Scan(
+		&user.ID, &user.Email, &user.Password, &user.FirstName, &user.LastName,
+		&user.EmailConfirmed, &user.CompanyName, &user.Location, &user.Phone1, &user.Phone2,
+		&user.CreatedAt, &user.UpdatedAt,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+	return user, nil
+}
+
+func GetUserPreferences(db *sql.DB, userID string) (map[string]interface{}, error) {
+	var prefsJSON []byte
+	query := "SELECT COALESCE(preferences, '{}'::jsonb) FROM users WHERE id = $1"
+	err := db.QueryRow(query, userID).Scan(&prefsJSON)
+	if err != nil {
+		return nil, err
+	}
+
+	var prefs map[string]interface{}
+	if len(prefsJSON) > 0 {
+		json.Unmarshal(prefsJSON, &prefs)
+	}
+	if prefs == nil {
+		prefs = make(map[string]interface{})
+	}
+	return prefs, nil
+}
+
+func UpdateUserPreferences(db *sql.DB, userID string, prefs map[string]interface{}) error {
+	prefsJSON, err := json.Marshal(prefs)
+	if err != nil {
+		return err
+	}
+
+	query := "UPDATE users SET preferences = $1, updated_at = NOW() WHERE id = $2"
+	_, err = db.Exec(query, string(prefsJSON), userID)
+	return err
+}
+
+func VerifyUserPassword(db *sql.DB, userID, password string) bool {
+	var hashedPassword string
+	query := "SELECT password FROM users WHERE id = $1"
+	err := db.QueryRow(query, userID).Scan(&hashedPassword)
+	if err != nil {
+		return false
+	}
+	err = bcrypt.CompareHashAndPassword([]byte(hashedPassword), []byte(password))
+	return err == nil
 }

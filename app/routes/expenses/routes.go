@@ -16,5 +16,8 @@ func SetupExpenseRoutes(app *fiber.App) {
 
 	expenses.Get("/", GetExpensesAPI)
 	expenses.Post("/", CreateExpenseAPI)
+	expenses.Get("/:id", GetExpenseAPI)
+	expenses.Put("/:id", UpdateExpenseAPI)
+	expenses.Delete("/:id", DeleteExpenseAPI)
 	expenses.Get("/car/:car_id", GetCarExpensesAPI)
 }
