@@ -4,6 +4,7 @@ import (
 	"mms/app/config"
 	"mms/app/database"
 	"mms/app/models"
+	"mms/app/services"
 	"strconv"
 
 	"github.com/gofiber/fiber/v2"
@@ -83,4 +84,60 @@ func DeleteDebtAPI(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to delete debt"})
 	}
 	return c.JSON(fiber.Map{"message": "Debt deleted successfully"})
+}
+
+func GetDebtPaymentsAPI(c *fiber.Ctx) error {
+	id := c.Params("id")
+
+	payments, err := database.GetDebtPayments(config.GetDB(), id)
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to fetch payment history"})
+	}
+
+	return c.JSON(fiber.Map{
+		"payments": payments,
+		"total":    len(payments),
+	})
+}
+
+func RecordDebtPaymentAPI(c *fiber.Ctx) error {
+	id := c.Params("id")
+
+	var req struct {
+		Amount float64 `json:"amount"`
+	}
+
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
+	}
+
+	if req.Amount <= 0 {
+		return c.Status(400).JSON(fiber.Map{"error": "Payment amount must be greater than 0"})
+	}
+
+	if err := database.RecordDebtPayment(config.GetDB(), id, req.Amount); err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	return c.JSON(fiber.Map{"message": "Payment recorded successfully"})
+}
+
+func SendDebtReminderAPI(c *fiber.Ctx) error {
+	id := c.Params("id")
+
+	message, err := services.SendManualDebtReminder(id)
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	return c.JSON(fiber.Map{"message": message})
+}
+
+func SendOverdueStatementsAPI(c *fiber.Ctx) error {
+	message, err := services.SendOverdueStatements(config.GetDB())
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": err.Error()})
+	}
+
+	return c.JSON(fiber.Map{"message": message})
 }

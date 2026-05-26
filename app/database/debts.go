@@ -4,6 +4,7 @@ import (
 	"database/sql"
 	"fmt"
 	"mms/app/models"
+	"time"
 )
 
 func CreateDebt(db *sql.DB, debt *models.Debt) error {
@@ -51,7 +52,9 @@ func GetDebts(db *sql.DB, search string, clientID string, limit, offset int) ([]
 
 	argIdx := len(args)
 	query := fmt.Sprintf(`SELECT d.id, d.client_id, d.car_id, d.remaining_balance, d.payment_deadline, d.next_payment_date, d.status, d.created_at, d.updated_at,
-			  c.name as client_name, c.phone as client_phone, cr.number_plate as car_number_plate
+			  c.name as client_name, c.phone as client_phone, c.email as client_email, cr.number_plate as car_number_plate,
+			  (SELECT COUNT(*) FROM debts d2 WHERE d2.car_id = d.car_id AND d2.client_id = d.client_id) as plan_total,
+			  (SELECT COUNT(*) FROM debts d2 WHERE d2.car_id = d.car_id AND d2.client_id = d.client_id AND d2.created_at <= d.created_at) as plan_index
 			  FROM debts d
 			  JOIN clients c ON d.client_id = c.id
 			  JOIN cars cr ON d.car_id = cr.id
@@ -66,9 +69,16 @@ func GetDebts(db *sql.DB, search string, clientID string, limit, offset int) ([]
 	var debts []interface{}
 	for rows.Next() {
 		var d models.Debt
-		var clientName, clientPhone, carPlate string
-		if err := rows.Scan(&d.ID, &d.ClientID, &d.CarID, &d.RemainingBalance, &d.PaymentDeadline, &d.NextPaymentDate, &d.Status, &d.CreatedAt, &d.UpdatedAt, &clientName, &clientPhone, &carPlate); err != nil {
+		var clientName, clientPhone, clientEmail sql.NullString
+		var carPlate string
+		var planTotal, planIndex int
+		if err := rows.Scan(&d.ID, &d.ClientID, &d.CarID, &d.RemainingBalance, &d.PaymentDeadline, &d.NextPaymentDate, &d.Status, &d.CreatedAt, &d.UpdatedAt, &clientName, &clientPhone, &clientEmail, &carPlate, &planTotal, &planIndex); err != nil {
 			return nil, 0, err
+		}
+
+		clientEmailStr := ""
+		if clientEmail.Valid {
+			clientEmailStr = clientEmail.String
 		}
 
 		debtMap := map[string]interface{}{
@@ -81,9 +91,12 @@ func GetDebts(db *sql.DB, search string, clientID string, limit, offset int) ([]
 			"status":            d.Status,
 			"created_at":        d.CreatedAt,
 			"updated_at":        d.UpdatedAt,
-			"client_name":       clientName,
-			"client_phone":      clientPhone,
+			"client_name":       clientName.String,
+			"client_phone":      clientPhone.String,
+			"client_email":      clientEmailStr,
 			"car_number_plate":  carPlate,
+			"plan_total":        planTotal,
+			"plan_index":        planIndex,
 		}
 		debts = append(debts, debtMap)
 	}
@@ -119,4 +132,94 @@ func DeleteDebt(db *sql.DB, id string) error {
 		return sql.ErrNoRows
 	}
 	return nil
+}
+
+func RecordDebtPayment(db *sql.DB, debtID string, paymentAmount float64) error {
+	tx, err := db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	// 1. Get current remaining balance
+	var currentBalance float64
+	var carID, clientID sql.NullString
+	err = tx.QueryRow(`SELECT remaining_balance, car_id, client_id FROM debts WHERE id = $1 FOR UPDATE`, debtID).
+		Scan(&currentBalance, &carID, &clientID)
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return fmt.Errorf("debt not found")
+		}
+		return err
+	}
+
+	if paymentAmount <= 0 {
+		return fmt.Errorf("payment amount must be greater than 0")
+	}
+	if paymentAmount > currentBalance {
+		return fmt.Errorf("payment amount (%.2f) exceeds remaining balance (%.2f)", paymentAmount, currentBalance)
+	}
+
+	newBalance := currentBalance - paymentAmount
+	newStatus := "partial"
+	if newBalance == 0 {
+		newStatus = "paid"
+	}
+
+	// 2. Update debt balance & status
+	_, err = tx.Exec(`UPDATE debts SET remaining_balance = $1, status = $2, updated_at = NOW() WHERE id = $3`,
+		newBalance, newStatus, debtID)
+	if err != nil {
+		return err
+	}
+
+	// 3. Record income transaction linked to this debt
+	var carIDPtr, clientIDPtr *string
+	if carID.Valid {
+		carIDPtr = &carID.String
+	}
+	if clientID.Valid {
+		clientIDPtr = &clientID.String
+	}
+
+	var txnID string
+	var txnCreatedAt time.Time
+	txnQuery := `INSERT INTO transactions (type, car_id, client_id, debt_id, amount, date)
+				  VALUES ('income', $1, $2, $3, $4, NOW())
+				  RETURNING id, created_at`
+	if err := tx.QueryRow(txnQuery, carIDPtr, clientIDPtr, debtID, paymentAmount).Scan(&txnID, &txnCreatedAt); err != nil {
+		return err
+	}
+
+	return tx.Commit()
+}
+
+func GetDebtPayments(db *sql.DB, debtID string) ([]map[string]interface{}, error) {
+	query := `SELECT id, amount, date, created_at
+			  FROM transactions
+			  WHERE debt_id = $1
+			  ORDER BY date DESC`
+
+	rows, err := db.Query(query, debtID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var payments []map[string]interface{}
+	for rows.Next() {
+		var id string
+		var amount float64
+		var date, createdAt time.Time
+		if err := rows.Scan(&id, &amount, &date, &createdAt); err != nil {
+			return nil, err
+		}
+		payments = append(payments, map[string]interface{}{
+			"id":         id,
+			"amount":     amount,
+			"date":       date,
+			"created_at": createdAt,
+		})
+	}
+	return payments, nil
 }

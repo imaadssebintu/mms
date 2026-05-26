@@ -136,6 +136,39 @@ func GetUserByID(db *sql.DB, userID string) (*models.User, error) {
 	return user, nil
 }
 
+// GetFirstUserPreferences fetches the preferences from the first user in the database.
+// Used by services that don't have a specific user context (e.g., background scheduler).
+func GetFirstUserPreferences(db *sql.DB) (map[string]interface{}, error) {
+	var prefsJSON []byte
+	query := "SELECT COALESCE(preferences, '{}'::jsonb) FROM users ORDER BY created_at ASC LIMIT 1"
+	err := db.QueryRow(query).Scan(&prefsJSON)
+	if err != nil {
+		return nil, err
+	}
+
+	var prefs map[string]interface{}
+	if len(prefsJSON) > 0 {
+		json.Unmarshal(prefsJSON, &prefs)
+	}
+	if prefs == nil {
+		prefs = make(map[string]interface{})
+	}
+	return prefs, nil
+}
+
+// UpdateFirstUserPreferences updates the preferences for the first user in the database.
+func UpdateFirstUserPreferences(db *sql.DB, prefs map[string]interface{}) error {
+	prefsJSON, err := json.Marshal(prefs)
+	if err != nil {
+		return err
+	}
+
+	query := `UPDATE users SET preferences = $1, updated_at = NOW()
+		WHERE id = (SELECT id FROM users ORDER BY created_at ASC LIMIT 1)`
+	_, err = db.Exec(query, string(prefsJSON))
+	return err
+}
+
 func GetUserPreferences(db *sql.DB, userID string) (map[string]interface{}, error) {
 	var prefsJSON []byte
 	query := "SELECT COALESCE(preferences, '{}'::jsonb) FROM users WHERE id = $1"

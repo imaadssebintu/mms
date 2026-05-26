@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Overdue Statement - MMS Motors</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+            line-height: 1.5;
+            padding: 30px 20px;
+        }
+
+        .page {
+            max-width: 210mm;
+            margin: 0 auto 30px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+            overflow: hidden;
+        }
+
+        .actions {
+            max-width: 210mm;
+            margin: 0 auto 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .actions button {
+            padding: 10px 28px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-print { background: #1e293b; color: #ffffff; }
+        .btn-print:hover { background: #0f172a; }
+
+        .header {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            padding: 36px 48px 28px;
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .header-left h1 {
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: -0.5px;
+            text-transform: uppercase;
+        }
+
+        .header-left h1 span { color: #f97316; }
+
+        .header-left .tagline {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+
+        .header-right { text-align: right; }
+
+        .header-right .doc-title {
+            font-size: 18px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #f8fafc;
+        }
+
+        .header-right .doc-sub {
+            font-size: 10px;
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-top: 2px;
+        }
+
+        .body { padding: 36px 48px 28px; }
+
+        .intro {
+            font-size: 13px;
+            color: #475569;
+            line-height: 1.8;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 2px solid #f1f5f9;
+        }
+
+        .intro strong { color: #0f172a; }
+
+        .client-info {
+            background: #fff7ed;
+            border: 1px solid #fed7aa;
+            border-radius: 8px;
+            padding: 16px 20px;
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .client-info .client-name {
+            font-size: 14px;
+            font-weight: 900;
+            color: #0f172a;
+        }
+
+        .client-info .client-contact {
+            font-size: 10px;
+            font-weight: 600;
+            color: #64748b;
+            margin-top: 2px;
+        }
+
+        .client-info .overdue-badge {
+            background: #dc2626;
+            color: #ffffff;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 6px 14px;
+            border-radius: 50px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #f97316;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: #e2e8f0;
+        }
+
+        .debt-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 4px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+
+        .debt-table thead { background: #f1f5f9; }
+
+        .debt-table th {
+            padding: 10px 14px;
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64748b;
+            text-align: left;
+        }
+
+        .debt-table th:last-child { text-align: right; }
+
+        .debt-table td {
+            padding: 10px 14px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #1e293b;
+            border-top: 1px solid #f1f5f9;
+        }
+
+        .debt-table td:last-child { text-align: right; font-weight: 800; }
+
+        .debt-table .overdue-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 9px;
+            font-weight: 800;
+            background: #fef2f2;
+            color: #dc2626;
+        }
+
+        .debt-table tbody tr:last-child td { border-bottom: 2px solid #e2e8f0; }
+
+        .debt-table tfoot td {
+            padding: 12px 14px;
+            font-size: 13px;
+            font-weight: 900;
+            color: #0f172a;
+            background: #f8fafc;
+        }
+
+        .debt-table tfoot td:last-child {
+            text-align: right;
+            color: #dc2626;
+            font-size: 16px;
+        }
+
+        .payment-instructions {
+            margin-top: 24px;
+            padding: 20px 24px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .payment-instructions h3 {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64748b;
+            margin-bottom: 10px;
+        }
+
+        .payment-instructions ol {
+            padding-left: 18px;
+            font-size: 11px;
+            color: #475569;
+            line-height: 1.9;
+        }
+
+        .payment-instructions ol li { margin-bottom: 4px; }
+
+        .notice {
+            margin-top: 24px;
+            padding: 14px 20px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            font-size: 11px;
+            color: #991b1b;
+            font-weight: 600;
+            text-align: center;
+        }
+
+        .footer {
+            padding: 16px 48px;
+            text-align: center;
+            border-top: 1px solid #e2e8f0;
+            font-size: 9px;
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        @media print {
+            body { background: #ffffff; padding: 0; margin: 0; }
+            .page { max-width: 100%; border-radius: 0; box-shadow: none; margin: 0; page-break-after: avoid; }
+            .header { padding: 28px 36px 22px; }
+            .body { padding: 28px 36px 22px; }
+            .footer { padding: 14px 36px; }
+            .actions { display: none !important; }
+        }
+
+        @page { margin: 15mm; size: A4 portrait; }
+    </style>
+</head>
+<body>
+    <div class="actions">
+        <button class="btn-print" onclick="window.print()">🖨️ Print</button>
+    </div>
+
+    <div class="page">
+        <div class="header">
+            <div class="header-left">
+                <h1>MMS <span>Motors</span></h1>
+                <div class="tagline">Motor Management System</div>
+            </div>
+            <div class="header-right">
+                <div class="doc-title">Overdue Statement</div>
+                <div class="doc-sub">Payment Reminder Notice</div>
+            </div>
+        </div>
+
+        <div class="body">
+            <div class="intro">
+                This statement is issued on <strong>{{.StatementDate}}</strong>
+                and details all outstanding overdue balances on your account.
+                Please remit payment at your earliest convenience to avoid further escalation.
+            </div>
+
+            <div class="client-info">
+                <div>
+                    <div class="client-name">{{.ClientName}}</div>
+                    <div class="client-contact">
+                        {{if .ClientPhone}}Phone: {{.ClientPhone}} &middot; {{end}}
+                        {{if .ClientEmail}}{{.ClientEmail}}{{end}}
+                        {{if .ClientAddress}} &middot; {{.ClientAddress}}{{end}}
+                    </div>
+                </div>
+                <div class="overdue-badge">{{.DebtCount}} Overdue</div>
+            </div>
+
+            <div class="section-title">Outstanding Overdue Debts</div>
+
+            <table class="debt-table">
+                <thead>
+                    <tr>
+                        <th style="width:32px;">#</th>
+                        <th>Vehicle</th>
+                        <th>Plate Number</th>
+                        <th>Amount Owed</th>
+                        <th>Status</th>
+                        <th style="text-align:right;">Due Date</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{range $i, $debt := .Debts}}
+                    <tr>
+                        <td style="color:#94a3b8;">{{addInt $i 1}}</td>
+                        <td>{{$debt.CarMake}} {{$debt.CarModel}}</td>
+                        <td><strong>{{$debt.CarNumberPlate}}</strong></td>
+                        <td>Ush {{$debt.AmountFormatted}}</td>
+                        <td><span class="overdue-tag">{{$debt.DaysOverdue}}d overdue</span></td>
+                        <td>{{$debt.DueDateFormatted}}</td>
+                    </tr>
+                    {{end}}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td></td>
+                        <td colspan="2">Total Outstanding Balance</td>
+                        <td>Ush {{.TotalFormatted}}</td>
+                        <td></td>
+                        <td></td>
+                    </tr>
+                </tfoot>
+            </table>
+
+            <div class="payment-instructions">
+                <h3>How to Pay</h3>
+                <ol>
+                    <li>Make a transfer or deposit to the account provided by our collections team.</li>
+                    <li>Include your Client Name or Vehicle Plate Number as the payment reference.</li>
+                    <li>Send payment confirmation to our finance department for reconciliation.</li>
+                    <li>Contact us immediately if you need to discuss a payment plan or extension.</li>
+                </ol>
+            </div>
+
+            <div class="notice">
+                ⚠️ Failure to settle these outstanding amounts may result in vehicle repossession
+                and further legal action. Please contact us to arrange payment immediately.
+            </div>
+        </div>
+
+        <div class="footer">
+            MMS Motors &middot; Motor Management System &middot; Generated on {{.GeneratedDate}}
+        </div>
+    </div>
+</body>
+</html>

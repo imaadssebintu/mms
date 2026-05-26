@@ -19,4 +19,6 @@ func SetupSettingsRoutes(app *fiber.App) {
 	api.Get("/preferences", GetPreferencesAPI)
 	api.Put("/preferences", UpdatePreferencesAPI)
 	api.Get("/refresh-user", RefreshUserAPI)
+	api.Get("/reminder-config", GetReminderConfigAPI)
+	api.Put("/reminder-config", UpdateReminderConfigAPI)
 }

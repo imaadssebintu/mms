@@ -105,6 +105,10 @@
                         class="text-base md:text-lg font-black text-slate-900 leading-none truncate w-32 md:w-auto">Ush
                         0
                     </p>
+                    <div id="overdueBadge" class="hidden flex items-center gap-1 mt-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
+                        <span id="overdue-count" class="text-[9px] font-black text-rose-600 uppercase tracking-wider">0 overdue</span>
+                    </div>
                 </div>
                 <div
                     class="w-7 h-7 md:w-9 md:h-9 bg-orange-50 rounded-xl flex items-center justify-center text-orange-600 group-hover:bg-orange-600 group-hover:text-white transition-all shadow-sm">
@@ -273,6 +277,17 @@
             document.getElementById("value-increase-percentage").textContent = data.value_increase_percentage;
             document.getElementById("revenue-percentage").textContent = data.revenue_percentage;
             document.getElementById("debt-percentage").textContent = data.debt_percentage;
+
+            // Overdue debt badge
+            const overdueCount = data.overdue_debt_count || 0;
+            const overdueBadge = document.getElementById("overdueBadge");
+            const overdueCountEl = document.getElementById("overdue-count");
+            if (overdueCount > 0) {
+                overdueBadge.classList.remove("hidden");
+                overdueCountEl.textContent = `${overdueCount} overdue${overdueCount !== 1 ? 's' : ''}`;
+            } else {
+                overdueBadge.classList.add("hidden");
+            }
         } catch (error) {
             console.error("Error fetching dashboard stats:", error);
         }

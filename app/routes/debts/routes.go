@@ -19,4 +19,8 @@ func SetupDebtRoutes(app *fiber.App) {
 	debts.Get("/:id", GetDebtAPI)
 	debts.Put("/:id", UpdateDebtAPI)
 	debts.Delete("/:id", DeleteDebtAPI)
+	debts.Get("/:id/payments", GetDebtPaymentsAPI)
+	debts.Post("/:id/pay", RecordDebtPaymentAPI)
+	debts.Post("/:id/send-reminder", SendDebtReminderAPI)
+	debts.Post("/send-overdue-statements", SendOverdueStatementsAPI)
 }

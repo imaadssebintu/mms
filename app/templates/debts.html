@@ -20,6 +20,10 @@
                 <input type="text" id="debtSearchInput" placeholder="Search client name or plate..."
                     class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 placeholder:text-slate-400 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/5 transition-all outline-none shadow-sm">
             </div>
+            <button onclick="sendOverdueStatements()" id="overdueStmtBtn" title="Email overdue statements as PDF"
+                class="px-3 py-2 bg-white border border-slate-200 text-slate-600 text-[9px] font-black uppercase tracking-widest rounded-xl hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 active:scale-95 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap">
+                <i class="fas fa-file-invoice text-[8px]"></i> <span class="hidden md:inline">Email Statements</span>
+            </button>
             <button
                 onclick="openDebtModal()" class="px-4 py-2 bg-gradient-to-br from-orange-500 to-amber-600 text-white text-[9px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center gap-2 whitespace-nowrap">
                 <i class="fas fa-plus text-[8px]"></i> <span>Add Debt</span>
@@ -267,9 +271,16 @@
                     const statusClass = diffDays < 0 ? "bg-rose-50 text-rose-600 border-rose-100" : diffDays <= 7 ? "bg-amber-50 text-amber-600 border-amber-100" : "bg-emerald-50 text-emerald-600 border-emerald-100";
                     const statusText = diffDays < 0 ? Math.abs(diffDays) + 'd overdue' : diffDays + 'd left';
 
+                    // Installment plan indicator
+                    var planHtml = '';
+                    if (debt.plan_total > 1) {
+                        planHtml = '<span class="block text-[8px] font-bold text-indigo-500 tracking-wider mt-0.5">Installment ' + debt.plan_index + ' of ' + debt.plan_total + '</span>';
+                    }
+
                     row.innerHTML =
                         '<td class="px-5 py-3">' +
                             '<span class="text-[10px] font-black text-slate-900 tracking-tight uppercase">' + (debt.car_number_plate || 'N/A') + '</span>' +
+                            planHtml +
                         '</td>' +
                         '<td class="px-5 py-3">' +
                             '<div class="flex flex-col">' +
@@ -288,7 +299,21 @@
                         '</td>' +
                         '<td class="px-5 py-3 text-right">' +
                             '<div class="flex justify-end gap-2 transition-all duration-300">' +
-                                '<button onclick="editDebt(\'' + debt.id + '\')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-500 rounded-lg transition-all shadow-sm">' +
+                                (debt.status !== 'paid' ?
+                                    '<button onclick="openPaymentModal(\'' + debt.id + '\', ' + debt.remaining_balance + ')" class="w-7 h-7 flex items-center justify-center bg-white border border-emerald-200 text-emerald-500 hover:bg-emerald-50 hover:border-emerald-400 rounded-lg transition-all shadow-sm" title="Record Payment">' +
+                                        '<i class="fas fa-hand-holding-dollar text-[9px]"></i>' +
+                                    '</button>' :
+                                    '<span class="w-7 h-7 flex items-center justify-center text-emerald-300" title="Fully Paid"><i class="fas fa-check-circle text-[9px]"></i></span>'
+                                ) +								'<button onclick="openHistoryModal(\'' + debt.id + '\')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-sky-600 hover:border-sky-500 rounded-lg transition-all shadow-sm" title="Payment History">' +
+								    '<i class="fas fa-clock-rotate-left text-[9px]"></i>' +
+								'</button>' +
+								(debt.client_email ?
+								    '<button onclick="sendReminder(\'' + debt.id + '\')" class="w-7 h-7 flex items-center justify-center bg-white border border-amber-200 text-amber-500 hover:bg-amber-50 hover:border-amber-400 rounded-lg transition-all shadow-sm" title="Send Reminder Email">' +
+								        '<i class="fas fa-envelope text-[9px]"></i>' +
+								    '</button>' :
+								    ''
+								) +
+								'<button onclick="editDebt(\'' + debt.id + '\')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-500 rounded-lg transition-all shadow-sm">' +
                                     '<i class="fas fa-edit text-[9px]"></i>' +
                                 '</button>' +
                                 '<button onclick="deleteDebt(\'' + debt.id + '\')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-500 rounded-lg transition-all shadow-sm">' +
@@ -394,6 +419,200 @@
         }).catch(function(err) { console.error(err); showToast('Failed to load debt data', 'error'); });
     }
 
+    // ---- Record Payment Modal ----
+    const paymentModal = document.getElementById('paymentModal');
+    const paymentForm = document.getElementById('paymentForm');
+    let currentPaymentDebtId = null;
+    let currentPaymentRemaining = 0;
+
+    function openPaymentModal(debtId, remainingBalance) {
+        currentPaymentDebtId = debtId;
+        currentPaymentRemaining = remainingBalance;
+        document.getElementById('paymentDebtId').value = debtId;
+        document.getElementById('paymentAmountInput').value = '';
+        document.getElementById('paymentRemainingDisplay').textContent = 'Ush ' + remainingBalance.toLocaleString();
+
+        paymentModal.classList.remove('hidden');
+        requestAnimationFrame(function() {
+            paymentModal.classList.add('opacity-100');
+            paymentModal.children[0].classList.remove('scale-95', 'translate-y-4');
+            paymentModal.children[0].classList.add('scale-100', 'translate-y-0');
+        });
+    }
+
+    function closePaymentModal() {
+        paymentModal.classList.remove('opacity-100');
+        paymentModal.children[0].classList.remove('scale-100', 'translate-y-0');
+        paymentModal.children[0].classList.add('scale-95', 'translate-y-4');
+        setTimeout(function() { paymentModal.classList.add('hidden'); }, 300);
+    }
+
+    function quickPay(percent) {
+        var amount = Math.floor(currentPaymentRemaining * percent / 100);
+        if (amount <= 0) return;
+        document.getElementById('paymentAmountInput').value = amount;
+    }
+
+    paymentForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        var amount = parseFloat(document.getElementById('paymentAmountInput').value);
+        if (!amount || amount <= 0) {
+            showToast('Please enter a valid payment amount', 'error');
+            return;
+        }
+        if (amount > currentPaymentRemaining) {
+            showToast('Payment amount exceeds remaining balance', 'error');
+            return;
+        }
+
+        var btn = document.getElementById('paymentSubmitBtn');
+        var orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing Payment...';
+
+        try {
+            var res = await fetch('/api/debts/' + currentPaymentDebtId + '/pay', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ amount: amount })
+            });
+
+            if (res.ok) {
+                closePaymentModal();
+                fetchDebts(true);
+                showToast('Payment recorded successfully', 'success');
+            } else {
+                var errData = await res.json();
+                showToast(errData.error || 'Payment failed', 'error');
+                btn.disabled = false;
+                btn.innerHTML = orig;
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Failed to record payment', 'error');
+            btn.disabled = false;
+            btn.innerHTML = orig;
+        }
+    });
+
+    // ---- Send Overdue Statements ----
+    async function sendOverdueStatements() {
+        const btn = document.getElementById('overdueStmtBtn');
+        const orig = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin text-[8px]"></i> Sending...';
+
+        try {
+            const res = await fetch('/api/debts/send-overdue-statements', { method: 'POST' });
+            if (res.ok) {
+                const data = await res.json();
+                showToast(data.message || 'Statements sent successfully', 'success');
+            } else {
+                const errData = await res.json();
+                showToast(errData.error || 'Failed to send statements', 'error');
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Failed to send overdue statements', 'error');
+        } finally {
+            btn.disabled = false;
+            btn.innerHTML = orig;
+        }
+    }
+
+    // ---- Send Reminder ----
+    async function sendReminder(debtId) {
+        if (!confirm('Send a reminder email for this debt?')) return;
+
+        try {
+            var res = await fetch('/api/debts/' + debtId + '/send-reminder', { method: 'POST' });
+            if (res.ok) {
+                var data = await res.json();
+                showToast(data.message || 'Reminder sent successfully', 'success');
+            } else {
+                var errData = await res.json();
+                showToast(errData.error || 'Failed to send reminder', 'error');
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Failed to send reminder', 'error');
+        }
+    }
+
+    // ---- Payment History Modal ----
+    const historyModal = document.getElementById('historyModal');
+
+    function openHistoryModal(debtId) {
+        historyModal.classList.remove('hidden');
+        requestAnimationFrame(function() {
+            historyModal.classList.add('opacity-100');
+            historyModal.children[0].classList.remove('scale-95', 'translate-y-4');
+            historyModal.children[0].classList.add('scale-100', 'translate-y-0');
+        });
+
+        // Load payment history
+        loadPaymentHistory(debtId);
+    }
+
+    function closeHistoryModal() {
+        historyModal.classList.remove('opacity-100');
+        historyModal.children[0].classList.remove('scale-100', 'translate-y-0');
+        historyModal.children[0].classList.add('scale-95', 'translate-y-4');
+        setTimeout(function() { historyModal.classList.add('hidden'); }, 300);
+    }
+
+    async function loadPaymentHistory(debtId) {
+        document.getElementById('historyLoading').classList.remove('hidden');
+        document.getElementById('historyList').innerHTML = '';
+        document.getElementById('historyEmpty').classList.add('hidden');
+        document.getElementById('historySummary').classList.add('hidden');
+
+        try {
+            var res = await fetch('/api/debts/' + debtId + '/payments');
+            if (!res.ok) throw new Error('Failed to fetch payment history');
+            var data = await res.json();
+
+            document.getElementById('historyLoading').classList.add('hidden');
+
+            if (data.payments && data.payments.length > 0) {
+                document.getElementById('historySummary').classList.remove('hidden');
+
+                var list = document.getElementById('historyList');
+                var totalPaid = data.payments.reduce(function(sum, p) { return sum + p.amount; }, 0);
+                document.getElementById('historyTotalCount').textContent = 'Ush ' + totalPaid.toLocaleString() + ' (' + data.total + ' payment' + (data.total !== 1 ? 's' : '') + ')';
+
+                data.payments.forEach(function(payment) {
+                    var date = new Date(payment.date);
+                    var formattedDate = date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' });
+                    var formattedTime = date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+                    var item = document.createElement('div');
+                    item.className = 'flex items-center justify-between p-4 bg-white rounded-xl border border-slate-100 hover:border-slate-200 transition-all';
+
+                    item.innerHTML =
+                        '<div class="flex items-center gap-3">' +
+                            '<div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-500 flex items-center justify-center text-xs shrink-0">' +
+                                '<i class="fas fa-arrow-down"></i>' +
+                            '</div>' +
+                            '<div class="flex flex-col">' +
+                                '<span class="text-[11px] font-black text-slate-900">Ush ' + payment.amount.toLocaleString() + '</span>' +
+                                '<span class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">' + formattedDate + ' at ' + formattedTime + '</span>' +
+                            '</div>' +
+                        '</div>' +
+                        '<span class="text-[8px] font-black text-emerald-600 uppercase tracking-widest px-2 py-0.5 bg-emerald-50 rounded border border-emerald-100">Income</span>';
+                    list.appendChild(item);
+                });
+            } else {
+                document.getElementById('historyEmpty').classList.remove('hidden');
+            }
+        } catch (err) {
+            console.error(err);
+            document.getElementById('historyLoading').classList.add('hidden');
+            document.getElementById('historyList').innerHTML = '<div class="py-8 text-center"><p class="text-[10px] font-bold text-rose-500 uppercase tracking-widest">Failed to load payment history</p></div>';
+        }
+    }
+
     function cancelDelete() {
         isDeleteMode = false;
         if (isEditMode) {
@@ -490,6 +709,107 @@
 
     fetchDebts();
 </script>
+
+<!-- Payment History Modal -->
+<div id="historyModal"
+    class="fixed inset-0 z-[200] hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 transition-all duration-300 opacity-0">
+    <div class="bg-white w-full max-w-lg max-h-[90vh] rounded-2xl shadow-2xl transform scale-95 transition-all duration-300 overflow-hidden flex flex-col">
+        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/30 shrink-0">
+            <div class="flex flex-col gap-0.5">
+                <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Payment History</h3>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">All recorded payments for this debt</span>
+            </div>
+            <button onclick="closeHistoryModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="p-6 flex-1 overflow-y-auto sidebar-scrollbar">
+            <!-- Summary Card -->
+            <div id="historySummary" class="hidden p-5 bg-emerald-50/50 rounded-2xl border border-emerald-100 mb-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Total Payments</span>
+                    <span id="historyTotalCount" class="text-xs font-black text-slate-900">0</span>
+                </div>
+            </div>
+
+            <!-- Loading -->
+            <div id="historyLoading" class="py-8 text-center">
+                <i class="fas fa-spinner fa-spin text-slate-300 text-lg"></i>
+            </div>
+
+            <!-- Payment List -->
+            <div id="historyList" class="space-y-2">
+                <!-- Populated via JS -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="historyEmpty" class="hidden py-12 text-center">
+                <div class="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-100">
+                    <i class="fas fa-receipt text-lg text-slate-300"></i>
+                </div>
+                <h3 class="text-[11px] font-black text-slate-900 uppercase">No Payments Yet</h3>
+                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Payments will appear here once recorded</p>
+            </div>
+        </div>
+        <div class="px-6 py-4 border-t border-slate-100 shrink-0">
+            <button onclick="closeHistoryModal()"
+                class="w-full py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Record Payment Modal -->
+<div id="paymentModal"
+    class="fixed inset-0 z-[200] hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 transition-all duration-300 opacity-0">
+    <div class="bg-white w-full max-w-md max-h-[90vh] rounded-2xl shadow-2xl transform scale-95 transition-all duration-300 overflow-hidden flex flex-col">
+        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/30 shrink-0">
+            <div class="flex flex-col gap-0.5">
+                <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Record Payment</h3>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Log a payment against this debt</span>
+            </div>
+            <button onclick="closePaymentModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="p-6 flex-1 overflow-y-auto sidebar-scrollbar">
+            <form id="paymentForm" class="space-y-5">
+                <input type="hidden" id="paymentDebtId">
+
+                <div class="p-5 bg-amber-50/50 rounded-2xl border border-amber-100 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Remaining Balance</span>
+                        <span id="paymentRemainingDisplay" class="text-xs font-black text-rose-600">Ush 0</span>
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Payment Amount (UGX) *</label>
+                    <div class="relative">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">Ush</span>
+                        <input type="number" id="paymentAmountInput" required min="1" placeholder="Enter amount"
+                            class="w-full pl-10 pr-3 py-2.5 text-xs font-semibold border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-400 outline-none transition-all">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="quickPay(25)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:border-slate-300 transition-all">25%</button>
+                    <button type="button" onclick="quickPay(50)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:border-slate-300 transition-all">50%</button>
+                    <button type="button" onclick="quickPay(75)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:border-slate-300 transition-all">75%</button>
+                    <button type="button" onclick="quickPay(100)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-emerald-200 text-emerald-600 hover:bg-emerald-50 hover:border-emerald-300 transition-all">100%</button>
+                </div>
+
+                <div class="flex items-center gap-3 pt-2">
+                    <button type="button" onclick="closePaymentModal()"
+                        class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">Cancel</button>
+                    <button type="submit" id="paymentSubmitBtn"
+                        class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-emerald-600 hover:bg-emerald-700 uppercase shadow-lg transition-all flex items-center justify-center gap-2">
+                        <i class="fas fa-check-circle"></i> <span>Confirm Payment</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
 <!-- Toast Notification -->
 <div id="toast" class="fixed top-6 right-6 z-[200] hidden">

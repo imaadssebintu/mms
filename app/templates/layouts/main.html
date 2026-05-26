@@ -315,7 +315,10 @@
                                 class="sidebar-link {{if eq $curr `expenses`}}sidebar-link-active{{end}}"><i
                                     class="fas fa-receipt w-5 mr-1 text-[13px]"></i>Expense Ledger</a>
                             <a href="/debts" class="sidebar-link {{if eq $curr `debts`}}sidebar-link-active{{end}}"><i
-                                    class="fas fa-wallet w-5 mr-1 text-[13px]"></i>Receivables</a>
+                                    class="fas fa-wallet w-5 mr-1 text-[13px]"></i>Receivables
+                                    <span id="sidebarOverdueBadge"
+                                        class="hidden ml-auto px-1.5 py-0.5 rounded-full bg-rose-500 text-white text-[8px] font-black leading-none">0</span>
+                                </a>
                         </div>
                     </div>
 
@@ -373,6 +376,27 @@
         function initializeSearch() {
             const searchInput = document.querySelector('input[placeholder="Search records..."]');
             searchInput?.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); console.log('Search:', this.value); } });
+        }
+        async function initializeSidebarDebtBadge() {
+            try {
+                const response = await fetch("/api/dashboard-stats");
+                if (!response.ok) return;
+                const data = await response.json();
+                const count = data.overdue_debt_count || 0;
+                const badge = document.getElementById("sidebarOverdueBadge");
+                if (count > 0 && badge) {
+                    badge.textContent = count > 99 ? "99+" : count;
+                    badge.classList.remove("hidden");
+                }
+            } catch (e) {
+                // Silently fail — badge just won't show
+            }
+        }
+        // Kick off after DOM ready
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", initializeSidebarDebtBadge);
+        } else {
+            initializeSidebarDebtBadge();
         }
     </script>
 </body>

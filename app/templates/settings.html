@@ -189,20 +189,21 @@
                 <div id="tab-notifications" class="p-6 hidden">
                     <div class="border-b border-slate-100 pb-4 mb-6">
                         <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
-                            <i class="fas fa-bell text-amber-500"></i> Notification Preferences
+                            <i class="fas fa-bell text-amber-500"></i> Debt Reminder Configuration
                         </h3>
-                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Control how you receive system alerts</p>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Configure automatic email reminders for debt payments and installment due dates</p>
                     </div>
 
-                    <div class="space-y-4">
+                    <div id="reminderConfigForm" class="space-y-5">
+                        <!-- Email Alerts Toggle -->
                         <div class="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50">
                             <div class="flex items-center gap-4">
                                 <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-amber-500 shadow-sm">
                                     <i class="fas fa-envelope"></i>
                                 </div>
                                 <div>
-                                    <h4 class="text-[11px] font-black text-slate-900 uppercase tracking-widest">Email Alerts</h4>
-                                    <p class="text-[9px] font-bold text-slate-400 mt-0.5">Receive daily summaries and debt reminders</p>
+                                    <h4 class="text-[11px] font-black text-slate-900 uppercase tracking-widest">Email Reminders</h4>
+                                    <p class="text-[9px] font-bold text-slate-400 mt-0.5">Send automated payment reminders to clients</p>
                                 </div>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer">
@@ -211,20 +212,47 @@
                             </label>
                         </div>
 
-                        <div class="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50">
-                            <div class="flex items-center gap-4">
-                                <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-indigo-500 shadow-sm">
-                                    <i class="fas fa-desktop"></i>
+                        <!-- Timing Configuration -->
+                        <div class="p-5 border border-slate-100 rounded-xl bg-slate-50/50 space-y-5">
+                            <h4 class="text-[10px] font-black text-slate-500 uppercase tracking-wide border-b border-slate-200 pb-2">Reminder Timing</h4>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="space-y-1">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Advance Notice</label>
+                                    <div class="relative">
+                                        <input type="number" id="reminderUpcomingDays" min="1" max="30" value="3"
+                                            class="w-full text-xs font-semibold px-3 py-2.5 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500/10 focus:border-amber-400 outline-none transition-all">
+                                    </div>
+                                    <p class="text-[8px] font-bold text-slate-400">Days before due date to send reminder</p>
                                 </div>
-                                <div>
-                                    <h4 class="text-[11px] font-black text-slate-900 uppercase tracking-widest">In-App Notifications</h4>
-                                    <p class="text-[9px] font-bold text-slate-400 mt-0.5">Show real-time alerts in the top bar</p>
+
+                                <div class="space-y-1">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Cooldown Period</label>
+                                    <div class="relative">
+                                        <input type="number" id="reminderCooldownHours" min="1" max="168" value="24"
+                                            class="w-full text-xs font-semibold px-3 py-2.5 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500/10 focus:border-amber-400 outline-none transition-all">
+                                    </div>
+                                    <p class="text-[8px] font-bold text-slate-400">Hours between repeat reminders</p>
+                                </div>
+
+                                <div class="space-y-1">
+                                    <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Check Interval</label>
+                                    <div class="relative">
+                                        <input type="number" id="reminderCheckInterval" min="5" max="1440" value="60"
+                                            class="w-full text-xs font-semibold px-3 py-2.5 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500/10 focus:border-amber-400 outline-none transition-all">
+                                    </div>
+                                    <p class="text-[8px] font-bold text-slate-400">Minutes between system checks</p>
                                 </div>
                             </div>
-                            <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" id="inAppNotificationsToggle" value="" class="sr-only peer" checked>
-                                <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-500"></div>
-                            </label>
+                        </div>
+
+                        <!-- Status Indicator -->
+                        <div class="flex items-center gap-3 p-4 border border-slate-100 rounded-xl bg-white">
+                            <div class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" id="reminderStatusDot"></div>
+                            <div class="flex flex-col">
+                                <span class="text-[10px] font-bold text-slate-600" id="reminderStatusText">Scheduler active — checking every 60 minutes</span>
+                                <span class="text-[8px] font-bold text-slate-400 mt-0.5" id="reminderStatusDetail">Sending reminders up to 3 days in advance, respecting 24h cooldown</span>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -375,10 +403,7 @@
                 document.getElementById('currencySelect').value = prefs.currency;
             }
 
-            // Notification toggles
-            if (prefs.email_alerts !== undefined) {
-                document.getElementById('emailAlertsToggle').checked = prefs.email_alerts;
-            }
+            // In-app notifications toggle
             if (prefs.in_app_notifications !== undefined) {
                 document.getElementById('inAppNotificationsToggle').checked = prefs.in_app_notifications;
             }
@@ -392,13 +417,85 @@
     async function savePreferences() {
         const preferences = {
             currency: document.getElementById('currencySelect').value,
-            email_alerts: document.getElementById('emailAlertsToggle').checked,
             in_app_notifications: document.getElementById('inAppNotificationsToggle').checked
         };
 
         try {
             await apiRequest('/api/settings/preferences', 'PUT', { preferences });
             showToast('success', 'Preferences Saved', 'Your application preferences have been saved.');
+        } catch (err) {
+            showToast('error', 'Save Failed', err.message);
+        }
+    }
+
+    // ========== Reminder Config ==========
+    async function loadReminderConfig() {
+        try {
+            const result = await apiRequest('/api/settings/reminder-config', 'GET');
+            const cfg = result.reminder_config || {};
+
+            if (cfg.upcoming_days !== undefined) {
+                document.getElementById('reminderUpcomingDays').value = cfg.upcoming_days;
+            }
+            if (cfg.cooldown_hours !== undefined) {
+                document.getElementById('reminderCooldownHours').value = cfg.cooldown_hours;
+            }
+            if (cfg.check_interval_mins !== undefined) {
+                document.getElementById('reminderCheckInterval').value = cfg.check_interval_mins;
+            }
+            if (cfg.email_alerts !== undefined) {
+                document.getElementById('emailAlertsToggle').checked = cfg.email_alerts;
+            }
+
+            updateReminderStatus();
+        } catch (err) {
+            console.debug('No saved reminder config found, using defaults');
+            updateReminderStatus();
+        }
+    }
+
+    function updateReminderStatus() {
+        const upcomingDays = parseInt(document.getElementById('reminderUpcomingDays').value) || 3;
+        const cooldownHours = parseInt(document.getElementById('reminderCooldownHours').value) || 24;
+        const checkMins = parseInt(document.getElementById('reminderCheckInterval').value) || 60;
+        const enabled = document.getElementById('emailAlertsToggle').checked;
+
+        const dot = document.getElementById('reminderStatusDot');
+        const text = document.getElementById('reminderStatusText');
+        const detail = document.getElementById('reminderStatusDetail');
+
+        if (enabled) {
+            dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+            text.textContent = `Scheduler active — checking every ${checkMins} minutes`;
+            detail.textContent = `Sending reminders ${upcomingDays} day${upcomingDays !== 1 ? 's' : ''} in advance, respecting ${cooldownHours}h cooldown`;
+        } else {
+            dot.className = 'w-2 h-2 rounded-full bg-slate-300';
+            text.textContent = 'Reminders paused';
+            detail.textContent = 'No automatic email reminders will be sent';
+        }
+    }
+
+    // Auto-update status when values change
+    ['reminderUpcomingDays', 'reminderCooldownHours', 'reminderCheckInterval', 'emailAlertsToggle'].forEach(id => {
+        document.getElementById(id).addEventListener('change', updateReminderStatus);
+    });
+    // Also update live while typing on number fields
+    ['reminderUpcomingDays', 'reminderCooldownHours', 'reminderCheckInterval'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateReminderStatus);
+    });
+
+    async function saveReminderConfig() {
+        const cfg = {
+            upcoming_days: parseInt(document.getElementById('reminderUpcomingDays').value) || 3,
+            cooldown_hours: parseInt(document.getElementById('reminderCooldownHours').value) || 24,
+            check_interval_mins: parseInt(document.getElementById('reminderCheckInterval').value) || 60,
+            email_alerts: document.getElementById('emailAlertsToggle').checked
+        };
+
+        try {
+            await apiRequest('/api/settings/reminder-config', 'PUT', cfg);
+            showToast('success', 'Reminder Config Saved', 'Debt reminder settings have been updated.');
+            updateReminderStatus();
         } catch (err) {
             showToast('error', 'Save Failed', err.message);
         }
@@ -428,7 +525,7 @@
                     : Promise.resolve(document.getElementById('passwordForm').dispatchEvent(new Event('submit')));
                 break;
             case 'notifications':
-                savePromise = savePreferences();
+                savePromise = saveReminderConfig();
                 break;
             default:
                 savePromise = Promise.resolve();
@@ -444,4 +541,5 @@
 
     // ========== Initialize ==========
     loadPreferences();
+    loadReminderConfig();
 </script>

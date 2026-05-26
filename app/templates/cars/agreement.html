@@ -1,0 +1,656 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sale Agreement - MMS Motors</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: #f1f5f9;
+            color: #0f172a;
+            line-height: 1.5;
+            padding: 30px 20px;
+        }
+
+        .page {
+            max-width: 210mm;
+            margin: 0 auto 30px;
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08);
+            overflow: hidden;
+        }
+
+        /* ---- Header ---- */
+        .header {
+            background: linear-gradient(135deg, #1e293b 0%, #334155 100%);
+            padding: 40px 48px 32px;
+            color: #ffffff;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+
+        .header-left h1 {
+            font-size: 24px;
+            font-weight: 900;
+            letter-spacing: -0.5px;
+            text-transform: uppercase;
+        }
+
+        .header-left h1 span {
+            color: #818cf8;
+        }
+
+        .header-left .tagline {
+            font-size: 10px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #94a3b8;
+            margin-top: 4px;
+        }
+
+        .header-right {
+            text-align: right;
+        }
+
+        .header-right .doc-title {
+            font-size: 20px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #f8fafc;
+        }
+
+        .header-right .doc-sub {
+            font-size: 10px;
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            margin-top: 2px;
+        }
+
+        /* ---- Body ---- */
+        .body {
+            padding: 40px 48px 32px;
+        }
+
+        .intro {
+            font-size: 13px;
+            color: #475569;
+            line-height: 1.8;
+            margin-bottom: 28px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #f1f5f9;
+        }
+
+        .intro strong {
+            color: #0f172a;
+        }
+
+        /* ---- Section ---- */
+        .section {
+            margin-bottom: 28px;
+        }
+
+        .section-title {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: #6366f1;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-title::after {
+            content: '';
+            flex: 1;
+            height: 1px;
+            background: #e2e8f0;
+        }
+
+        /* ---- Details Grid ---- */
+        .details-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 4px 32px;
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 20px 24px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .details-grid.full {
+            grid-template-columns: 1fr;
+        }
+
+        .detail-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .detail-row:last-child {
+            border-bottom: none;
+        }
+
+        .detail-label {
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #94a3b8;
+        }
+
+        .detail-value {
+            font-size: 12px;
+            font-weight: 700;
+            color: #0f172a;
+            text-align: right;
+        }
+
+        .detail-value.highlight {
+            color: #6366f1;
+            font-size: 14px;
+        }
+
+        .detail-value.amount {
+            font-size: 16px;
+            font-weight: 900;
+            color: #0f172a;
+        }
+
+        /* ---- Installment Table ---- */
+        .installment-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 4px;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+
+        .installment-table thead {
+            background: #f1f5f9;
+        }
+
+        .installment-table th {
+            padding: 10px 16px;
+            font-size: 9px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64748b;
+            text-align: left;
+        }
+
+        .installment-table th:last-child {
+            text-align: right;
+        }
+
+        .installment-table td {
+            padding: 10px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #1e293b;
+            border-top: 1px solid #f1f5f9;
+        }
+
+        .installment-table td:last-child {
+            text-align: right;
+            font-weight: 800;
+        }
+
+        .installment-table tbody tr:last-child td {
+            border-bottom: 2px solid #e2e8f0;
+        }
+
+        .installment-table tfoot td {
+            padding: 12px 16px;
+            font-size: 13px;
+            font-weight: 900;
+            color: #0f172a;
+            background: #f8fafc;
+        }
+
+        .installment-table tfoot td:last-child {
+            text-align: right;
+            color: #6366f1;
+            font-size: 15px;
+        }
+
+        /* ---- Summary Bar ---- */
+        .summary-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+            color: #ffffff;
+            padding: 16px 24px;
+            border-radius: 8px;
+            margin-top: 16px;
+        }
+
+        .summary-bar .label {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0.9;
+        }
+
+        .summary-bar .value {
+            font-size: 20px;
+            font-weight: 900;
+            letter-spacing: -0.5px;
+        }
+
+        /* ---- Terms ---- */
+        .terms {
+            margin-top: 28px;
+            padding: 20px 24px;
+            background: #f8fafc;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .terms h3 {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #64748b;
+            margin-bottom: 10px;
+        }
+
+        .terms ol {
+            padding-left: 18px;
+            font-size: 11px;
+            color: #475569;
+            line-height: 1.9;
+        }
+
+        .terms ol li {
+            margin-bottom: 4px;
+        }
+
+        /* ---- Signatures ---- */
+        .signatures {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 32px;
+            margin-top: 36px;
+            padding-top: 24px;
+            border-top: 2px solid #e2e8f0;
+        }
+
+        .signature-block {
+            text-align: center;
+        }
+
+        .signature-line {
+            margin-top: 48px;
+            padding-top: 4px;
+            border-top: 1px solid #0f172a;
+        }
+
+        .signature-block .label {
+            font-size: 9px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #94a3b8;
+        }
+
+        .signature-block .name {
+            font-size: 12px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-top: 2px;
+        }
+
+        /* ---- Footer ---- */
+        .footer {
+            padding: 20px 48px;
+            text-align: center;
+            border-top: 1px solid #e2e8f0;
+            font-size: 9px;
+            font-weight: 600;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+        }
+
+        /* ---- Actions (screen only) ---- */
+        .actions {
+            max-width: 210mm;
+            margin: 0 auto 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .actions button {
+            padding: 10px 28px;
+            border-radius: 8px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        .btn-print {
+            background: #1e293b;
+            color: #ffffff;
+        }
+
+        .btn-print:hover {
+            background: #0f172a;
+        }
+
+        .btn-back {
+            background: #ffffff;
+            color: #475569;
+            border: 1px solid #e2e8f0;
+        }
+
+        .btn-back:hover {
+            background: #f8fafc;
+        }
+
+        /* ---- Print Styles ---- */
+        @media print {
+            body {
+                background: #ffffff;
+                padding: 0;
+                margin: 0;
+            }
+
+            .page {
+                max-width: 100%;
+                border-radius: 0;
+                box-shadow: none;
+                margin: 0;
+                page-break-after: avoid;
+            }
+
+            .header {
+                padding: 30px 40px 24px;
+            }
+
+            .body {
+                padding: 30px 40px 24px;
+            }
+
+            .footer {
+                padding: 16px 40px;
+            }
+
+            .actions {
+                display: none !important;
+            }
+        }
+
+        @page {
+            margin: 15mm;
+            size: A4 portrait;
+        }
+    </style>
+</head>
+<body>
+    <div class="actions">
+        <button class="btn-back" onclick="window.location.href='/cars'">← Back to Fleet</button>
+        <button class="btn-print" onclick="sendAgreementEmail()" id="emailAgreementBtn" style="background:#059669;color:#fff;">📧 Email to Buyer</button>
+        <button class="btn-print" onclick="window.print()">🖨️ Print</button>
+    </div>
+
+    <div class="page">
+        <!-- Header -->
+        <div class="header">
+            <div class="header-left">
+                <h1>MMS <span>Motors</span></h1>
+                <div class="tagline">Motor Management System</div>
+            </div>
+            <div class="header-right">
+                <div class="doc-title">Sale Agreement</div>
+                <div class="doc-sub">Contract of Sale of Motor Vehicle</div>
+            </div>
+        </div>
+
+        <!-- Body -->
+        <div class="body">
+            <div class="intro">
+                This <strong>Sale Agreement</strong> is made and entered into on
+                <strong>{{.SaleDate}}</strong>,
+                by and between <strong>{{.SellerName}}</strong> (hereinafter "Seller") and
+                <strong>{{.BuyerName}}</strong> (hereinafter "Buyer"),
+                collectively referred to as the "Parties".
+            </div>
+
+            <!-- Vehicle Details -->
+            <div class="section">
+                <div class="section-title">Vehicle Information</div>
+                <div class="details-grid">
+                    <div class="detail-row">
+                        <span class="detail-label">Number Plate</span>
+                        <span class="detail-value highlight">{{.Car.NumberPlate}}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Manufacturer</span>
+                        <span class="detail-value">{{.Car.Make}}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Model</span>
+                        <span class="detail-value">{{.Car.Model}}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Year</span>
+                        <span class="detail-value">{{.Car.Year}}</span>
+                    </div>
+                    {{if .Car.Color}}
+                    <div class="detail-row">
+                        <span class="detail-label">Color</span>
+                        <span class="detail-value">{{.Car.Color}}</span>
+                    </div>
+                    {{end}}
+                    <div class="detail-row">
+                        <span class="detail-label">Chassis Number</span>
+                        <span class="detail-value" style="font-size:10px;letter-spacing:0.5px;">{{.Car.ChassisNumber}}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Engine Number</span>
+                        <span class="detail-value" style="font-size:10px;letter-spacing:0.5px;">{{.Car.EngineNumber}}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Buyer Info -->
+            <div class="section">
+                <div class="section-title">Buyer Information</div>
+                <div class="details-grid">
+                    <div class="detail-row">
+                        <span class="detail-label">Full Name</span>
+                        <span class="detail-value">{{.BuyerName}}</span>
+                    </div>
+                    {{if .BuyerPhone}}
+                    <div class="detail-row">
+                        <span class="detail-label">Phone</span>
+                        <span class="detail-value">{{.BuyerPhone}}</span>
+                    </div>
+                    {{end}}
+                    {{if .BuyerEmail}}
+                    <div class="detail-row">
+                        <span class="detail-label">Email</span>
+                        <span class="detail-value">{{.BuyerEmail}}</span>
+                    </div>
+                    {{end}}
+                    {{if .BuyerAddress}}
+                    <div class="detail-row">
+                        <span class="detail-label">Address</span>
+                        <span class="detail-value">{{.BuyerAddress}}</span>
+                    </div>
+                    {{end}}
+                </div>
+            </div>
+
+            <!-- Seller Info -->
+            {{if .SellerName}}
+            <div class="section">
+                <div class="section-title">Seller Information</div>
+                <div class="details-grid">
+                    <div class="detail-row">
+                        <span class="detail-label">Full Name</span>
+                        <span class="detail-value">{{.SellerName}}</span>
+                    </div>
+                    {{if .SellerPhone}}
+                    <div class="detail-row">
+                        <span class="detail-label">Phone</span>
+                        <span class="detail-value">{{.SellerPhone}}</span>
+                    </div>
+                    {{end}}
+                </div>
+            </div>
+            {{end}}
+
+            <!-- Financial Terms -->
+            <div class="section">
+                <div class="section-title">Financial Terms</div>
+                <div class="details-grid full">
+                    <div class="detail-row">
+                        <span class="detail-label">Sale Price</span>
+                        <span class="detail-value amount">Ush {{.SalePriceFormatted}}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Down Payment</span>
+                        <span class="detail-value amount">Ush {{.DownPaymentFormatted}}</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Balance Financed</span>
+                        <span class="detail-value amount" style="color:#6366f1;">Ush {{.BalanceFormatted}}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Installment Plan -->
+            {{if .Installments}}
+            <div class="section">
+                <div class="section-title">Installment Payment Plan</div>
+                <table class="installment-table">
+                    <thead>
+                        <tr>
+                            <th style="width:40px;">#</th>
+                            <th>Amount (UGX)</th>
+                            <th style="text-align:right;">Due Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {{range $i, $inst := .Installments}}
+                        <tr>
+                            <td style="color:#94a3b8;">{{addInt $i 1}}</td>
+                            <td>Ush {{$inst.Amount}}</td>
+                            <td>{{$inst.DueDate}}</td>
+                        </tr>
+                        {{end}}
+                    </tbody>
+                    <tfoot>
+                        <tr>
+                            <td></td>
+                            <td>Total Installments</td>
+                            <td>Ush {{.TotalInstallmentsFormatted}}</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+            {{end}}
+
+            <!-- Payment Deadline -->
+            {{if .PaymentDeadline}}
+            <div class="summary-bar">
+                <span class="label">Payment Deadline</span>
+                <span class="value">{{.PaymentDeadline}}</span>
+            </div>
+            {{end}}
+
+            <!-- Terms & Conditions -->
+            <div class="terms">
+                <h3>Terms &amp; Conditions</h3>
+                <ol>
+                    <li>The Seller warrants that the vehicle is free from all encumbrances and that they have full legal authority to transfer ownership.</li>
+                    <li>The Buyer acknowledges having inspected the vehicle and accepts it in its current condition, "as is, where is".</li>
+                    <li>Ownership of the vehicle shall transfer to the Buyer upon full payment of the agreed sale price.</li>
+                    <li>The Buyer agrees to make all installment payments strictly on or before the due dates specified above.</li>
+                    <li>Failure to make timely payments may result in repossession of the vehicle at the Seller's discretion, without prejudice to other legal remedies.</li>
+                    <li>Any default in payment shall render the entire outstanding balance immediately due and payable.</li>
+                    <li>This agreement constitutes the entire agreement between the Parties and supersedes all prior negotiations, representations, or agreements.</li>
+                </ol>
+            </div>
+
+            <!-- Signatures -->
+            <div class="signatures">
+                <div class="signature-block">
+                    <div class="label">Seller</div>
+                    <div class="signature-line"></div>
+                    <div class="name">{{.SellerName}}</div>
+                </div>
+                <div class="signature-block">
+                    <div class="label">Buyer</div>
+                    <div class="signature-line"></div>
+                    <div class="name">{{.BuyerName}}</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            MMS Motors · Motor Management System · Generated on {{.GeneratedDate}}
+        </div>
+    </div>
+
+    <div class="actions" style="margin-top:10px;">
+        <button class="btn-back" onclick="window.location.href='/cars'">← Back to Fleet</button>
+        <button class="btn-print" onclick="sendAgreementEmail()" id="emailAgreementBtn2" style="background:#059669;color:#fff;">📧 Email to Buyer</button>
+        <button class="btn-print" onclick="window.print()">🖨️ Print</button>
+    </div>
+
+    <script>
+        async function sendAgreementEmail() {
+            const btn = document.getElementById('emailAgreementBtn') || document.getElementById('emailAgreementBtn2');
+            btn.disabled = true;
+            btn.innerHTML = '⏳ Sending...';
+            try {
+                const carId = window.location.pathname.match(/\/cars\/([^/]+)\/agreement/)[1];
+                const res = await fetch('/api/cars/' + carId + '/send-agreement', { method: 'POST' });
+                if (res.ok) {
+                    btn.innerHTML = '✅ Sent!';
+                    setTimeout(() => { btn.innerHTML = '📧 Email to Buyer'; btn.disabled = false; }, 3000);
+                } else {
+                    const err = await res.json();
+                    btn.innerHTML = '❌ ' + (err.error || 'Failed');
+                    setTimeout(() => { btn.innerHTML = '📧 Email to Buyer'; btn.disabled = false; }, 3000);
+                }
+            } catch (e) {
+                btn.innerHTML = '❌ Failed';
+                setTimeout(() => { btn.innerHTML = '📧 Email to Buyer'; btn.disabled = false; }, 3000);
+            }
+        }
+    </script>
+</body>
+</html>

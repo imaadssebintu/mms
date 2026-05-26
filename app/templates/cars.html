@@ -27,7 +27,7 @@
         </div>
     </div>
 
-    <!-- Stats Bar (Visual context) -->
+    <!-- Stats Bar -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-500 flex items-center justify-center text-sm"><i
@@ -69,19 +69,12 @@
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-white border-b border-slate-100">
-                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-32">
-                            Identity / Plate</th>
-                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest">
-                            Specifications</th>
-                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-20">Year
-                        </th>
-                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-32">
-                            Valuation</th>
-                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-24">Status
-                        </th>
-                        <th
-                            class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right w-24">
-                            Actions</th>
+                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-32">Identity / Plate</th>
+                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest">Specifications</th>
+                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-20">Year</th>
+                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-32">Valuation</th>
+                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-24">Status</th>
+                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right w-24">Actions</th>
                     </tr>
                 </thead>
                 <tbody id="carsTableBody" class="divide-y divide-slate-50">
@@ -89,7 +82,6 @@
                 </tbody>
             </table>
 
-            <!-- Skeleton Loading State -->
             <div id="loadingIndicator" class="hidden py-6">
                 <div class="px-5 space-y-4">
                     <div class="flex items-center gap-4 animate-pulse">
@@ -115,8 +107,7 @@
                     <i class="fas fa-car-crash text-lg text-slate-300"></i>
                 </div>
                 <h3 class="text-[11px] font-black text-slate-900 uppercase">No Assets Registered</h3>
-                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Start by adding your first
-                    vehicle</p>
+                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Start by adding your first vehicle</p>
             </div>
 
             <div id="loadMoreTrigger" class="h-4"></div>
@@ -131,10 +122,8 @@
         class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] shadow-2xl overflow-hidden flex flex-col transform scale-95 transition-all duration-300">
         <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/30">
             <div class="flex flex-col gap-0.5">
-                <h3 id="modalTitle" class="text-sm font-black text-slate-900 uppercase tracking-widest">Register New
-                    Asset</h3>
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Populate system with
-                    vehicle data</span>
+                <h3 id="modalTitle" class="text-sm font-black text-slate-900 uppercase tracking-widest">Register New Asset</h3>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Populate system with vehicle data</span>
             </div>
             <button onclick="closeCarModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
                 <i class="fas fa-times"></i>
@@ -144,29 +133,23 @@
             <form id="carForm" class="space-y-5">
                 <input type="hidden" name="id" id="carId">
 
-                <!-- Vehicle Identity -->
                 <div class="space-y-4">
-                    <h4
-                        class="text-[10px] font-black text-slate-500 uppercase tracking-wide border-b border-slate-100 pb-1">
-                        Vehicle Identity</h4>
+                    <h4 class="text-[10px] font-black text-slate-500 uppercase tracking-wide border-b border-slate-100 pb-1">Vehicle Identity</h4>
                     <div class="grid grid-cols-2 gap-4">
                         <div class="space-y-1">
-                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Number Plate
-                                *</label>
+                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Number Plate *</label>
                             <input type="text" name="number_plate" required placeholder="UAX 000X"
                                 class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
                         </div>
                         <div class="space-y-1">
-                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Production Year
-                                *</label>
+                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Production Year *</label>
                             <input type="number" name="year" required placeholder="2020"
                                 class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <div class="space-y-1">
-                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Manufacturer
-                                *</label>
+                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Manufacturer *</label>
                             <input type="text" name="make" required placeholder="e.g. Toyota"
                                 class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
                         </div>
@@ -178,11 +161,8 @@
                     </div>
                 </div>
 
-                <!-- Technical Specs -->
                 <div class="space-y-4">
-                    <h4
-                        class="text-[10px] font-black text-slate-500 uppercase tracking-wide border-b border-slate-100 pb-1">
-                        Technical Specifications</h4>
+                    <h4 class="text-[10px] font-black text-slate-500 uppercase tracking-wide border-b border-slate-100 pb-1">Technical Specifications</h4>
                     <div class="grid grid-cols-2 gap-4">
                         <div class="space-y-1">
                             <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Color</label>
@@ -190,22 +170,19 @@
                                 class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
                         </div>
                         <div class="space-y-1">
-                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Purchase Price
-                                (UGX)</label>
+                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Purchase Price (UGX)</label>
                             <input type="number" name="purchase_price" placeholder="40000000"
                                 class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
                         </div>
                     </div>
                     <div class="grid grid-cols-2 gap-4">
                         <div class="space-y-1">
-                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Engine
-                                Number</label>
+                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Engine Number</label>
                             <input type="text" name="engine_number" placeholder="e.g. 1VD-FTV..."
                                 class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
                         </div>
                         <div class="space-y-1">
-                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Chassis
-                                Number</label>
+                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Chassis Number</label>
                             <input type="text" name="chassis_number" placeholder="e.g. JTE..."
                                 class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
                         </div>
@@ -216,82 +193,61 @@
                 <div class="space-y-4 p-5 bg-slate-50/50 rounded-2xl border border-slate-100" id="sellerSection">
                     <div class="flex items-center justify-between">
                         <div class="flex flex-col">
-                            <h3 class="text-[10px] font-black text-slate-900 uppercase tracking-widest">Seller
-                                Information</h3>
-                            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wide">Assign source of
-                                asset</span>
+                            <h3 class="text-[10px] font-black text-slate-900 uppercase tracking-widest">Seller Information</h3>
+                            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wide">Assign source of asset</span>
                         </div>
                         <div class="flex bg-white p-1 rounded-lg border border-slate-200">
                             <button type="button" onclick="toggleSellerMode('search')" id="btnSellerSearch"
-                                class="px-3 py-1 text-[9px] font-black uppercase tracking-tight rounded-md transition-all bg-slate-900 text-white shadow-sm">
-                                Search System
-                            </button>
+                                class="px-3 py-1 text-[9px] font-black uppercase tracking-tight rounded-md transition-all bg-slate-900 text-white shadow-sm">Search System</button>
                             <button type="button" onclick="toggleSellerMode('new')" id="btnSellerNew"
-                                class="px-3 py-1 text-[9px] font-black uppercase tracking-tight rounded-md transition-all text-slate-400 hover:text-slate-600">
-                                Register New
-                            </button>
+                                class="px-3 py-1 text-[9px] font-black uppercase tracking-tight rounded-md transition-all text-slate-400 hover:text-slate-600">Register New</button>
                         </div>
                     </div>
 
-                    <!-- Search Existing Seller -->
                     <div id="sellerSearchContainer" class="space-y-3">
                         <div class="relative group">
-                            <i
-                                class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 text-[10px] group-focus-within:text-indigo-500"></i>
+                            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 text-[10px] group-focus-within:text-indigo-500"></i>
                             <input type="text" id="sellerSearchInput" placeholder="Search by name or phone..."
                                 class="w-full pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold placeholder:text-slate-300 focus:border-slate-400 outline-none transition-all">
                         </div>
                         <div id="sellerSearchResults"
-                            class="hidden max-h-40 overflow-y-auto divide-y divide-slate-50 border border-slate-100 rounded-xl bg-white shadow-sm sidebar-scrollbar">
-                            <!-- Results via JS -->
-                        </div>
+                            class="hidden max-h-40 overflow-y-auto divide-y divide-slate-50 border border-slate-100 rounded-xl bg-white shadow-sm sidebar-scrollbar"></div>
                         <div id="selectedSellerDisplay"
                             class="hidden p-3 bg-white border border-indigo-100 rounded-xl flex items-center justify-between shadow-sm">
                             <div class="flex items-center gap-3">
-                                <div
-                                    class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-500 flex items-center justify-center text-xs">
-                                    <i class="fas fa-user-check"></i>
-                                </div>
+                                <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-500 flex items-center justify-center text-xs"><i class="fas fa-user-check"></i></div>
                                 <div class="flex flex-col">
                                     <span id="selectedSellerName" class="text-[11px] font-bold text-slate-900"></span>
                                     <span id="selectedSellerPhone" class="text-[9px] font-bold text-slate-400"></span>
                                 </div>
                             </div>
-                            <button type="button" onclick="clearSelectedSeller()"
-                                class="text-slate-300 hover:text-rose-500 transition-colors">
-                                <i class="fas fa-times-circle"></i>
-                            </button>
+                            <button type="button" onclick="clearSelectedSeller()" class="text-slate-300 hover:text-rose-500 transition-colors"><i class="fas fa-times-circle"></i></button>
                         </div>
                         <input type="hidden" name="seller_id" id="selectedSellerId">
                         <input type="hidden" name="is_new_seller" id="isNewSeller" value="false">
                     </div>
 
-                    <!-- Register New Seller Form -->
                     <div id="sellerNewContainer" class="hidden space-y-4">
                         <div class="grid grid-cols-2 gap-4">
                             <div class="space-y-1">
-                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Full
-                                    Name</label>
+                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Full Name</label>
                                 <input type="text" name="seller_name" placeholder="Enter Full Name"
                                     class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
                             </div>
                             <div class="space-y-1">
-                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Phone
-                                    Contact</label>
+                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Phone Contact</label>
                                 <input type="tel" name="seller_phone" placeholder="e.g. 077..."
                                     class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
                             </div>
                         </div>
                         <div class="grid grid-cols-2 gap-4">
                             <div class="space-y-1">
-                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Email
-                                    Address</label>
+                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Email Address</label>
                                 <input type="email" name="seller_email" placeholder="email@example.com"
                                     class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
                             </div>
                             <div class="space-y-1">
-                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Physical
-                                    Address</label>
+                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Physical Address</label>
                                 <input type="text" name="seller_address" placeholder="Location / Address"
                                     class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
                             </div>
@@ -300,35 +256,218 @@
                 </div>
 
                 <div id="carDeleteConfirmArea" class="hidden pt-3 border-t border-red-100">
-                    <p class="text-[10px] font-bold text-rose-600 uppercase tracking-widest mb-3">
-                        <i class="fas fa-exclamation-triangle mr-1"></i> Are you sure? This cannot be undone.
-                    </p>
+                    <p class="text-[10px] font-bold text-rose-600 uppercase tracking-widest mb-3"><i class="fas fa-exclamation-triangle mr-1"></i> Are you sure? This cannot be undone.</p>
                     <div class="flex items-center gap-3">
                         <button type="button" onclick="cancelCarDelete()"
-                            class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">
-                            Cancel
-                        </button>
+                            class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">Cancel</button>
                         <button type="button" onclick="confirmCarDelete()"
-                            class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-700 uppercase transition-all flex items-center justify-center gap-2">
-                            <i class="fas fa-trash"></i>
-                            Delete Vehicle
-                        </button>
+                            class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-700 uppercase transition-all flex items-center justify-center gap-2"><i class="fas fa-trash"></i> Delete Vehicle</button>
                     </div>
                 </div>
 
                 <div class="flex items-center gap-3 pt-2">
                     <button type="button" onclick="closeCarModal()"
-                        class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">
-                        Discard
-                    </button>
+                        class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">Discard</button>
                     <button type="submit" id="carSubmitBtn"
                         class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-slate-900 hover:bg-slate-800 uppercase shadow-lg transition-all flex items-center justify-center gap-2">
-                        <i class="fas fa-plus"></i>
-                        <span id="carSubmitText">Finalize Registration</span>
+                        <i class="fas fa-plus"></i> <span id="carSubmitText">Finalize Registration</span>
                     </button>
                 </div>
             </form>
         </div>
+    </div>
+</div>
+
+<!-- Sell Car Modal -->
+<div id="sellModal"
+    class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[9999] hidden flex items-center justify-center p-4 transition-all duration-300 opacity-0">
+    <div
+        class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] shadow-2xl overflow-hidden flex flex-col transform scale-95 transition-all duration-300">
+        <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50/30">
+            <div class="flex flex-col gap-0.5">
+                <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Sell Vehicle</h3>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Transfer ownership & record sale</span>
+            </div>
+            <button onclick="closeSellModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="p-6 flex-1 overflow-y-auto sidebar-scrollbar">
+            <form id="sellForm" class="space-y-5">
+                <input type="hidden" id="sellCarId">
+
+                <!-- Car Details Card -->
+                <div id="sellCarDetails" class="p-4 bg-indigo-50/60 rounded-2xl border border-indigo-100 hidden">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl premium-gradient flex items-center justify-center text-white shadow-sm shrink-0">
+                            <i class="fas fa-car text-sm"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex items-center gap-2">
+                                <span id="sellCarPlate" class="text-[12px] font-black text-slate-900 uppercase tracking-tight"></span>
+                                <span id="sellCarYear" class="px-1.5 py-0.5 rounded bg-white/80 text-[9px] font-black text-slate-500"></span>
+                            </div>
+                            <div class="flex items-center gap-2 mt-0.5">
+                                <span id="sellCarMakeModel" class="text-[10px] font-bold text-slate-600 capitalize"></span>
+                                <span class="w-1 h-1 rounded-full bg-slate-300"></span>
+                                <span id="sellCarPrice" class="text-[10px] font-black text-indigo-600"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Buyer Information -->
+                <div class="space-y-4 p-5 bg-slate-50/50 rounded-2xl border border-slate-100">
+                    <div class="flex items-center justify-between">
+                        <div class="flex flex-col">
+                            <h3 class="text-[10px] font-black text-slate-900 uppercase tracking-widest">Buyer Information</h3>
+                            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wide">Select or register buyer</span>
+                        </div>
+                        <div class="flex bg-white p-1 rounded-lg border border-slate-200">
+                            <button type="button" onclick="toggleBuyerMode('search')" id="btnBuyerSearch"
+                                class="px-3 py-1 text-[9px] font-black uppercase tracking-tight rounded-md transition-all bg-slate-900 text-white shadow-sm">Search System</button>
+                            <button type="button" onclick="toggleBuyerMode('new')" id="btnBuyerNew"
+                                class="px-3 py-1 text-[9px] font-black uppercase tracking-tight rounded-md transition-all text-slate-400 hover:text-slate-600">Register New</button>
+                        </div>
+                    </div>
+
+                    <div id="buyerSearchContainer" class="space-y-3">
+                        <div class="relative group">
+                            <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 text-[10px] group-focus-within:text-indigo-500"></i>
+                            <input type="text" id="buyerSearchInput" placeholder="Search by name or phone..."
+                                class="w-full pl-8 pr-3 py-2 bg-white border border-slate-200 rounded-lg text-xs font-semibold placeholder:text-slate-300 focus:border-slate-400 outline-none transition-all">
+                        </div>
+                        <div id="buyerSearchResults"
+                            class="hidden max-h-40 overflow-y-auto divide-y divide-slate-50 border border-slate-100 rounded-xl bg-white shadow-sm sidebar-scrollbar"></div>
+                        <div id="selectedBuyerDisplay"
+                            class="hidden p-3 bg-white border border-emerald-100 rounded-xl flex items-center justify-between shadow-sm">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-500 flex items-center justify-center text-xs"><i class="fas fa-user-check"></i></div>
+                                <div class="flex flex-col">
+                                    <span id="selectedBuyerName" class="text-[11px] font-bold text-slate-900"></span>
+                                    <span id="selectedBuyerPhone" class="text-[9px] font-bold text-slate-400"></span>
+                                </div>
+                            </div>
+                            <button type="button" onclick="clearSelectedBuyer()" class="text-slate-300 hover:text-rose-500 transition-colors"><i class="fas fa-times-circle"></i></button>
+                        </div>
+                        <input type="hidden" id="selectedBuyerId">
+                        <input type="hidden" id="isNewBuyer" value="false">
+                    </div>
+
+                    <div id="buyerNewContainer" class="hidden space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Full Name *</label>
+                                <input type="text" id="buyerNameInput" required placeholder="Enter Full Name"
+                                    class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Phone Contact</label>
+                                <input type="tel" id="buyerPhoneInput" placeholder="e.g. 077..."
+                                    class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Email Address</label>
+                                <input type="email" id="buyerEmailInput" placeholder="email@example.com"
+                                    class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
+                            </div>
+                            <div class="space-y-1">
+                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Physical Address</label>
+                                <input type="text" id="buyerAddressInput" placeholder="Location / Address"
+                                    class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg bg-white focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Sale Details -->
+                <div class="space-y-4">
+                    <h4 class="text-[10px] font-black text-slate-500 uppercase tracking-wide border-b border-slate-100 pb-1">Sale Details</h4>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Sale Price (UGX) *</label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">Ush</span>
+                            <input type="number" id="sellPriceInput" required min="1" placeholder="50000000"
+                                class="w-full pl-10 pr-3 py-2.5 text-xs font-semibold border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Installment Plan -->
+                <div class="p-5 bg-slate-50/50 rounded-2xl border border-slate-100 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <div class="flex flex-col">
+                            <h3 class="text-[10px] font-black text-slate-900 uppercase tracking-widest">Installment Plan</h3>
+                            <span class="text-[9px] font-bold text-slate-400 uppercase tracking-wide">Split remaining balance into payments</span>
+                        </div>
+                        <div class="flex items-center gap-1.5">
+                            <span id="installmentRemaining" class="text-[9px] font-black text-indigo-600 bg-indigo-50 px-2 py-1 rounded-lg">Rem: Ush 0</span>
+                        </div>
+                    </div>
+
+                    <!-- Overall Payment Deadline -->
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Payment Deadline *</label>
+                        <div class="relative">
+                            <i class="fas fa-calendar absolute left-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-300"></i>
+                            <input type="date" id="overallPaymentDeadline"
+                                class="w-full pl-8 pr-3 py-2.5 text-xs font-semibold border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                        </div>
+                    </div>
+
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Down Payment (UGX)</label>
+                        <div class="relative">
+                            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">Ush</span>
+                            <input type="number" id="downPaymentInput" min="0" placeholder="0 — full amount financed"
+                                class="w-full pl-10 pr-3 py-2.5 text-xs font-semibold border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
+                        </div>
+                    </div>
+
+                    <div id="installmentsContainer" class="space-y-3 pt-2 border-t border-slate-200">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Installments</span>
+                            <button type="button" onclick="addInstallmentRow()"
+                                class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider text-indigo-600 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition-all flex items-center gap-1.5">
+                                <i class="fas fa-plus text-[8px]"></i> Add Payment
+                            </button>
+                        </div>
+                        <div id="installmentRows" class="space-y-2">
+                            <!-- Dynamic rows added via JS -->
+                        </div>
+                        <div id="noInstallmentsMsg" class="py-3 text-center">
+                            <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">No installments set — full balance due as single payment</p>
+                        </div>
+
+                        <!-- Running total bar -->
+                        <div id="installmentTotalBar" class="hidden p-3 bg-white rounded-xl border border-slate-200 flex items-center justify-between text-[10px] font-black">
+                            <span class="text-slate-500 uppercase tracking-wider">Total Installments</span>
+                            <span id="installmentTotalAmount" class="text-indigo-600">Ush 0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-3 pt-2">
+                    <button type="button" onclick="closeSellModal()"
+                        class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">Cancel</button>
+                    <button type="submit" id="sellSubmitBtn"
+                        class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white premium-gradient uppercase shadow-lg transition-all flex items-center justify-center gap-2">
+                        <i class="fas fa-hand-holding-dollar"></i> <span>Confirm Sale</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast" class="fixed top-6 right-6 z-[200] hidden">
+    <div id="toastInner" class="px-5 py-3 rounded-xl shadow-2xl border flex items-center gap-3 min-w-[280px] overflow-hidden relative">
+        <i id="toastIcon" class="fas fa-check-circle text-sm shrink-0"></i>
+        <span id="toastMessage" class="text-[11px] font-black uppercase tracking-widest flex-1"></span>
+        <div id="toastProgress" class="absolute bottom-0 left-0 h-0.5 bg-current opacity-30" style="width:100%"></div>
     </div>
 </div>
 
@@ -368,10 +507,8 @@
 
             const data = await response.json();
 
-            // Update stats if we're on page 1
             if (page === 1 && data.total !== undefined) {
                 document.getElementById('stat-total-active').textContent = data.total;
-                // These would ideally come from an API, placeholders for now
                 document.getElementById('stat-available').textContent = data.cars.filter(c => !c.sold).length;
                 document.getElementById('stat-sold').textContent = data.cars.filter(c => c.sold).length;
             }
@@ -383,6 +520,10 @@
 
                     const statusClass = car.sold ? "bg-rose-50 text-rose-600 border-rose-100" : "bg-emerald-50 text-emerald-600 border-emerald-100";
                     const statusText = car.sold ? "Sold Asset" : "Available";
+
+                    const sellBtn = car.sold
+                        ? `<span class="w-7 h-7 flex items-center justify-center text-slate-300" title="Already Sold"><i class="fas fa-check-circle text-[9px]"></i></span>`
+                        : `<button onclick="openSellModal('${car.id}')" class="w-7 h-7 flex items-center justify-center premium-gradient text-white rounded-lg transition-all shadow-lg hover:scale-110 active:scale-95" title="Sell Car"><i class="fas fa-hand-holding-dollar text-[9px]"></i></button>`;
 
                     row.innerHTML = `
                         <td class="px-5 py-3">
@@ -413,9 +554,7 @@
                                 <button onclick="deleteCar('${car.id}')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-500 rounded-lg transition-all shadow-sm">
                                     <i class="fas fa-trash text-[9px]"></i>
                                 </button>
-                                <a href="/cars/sell/${car.id}" class="w-7 h-7 flex items-center justify-center premium-gradient text-white rounded-lg transition-all shadow-lg hover:scale-110 active:scale-95">
-                                    <i class="fas fa-hand-holding-dollar text-[9px]"></i>
-                                </a>
+                                ${sellBtn}
                             </div>
                         </td>
                     `;
@@ -437,14 +576,12 @@
         }
     }
 
-    // Modal Operations
+    // ---- Car Modal Operations ----
     function openCarModal(id = null) {
         isEdit = !!id;
         document.getElementById('modalTitle').textContent = isEdit ? "Update Asset Record" : "Register New Asset";
         carForm.reset();
         document.getElementById('carId').value = id || '';
-
-        // Reset seller section
         clearSelectedSeller();
         toggleSellerMode('search');
 
@@ -457,7 +594,15 @@
         });
     }
 
-    // Seller UI Logic
+    function closeCarModal() {
+        carModal.classList.remove('opacity-100');
+        const card = carModal.children[0];
+        card.classList.remove('scale-100', 'translate-y-0');
+        card.classList.add('scale-95', 'translate-y-4');
+        setTimeout(() => carModal.classList.add('hidden'), 300);
+    }
+
+    // ---- Seller UI Logic ----
     function toggleSellerMode(mode) {
         const btnSearch = document.getElementById('btnSellerSearch');
         const btnNew = document.getElementById('btnSellerNew');
@@ -488,34 +633,20 @@
     const sellerSearchInput = document.getElementById('sellerSearchInput');
     const sellerSearchResults = document.getElementById('sellerSearchResults');
     let sellerSearchDebounce;
-
     sellerSearchInput.addEventListener('input', (e) => {
         const term = e.target.value;
         clearTimeout(sellerSearchDebounce);
-        if (term.length < 2) {
-            sellerSearchResults.classList.add('hidden');
-            return;
-        }
-
+        if (term.length < 2) { sellerSearchResults.classList.add('hidden'); return; }
         sellerSearchDebounce = setTimeout(async () => {
             try {
                 const response = await fetch(`/api/clients?search=${encodeURIComponent(term)}&limit=5`);
                 const data = await response.json();
-
                 sellerSearchResults.innerHTML = '';
                 if (data.clients && data.clients.length > 0) {
                     data.clients.forEach(client => {
                         const div = document.createElement('div');
                         div.className = "p-2.5 hover:bg-slate-50 cursor-pointer transition-colors flex items-center gap-3";
-                        div.innerHTML = `
-                            <div class="w-7 h-7 rounded border border-slate-100 bg-white flex items-center justify-center text-[10px] text-slate-400">
-                                <i class="fas fa-user-tag"></i>
-                            </div>
-                            <div class="flex flex-col">
-                                <span class="text-[11px] font-bold text-slate-700">${client.name}</span>
-                                <span class="text-[9px] font-bold text-slate-400">${client.phone || client.email || 'No contact'}</span>
-                            </div>
-                        `;
+                        div.innerHTML = `<div class="w-7 h-7 rounded border border-slate-100 bg-white flex items-center justify-center text-[10px] text-slate-400"><i class="fas fa-user-tag"></i></div><div class="flex flex-col"><span class="text-[11px] font-bold text-slate-700">${client.name}</span><span class="text-[9px] font-bold text-slate-400">${client.phone || client.email || 'No contact'}</span></div>`;
                         div.onclick = () => selectSeller(client);
                         sellerSearchResults.appendChild(div);
                     });
@@ -524,9 +655,7 @@
                     sellerSearchResults.innerHTML = '<div class="p-4 text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">No clients found</div>';
                     sellerSearchResults.classList.remove('hidden');
                 }
-            } catch (err) {
-                console.error('Client Search Error:', err);
-            }
+            } catch (err) { console.error('Client Search Error:', err); }
         }, 300);
     });
 
@@ -534,7 +663,6 @@
         document.getElementById('selectedSellerId').value = client.id;
         document.getElementById('selectedSellerName').textContent = client.name;
         document.getElementById('selectedSellerPhone').textContent = client.phone || client.email || 'No contact info';
-
         document.getElementById('selectedSellerDisplay').classList.remove('hidden');
         sellerSearchInput.parentElement.classList.add('hidden');
         sellerSearchResults.classList.add('hidden');
@@ -549,20 +677,11 @@
         sellerSearchInput.value = '';
     }
 
-    function closeCarModal() {
-        carModal.classList.remove('opacity-100');
-        const card = carModal.children[0];
-        card.classList.remove('scale-100', 'translate-y-0');
-        card.classList.add('scale-95', 'translate-y-4');
-        setTimeout(() => carModal.classList.add('hidden'), 300);
-    }
-
     async function editCar(id) {
         try {
             const response = await fetch(`/api/cars/${id}`);
             if (!response.ok) throw new Error('Failed to fetch car details');
             const car = await response.json();
-
             openCarModal(id);
             document.querySelector('[name="number_plate"]').value = car.number_plate;
             document.querySelector('[name="make"]').value = car.make;
@@ -572,8 +691,6 @@
             document.querySelector('[name="color"]').value = car.color || '';
             document.querySelector('[name="engine_number"]').value = car.engine_number || '';
             document.querySelector('[name="chassis_number"]').value = car.chassis_number || '';
-
-            // If car has a seller_id, we could potentially fetch and display it
             if (car.seller_id) {
                 const sellerRes = await fetch(`/api/clients/${car.seller_id}`);
                 if (sellerRes.ok) {
@@ -581,11 +698,7 @@
                     selectSeller(seller);
                 }
             }
-
-        } catch (err) {
-            console.error(err);
-            alert('Error fetching car data');
-        }
+        } catch (err) { console.error(err); alert('Error fetching car data'); }
     }
 
     async function deleteCar(id) {
@@ -596,7 +709,6 @@
             const response = await fetch(`/api/cars/${id}`);
             if (!response.ok) throw new Error('Failed to fetch car details');
             const car = await response.json();
-
             document.querySelector('[name="number_plate"]').value = car.number_plate;
             document.querySelector('[name="make"]').value = car.make;
             document.querySelector('[name="model"]').value = car.model;
@@ -605,14 +717,12 @@
             document.querySelector('[name="color"]').value = car.color || '';
             document.querySelector('[name="engine_number"]').value = car.engine_number || '';
             document.querySelector('[name="chassis_number"]').value = car.chassis_number || '';
-
             document.getElementById('modalTitle').textContent = 'Delete Vehicle';
             document.querySelector('.px-6.py-5.border-b span').textContent = 'Warning - irreversible action';
             document.getElementById('carSubmitBtn').classList.add('hidden');
             document.getElementById('carSubmitBtn').style.display = 'none';
             document.getElementById('carDeleteConfirmArea').classList.remove('hidden');
             document.querySelectorAll('#carForm input, #carForm select, #carForm textarea').forEach(el => el.disabled = true);
-
             carModal.classList.remove('hidden');
             requestAnimationFrame(() => {
                 carModal.classList.add('opacity-100');
@@ -620,10 +730,7 @@
                 card.classList.remove('scale-95', 'translate-y-4');
                 card.classList.add('scale-100', 'translate-y-0');
             });
-        } catch (err) {
-            console.error(err);
-            showToast('Failed to load car data', 'error');
-        }
+        } catch (err) { console.error(err); showToast('Failed to load car data', 'error'); }
     }
 
     function cancelCarDelete() {
@@ -634,37 +741,405 @@
         if (isEdit) {
             document.getElementById('modalTitle').textContent = 'Update Asset Record';
             document.querySelector('.px-6.py-5.border-b span').textContent = 'Modify vehicle data in the system';
-        } else {
-            closeCarModal();
-        }
+        } else { closeCarModal(); }
     }
 
     async function confirmCarDelete() {
         if (!currentCarId) return;
         try {
             const response = await fetch(`/api/cars/${currentCarId}`, { method: 'DELETE' });
-            if (response.ok) {
-                closeCarModal();
-                fetchCars(true);
-                showToast('Vehicle deleted successfully', 'success');
-            } else {
-                showToast('Failed to delete vehicle', 'error');
-            }
-        } catch (err) {
-            console.error(err);
-            showToast('Failed to delete vehicle', 'error');
+            if (response.ok) { closeCarModal(); fetchCars(true); showToast('Vehicle deleted successfully', 'success'); }
+            else { showToast('Failed to delete vehicle', 'error'); }
+        } catch (err) { console.error(err); showToast('Failed to delete vehicle', 'error'); }
+    }        // ---- Sell Modal Operations ----
+    const sellModal = document.getElementById('sellModal');
+    const sellForm = document.getElementById('sellForm');
+    let currentSellCarId = null;
+    let installmentIndex = 0;
+
+    function openSellModal(carId) {
+        currentSellCarId = carId;
+        document.getElementById('sellCarId').value = carId;
+        sellForm.reset();
+        clearSelectedBuyer();
+        toggleBuyerMode('search');
+        document.getElementById('sellPriceInput').value = '';
+        document.getElementById('downPaymentInput').value = '';
+        document.getElementById('overallPaymentDeadline').value = '';
+        document.getElementById('installmentRows').innerHTML = '';
+        document.getElementById('noInstallmentsMsg').classList.remove('hidden');
+        document.getElementById('installmentTotalBar').classList.add('hidden');
+        document.getElementById('sellCarDetails').classList.add('hidden');
+        installmentIndex = 0;
+
+        // Fetch car details
+        fetchCarDetailsForSell(carId);
+
+        sellModal.classList.remove('hidden');
+        requestAnimationFrame(() => {
+            sellModal.classList.add('opacity-100');
+            const card = sellModal.children[0];
+            card.classList.remove('scale-95', 'translate-y-4');
+            card.classList.add('scale-100', 'translate-y-0');
+        });
+    }
+
+    async function fetchCarDetailsForSell(carId) {
+        try {
+            const res = await fetch(`/api/cars/${carId}`);
+            if (!res.ok) return;
+            const car = await res.json();
+            document.getElementById('sellCarPlate').textContent = car.number_plate || 'N/A';
+            document.getElementById('sellCarYear').textContent = car.year || '';
+            document.getElementById('sellCarMakeModel').textContent = (car.make || '') + ' ' + (car.model || '');
+            document.getElementById('sellCarPrice').textContent = 'Ush ' + (car.price ? car.price.toLocaleString() : '0');
+            document.getElementById('sellCarDetails').classList.remove('hidden');
+        } catch (e) {
+            // Car details card stays hidden — not critical
         }
     }
 
-    // Infinite Scroll Implementation
-    const observer = new IntersectionObserver((entries) => {
-        if (entries[0].isIntersecting && hasMore && !loading) {
-            fetchCars();
+    // Installment row management
+    function addInstallmentRow(amount, dueDate) {
+        const container = document.getElementById('installmentRows');
+        const index = installmentIndex++;
+        
+        // Use overall deadline as default if dueDate not provided
+        if (!dueDate) {
+            const overallDate = document.getElementById('overallPaymentDeadline').value;
+            if (overallDate) dueDate = overallDate;
         }
+        
+        const row = document.createElement('div');
+        row.id = 'installmentRow_' + index;
+        row.className = 'flex flex-col gap-1.5 p-2.5 bg-white rounded-xl border border-slate-200 shadow-sm animate-fade-in';
+        row.innerHTML = `
+            <div class="flex items-center gap-2">
+                <div class="flex-1 relative">
+                    <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-[8px] font-black text-slate-400">Ush</span>
+                    <input type="number" min="1" placeholder="Amount"
+                        class="installment-amount w-full pl-8 pr-2.5 py-2 text-[11px] font-bold border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all"
+                        value="${amount || ''}" oninput="updateInstallmentSummary()">
+                </div>
+                <div class="flex-1 relative">
+                    <i class="fas fa-calendar absolute left-2.5 top-1/2 -translate-y-1/2 text-[9px] text-slate-300"></i>
+                    <input type="date"
+                        class="installment-date w-full pl-8 pr-2.5 py-2 text-[11px] font-bold border border-slate-200 rounded-lg focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all"
+                        value="${dueDate || ''}">
+                </div>
+                <button type="button" onclick="removeInstallmentRow(${index})"
+                    class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-300 hover:text-rose-500 hover:bg-rose-50 transition-all shrink-0">
+                    <i class="fas fa-times text-[10px]"></i>
+                </button>
+            </div>
+            <span class="text-[8px] font-bold text-slate-400 uppercase tracking-wider ml-1">Due Date</span>
+        `;
+        container.appendChild(row);
+        document.getElementById('noInstallmentsMsg').classList.add('hidden');
+        updateInstallmentSummary();
+    }
+
+    function removeInstallmentRow(index) {
+        const row = document.getElementById('installmentRow_' + index);
+        if (row) {
+            row.style.transition = 'all 0.2s';
+            row.style.opacity = '0';
+            row.style.transform = 'translateX(20px)';
+            setTimeout(() => {
+                row.remove();
+                updateInstallmentSummary();
+                if (document.getElementById('installmentRows').children.length === 0) {
+                    document.getElementById('noInstallmentsMsg').classList.remove('hidden');
+                    document.getElementById('installmentTotalBar').classList.add('hidden');
+                }
+            }, 200);
+        }
+    }
+
+    function updateInstallmentSummary() {
+        const salePrice = parseFloat(document.getElementById('sellPriceInput').value) || 0;
+        const downPayment = parseFloat(document.getElementById('downPaymentInput').value) || 0;
+        const remaining = Math.max(0, salePrice - downPayment);
+
+        document.getElementById('installmentRemaining').textContent = 'Rem: Ush ' + remaining.toLocaleString();
+
+        const amounts = document.querySelectorAll('.installment-amount');
+        let totalInstallments = 0;
+        amounts.forEach(input => {
+            totalInstallments += parseFloat(input.value) || 0;
+        });
+
+        const totalBar = document.getElementById('installmentTotalBar');
+        const totalAmount = document.getElementById('installmentTotalAmount');
+
+        if (amounts.length > 0) {
+            totalBar.classList.remove('hidden');
+            totalAmount.textContent = 'Ush ' + totalInstallments.toLocaleString();
+
+            // Color-code based on whether total exceeds remaining
+            if (totalInstallments > remaining) {
+                totalAmount.className = 'text-rose-600';
+            } else if (totalInstallments === remaining && remaining > 0) {
+                totalAmount.className = 'text-emerald-600';
+            } else {
+                totalAmount.className = 'text-indigo-600';
+            }
+        } else {
+            totalBar.classList.add('hidden');
+        }
+    }
+
+    // Recalculate on price/down payment changes
+    // Auto-fill empty installment dates when overall deadline changes
+    document.getElementById('overallPaymentDeadline').addEventListener('input', function() {
+        const date = this.value;
+        if (!date) return;
+        document.querySelectorAll('.installment-date').forEach(function(input) {
+            if (!input.value) {
+                input.value = date;
+            }
+        });
+    });
+
+    document.getElementById('sellPriceInput').addEventListener('input', updateInstallmentSummary);
+    document.getElementById('downPaymentInput').addEventListener('input', function() {
+        const price = parseFloat(document.getElementById('sellPriceInput').value) || 0;
+        if (parseFloat(this.value) > price) {
+            this.value = price;
+        }
+        updateInstallmentSummary();
+    });
+
+    function closeSellModal() {
+        sellModal.classList.remove('opacity-100');
+        const card = sellModal.children[0];
+        card.classList.remove('scale-100', 'translate-y-0');
+        card.classList.add('scale-95', 'translate-y-4');
+        setTimeout(() => sellModal.classList.add('hidden'), 300);
+    }
+
+    // ---- Buyer UI Logic ----
+    function toggleBuyerMode(mode) {
+        const btnSearch = document.getElementById('btnBuyerSearch');
+        const btnNew = document.getElementById('btnBuyerNew');
+        const containerSearch = document.getElementById('buyerSearchContainer');
+        const containerNew = document.getElementById('buyerNewContainer');
+        const isNewBuyerInput = document.getElementById('isNewBuyer');
+
+        if (mode === 'search') {
+            btnSearch.classList.add('bg-slate-900', 'text-white', 'shadow-sm');
+            btnSearch.classList.remove('text-slate-400', 'hover:text-slate-600');
+            btnNew.classList.remove('bg-slate-900', 'text-white', 'shadow-sm');
+            btnNew.classList.add('text-slate-400', 'hover:text-slate-600');
+            containerSearch.classList.remove('hidden');
+            containerNew.classList.add('hidden');
+            isNewBuyerInput.value = "false";
+        } else {
+            btnNew.classList.add('bg-slate-900', 'text-white', 'shadow-sm');
+            btnNew.classList.remove('text-slate-400', 'hover:text-slate-600');
+            btnSearch.classList.remove('bg-slate-900', 'text-white', 'shadow-sm');
+            btnSearch.classList.add('text-slate-400', 'hover:text-slate-600');
+            containerNew.classList.remove('hidden');
+            containerSearch.classList.add('hidden');
+            isNewBuyerInput.value = "true";
+            clearSelectedBuyer();
+        }
+    }
+
+    const buyerSearchInput = document.getElementById('buyerSearchInput');
+    const buyerSearchResults = document.getElementById('buyerSearchResults');
+    let buyerSearchDebounce;
+    buyerSearchInput.addEventListener('input', (e) => {
+        const term = e.target.value;
+        clearTimeout(buyerSearchDebounce);
+        if (term.length < 2) { buyerSearchResults.classList.add('hidden'); return; }
+        buyerSearchDebounce = setTimeout(async () => {
+            try {
+                const response = await fetch(`/api/clients?search=${encodeURIComponent(term)}&limit=5`);
+                const data = await response.json();
+                buyerSearchResults.innerHTML = '';
+                if (data.clients && data.clients.length > 0) {
+                    data.clients.forEach(client => {
+                        const div = document.createElement('div');
+                        div.className = "p-2.5 hover:bg-slate-50 cursor-pointer transition-colors flex items-center gap-3";
+                        div.innerHTML = `<div class="w-7 h-7 rounded border border-slate-100 bg-white flex items-center justify-center text-[10px] text-slate-400"><i class="fas fa-user-tag"></i></div><div class="flex flex-col"><span class="text-[11px] font-bold text-slate-700">${client.name}</span><span class="text-[9px] font-bold text-slate-400">${client.phone || client.email || 'No contact'}</span></div>`;
+                        div.onclick = () => selectBuyer(client);
+                        buyerSearchResults.appendChild(div);
+                    });
+                    buyerSearchResults.classList.remove('hidden');
+                } else {
+                    buyerSearchResults.innerHTML = '<div class="p-4 text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">No clients found</div>';
+                    buyerSearchResults.classList.remove('hidden');
+                }
+            } catch (err) { console.error('Buyer Search Error:', err); }
+        }, 300);
+    });
+
+    function selectBuyer(client) {
+        document.getElementById('selectedBuyerId').value = client.id;
+        document.getElementById('selectedBuyerName').textContent = client.name;
+        document.getElementById('selectedBuyerPhone').textContent = client.phone || client.email || 'No contact info';
+        document.getElementById('selectedBuyerDisplay').classList.remove('hidden');
+        buyerSearchInput.parentElement.classList.add('hidden');
+        buyerSearchResults.classList.add('hidden');
+    }
+
+    function clearSelectedBuyer() {
+        document.getElementById('selectedBuyerId').value = '';
+        document.getElementById('selectedBuyerName').textContent = '';
+        document.getElementById('selectedBuyerPhone').textContent = '';
+        document.getElementById('selectedBuyerDisplay').classList.add('hidden');
+        buyerSearchInput.parentElement.classList.remove('hidden');
+        buyerSearchInput.value = '';
+    }
+
+    // ---- Sell Form Submission ----
+    sellForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+
+        const submitBtn = document.getElementById('sellSubmitBtn');
+        const originalText = submitBtn.innerHTML;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing Sale...';
+        submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
+
+        // Determine buyer
+        let buyerId = document.getElementById('selectedBuyerId').value;
+        const isNewBuyer = document.getElementById('isNewBuyer').value === "true";
+
+        if (!buyerId && isNewBuyer) {
+            const name = document.getElementById('buyerNameInput').value.trim();
+            if (!name) {
+                showToast('Buyer name is required', 'error');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+                submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                return;
+            }
+            // Create new client
+            try {
+                const createRes = await fetch('/api/clients/', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name: name,
+                        phone: document.getElementById('buyerPhoneInput').value,
+                        email: document.getElementById('buyerEmailInput').value,
+                        address: document.getElementById('buyerAddressInput').value,
+                        notes: 'Auto-created as Buyer for sale'
+                    })
+                });
+                if (!createRes.ok) {
+                    const err = await createRes.json();
+                    showToast(err.error || 'Failed to create buyer', 'error');
+                    submitBtn.disabled = false;
+                    submitBtn.innerHTML = originalText;
+                    submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                    return;
+                }
+                const newBuyer = await createRes.json();
+                buyerId = newBuyer.id;
+            } catch (err) {
+                console.error(err);
+                showToast('Failed to create buyer', 'error');
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+                submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                return;
+            }
+        }
+
+        if (!buyerId) {
+            showToast('Please select or register a buyer', 'error');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+            submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+            return;
+        }
+
+        const salePrice = parseFloat(document.getElementById('sellPriceInput').value);
+        if (!salePrice || salePrice <= 0) {
+            showToast('Please enter a valid sale price', 'error');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+            submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+            return;
+        }
+
+        const downPayment = parseFloat(document.getElementById('downPaymentInput').value) || 0;
+        if (downPayment > salePrice) {
+            showToast('Down payment cannot exceed sale price', 'error');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+            submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+            return;
+        }
+
+        // Gather installments
+        const installmentAmounts = document.querySelectorAll('.installment-amount');
+        const installmentDates = document.querySelectorAll('.installment-date');
+        const installments = [];
+        let totalInstallments = 0;
+
+        for (let i = 0; i < installmentAmounts.length; i++) {
+            const amt = parseFloat(installmentAmounts[i].value) || 0;
+            if (amt <= 0) continue;
+            totalInstallments += amt;
+            const rawDate = installmentDates[i]?.value || '';
+            const dueDate = rawDate ? new Date(rawDate + 'T23:59:59').toISOString() : '';
+            installments.push({ amount: amt, due_date: dueDate });
+        }
+
+        // Validate total installments don't exceed remaining balance
+        const remaining = salePrice - downPayment;
+        if (installments.length > 0 && totalInstallments > remaining) {
+            showToast('Total installments cannot exceed remaining balance of Ush ' + remaining.toLocaleString(), 'error');
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+            submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/cars/${currentSellCarId}/sell`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    buyer_id: buyerId,
+                    sale_price: salePrice,
+                    down_payment: downPayment,
+                    payment_deadline: document.getElementById('overallPaymentDeadline').value
+                        ? new Date(document.getElementById('overallPaymentDeadline').value + 'T23:59:59').toISOString()
+                        : '',
+                    installments: installments
+                })
+            });
+
+            if (response.ok) {
+                closeSellModal();
+                fetchCars(true);
+                showSuccessWithAgreement('Vehicle sold successfully', currentSellCarId);
+            } else {
+                const err = await response.json();
+                showToast(err.error || 'Sale failed', 'error');
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Critical system error', 'error');
+        } finally {
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+            submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+        }
+    });
+
+    // ---- Infinite Scroll ----
+    const observer = new IntersectionObserver((entries) => {
+        if (entries[0].isIntersecting && hasMore && !loading) { fetchCars(); }
     }, { threshold: 0.1 });
     observer.observe(loadMoreTrigger);
 
-    // Search Engine Logic
+    // ---- Search ----
     let debounce;
     searchInput.addEventListener('input', (e) => {
         searchTerm = e.target.value;
@@ -672,15 +1147,13 @@
         debounce = setTimeout(() => fetchCars(true), 400);
     });
 
-    // Asset Manifest Submission
+    // ---- Car Form Submit ----
     carForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         if (isDeleteMode) return;
 
         const submitBtn = document.getElementById('carSubmitBtn');
         const originalBtnContent = submitBtn.innerHTML;
-
-        // Lock UI to prevent double-submission
         submitBtn.disabled = true;
         submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing Asset...';
         submitBtn.classList.add('opacity-75', 'cursor-not-allowed');
@@ -708,7 +1181,6 @@
             } else {
                 const err = await response.json();
                 showToast(err.error || 'Operation failed', 'error');
-                // Unlock UI on failure
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = originalBtnContent;
                 submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
@@ -722,6 +1194,83 @@
         }
     });
 
+    // ---- Sale Success with Agreement Prompt ----
+    function showSuccessWithAgreement(msg, carId) {
+        const t = document.getElementById('toast');
+        const ti = document.getElementById('toastInner');
+        const ic = document.getElementById('toastIcon');
+        const tm = document.getElementById('toastMessage');
+        const tp = document.getElementById('toastProgress');
+
+        tm.textContent = msg;
+        ti.className = 'px-5 py-3 rounded-xl shadow-2xl border flex items-center gap-3 min-w-[340px] overflow-hidden relative';
+        ti.className += ' bg-emerald-50 border-emerald-200 text-emerald-700';
+        ic.className = 'fas fa-check-circle text-emerald-500 text-sm shrink-0';
+
+        // Add action buttons container
+        const actionsDiv = document.createElement('div');
+        actionsDiv.className = 'ml-auto flex items-center gap-1.5 shrink-0';
+
+        const emailBtn = document.createElement('button');
+        emailBtn.className = 'px-3 py-1.5 text-[9px] font-black uppercase tracking-wider bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition-all flex items-center gap-1.5';
+        emailBtn.innerHTML = '<i class="fas fa-envelope text-[8px]"></i> Email Agreement';
+        emailBtn.onclick = async function() {
+            emailBtn.disabled = true;
+            emailBtn.innerHTML = '<i class="fas fa-spinner fa-spin text-[8px]"></i>';
+            try {
+                const res = await fetch('/api/cars/' + carId + '/send-agreement', { method: 'POST' });
+                if (res.ok) {
+                    showToast('Agreement sent to buyer', 'success');
+                } else {
+                    const err = await res.json();
+                    showToast(err.error || 'Failed to send', 'error');
+                }
+            } catch (e) {
+                showToast('Failed to send agreement', 'error');
+            }
+        };
+
+        const printBtn = document.createElement('button');
+        printBtn.className = 'toast-print-btn px-3 py-1.5 text-[9px] font-black uppercase tracking-wider bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition-all flex items-center gap-1.5 shrink-0';
+        printBtn.innerHTML = '<i class="fas fa-print text-[8px]"></i> Print';
+        printBtn.onclick = function() {
+            window.open('/cars/' + carId + '/agreement', '_blank');
+        };
+
+        // Remove any old action buttons
+        const oldContainer = ti.querySelector('.toast-actions');
+        if (oldContainer) oldContainer.remove();
+        actionsDiv.classList.add('toast-actions');
+        actionsDiv.appendChild(emailBtn);
+        actionsDiv.appendChild(printBtn);
+        ti.appendChild(actionsDiv);
+
+        t.classList.remove('hidden');
+        tp.style.width = '100%';
+        tp.classList.remove('toast-progress');
+        ti.classList.remove('toast-enter', 'toast-exit');
+
+        void tp.offsetWidth;
+        void ti.offsetWidth;
+
+        ti.classList.add('toast-enter');
+        tp.classList.add('toast-progress');
+
+        clearTimeout(t._hideTimeout);
+        t._hideTimeout = setTimeout(() => {
+            ti.classList.remove('toast-enter');
+            ti.classList.add('toast-exit');
+            setTimeout(() => {
+                t.classList.add('hidden');
+                tp.classList.remove('toast-progress');
+                // Remove action buttons when toast hides
+                const container = ti.querySelector('.toast-actions');
+                if (container) container.remove();
+            }, 300);
+        }, 5500);
+    }
+
+    // ---- Toast ----
     function showToast(msg, type) {
         const t = document.getElementById('toast');
         const ti = document.getElementById('toastInner');
@@ -761,24 +1310,13 @@
         }, 3500);
     }
 
-    // Initial Manifest Fetch
+    // ---- Initial Fetch ----
     fetchCars();
-</script>
 
-<!-- Toast Notification -->
-<div id="toast" class="fixed top-6 right-6 z-[200] hidden">
-    <div id="toastInner" class="px-5 py-3 rounded-xl shadow-2xl border flex items-center gap-3 min-w-[280px] overflow-hidden relative">
-        <i id="toastIcon" class="fas fa-check-circle text-sm shrink-0"></i>
-        <span id="toastMessage" class="text-[11px] font-black uppercase tracking-widest flex-1"></span>
-        <div id="toastProgress" class="absolute bottom-0 left-0 h-0.5 bg-current opacity-30" style="width:100%"></div>
-    </div>
-</div>
-
-    // Check for query params
+    // ---- URL Params ----
     const urlParams = new URLSearchParams(window.location.search);
     if (urlParams.get('add') === 'true') {
         openCarModal();
-        // Remove param from url to avoid reopening on refresh
         window.history.replaceState({}, document.title, window.location.pathname);
     } else if (urlParams.get('edit')) {
         editCar(urlParams.get('edit'));

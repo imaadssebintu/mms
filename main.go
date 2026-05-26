@@ -5,6 +5,7 @@ import (
 	"mms/app/config"
 	"mms/app/database"
 	"mms/app/routes/auth"
+	"mms/app/services"
 	"mms/app/routes/cars"
 	"mms/app/routes/clients"
 	"mms/app/routes/dashboard"
@@ -46,6 +47,9 @@ func main() {
 		}
 		return s[start:end]
 	})
+	engine.AddFunc("addInt", func(a, b int) int {
+		return a + b
+	})
 	engine.Reload(true) // Development mode
 
 	// Create Fiber App
@@ -68,6 +72,9 @@ func main() {
 	debts.SetupDebtRoutes(app)
 	reports.SetupReportRoutes(app)
 	settings.SetupSettingsRoutes(app)
+
+	// Start debt reminder scheduler
+	services.StartDebtReminderScheduler()
 
 	app.Get("/", func(c *fiber.Ctx) error {
 		return c.Redirect("/auth/login")

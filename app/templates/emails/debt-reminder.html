@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Payment Reminder - MMS Motors</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            background-color: #f8fafc;
+            color: #334155;
+        }
+
+        .container {
+            max-width: 520px;
+            margin: 40px auto;
+            background-color: #ffffff;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            border: 1px solid #e2e8f0;
+        }
+
+        .header {
+            background: linear-gradient(135deg, {{.HeaderColor}} 0%, {{.HeaderColorEnd}} 100%);
+            padding: 30px 20px;
+            text-align: center;
+        }
+
+        .header-icon {
+            font-size: 32px;
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        .content {
+            padding: 36px 30px;
+        }
+
+        h1 {
+            margin: 0 0 8px;
+            font-size: 18px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.5px;
+            text-transform: uppercase;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 6px 16px;
+            border-radius: 50px;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin: 16px 0;
+            background-color: {{.BadgeBg}};
+            color: {{.BadgeTextColor}};
+        }
+
+        p {
+            margin: 0 0 16px;
+            font-size: 14px;
+            line-height: 1.6;
+            color: #475569;
+        }
+
+        .details-card {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .details-card table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .details-card td {
+            padding: 8px 0;
+            font-size: 13px;
+        }
+
+        .details-card td.label {
+            color: #94a3b8;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 10px;
+            letter-spacing: 0.5px;
+            width: 40%;
+        }
+
+        .details-card td.value {
+            color: #0f172a;
+            font-weight: 700;
+            text-align: right;
+        }
+
+        .amount-large {
+            font-size: 28px;
+            font-weight: 900;
+            color: {{.AmountColor}};
+            text-align: center;
+            padding: 16px 0 8px;
+            letter-spacing: -1px;
+        }
+
+        .amount-label {
+            text-align: center;
+            font-size: 10px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #94a3b8;
+            padding-bottom: 8px;
+        }
+
+        .footer {
+            padding: 20px;
+            text-align: center;
+            background-color: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            font-size: 10px;
+            color: #94a3b8;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .company-name {
+            font-size: 16px;
+            font-weight: 700;
+            color: #ffffff;
+            opacity: 0.95;
+        }
+
+        .divider {
+            border: none;
+            border-top: 1px solid #e2e8f0;
+            margin: 16px 0;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="header-icon">🚗</div>
+            <div class="company-name">{{.CompanyName}}</div>
+        </div>
+        <div class="content">
+            <h1>{{.Title}}</h1>
+            <p>Dear <strong>{{.ClientName}}</strong>,</p>
+            <p>{{.Message}}</p>
+
+            <div class="badge">{{.BadgeText}}</div>
+
+            <div class="details-card">
+                <div class="amount-label">Remaining Balance</div>
+                <div class="amount-large">{{.FormattedAmount}}</div>
+                <hr class="divider">
+                <table>
+                    <tr>
+                        <td class="label">Vehicle</td>
+                        <td class="value">{{.CarInfo}}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Number Plate</td>
+                        <td class="value">{{.NumberPlate}}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Payment Deadline</td>
+                        <td class="value">{{.PaymentDeadline}}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">Next Payment Due</td>
+                        <td class="value">{{.NextPaymentDate}}</td>
+                    </tr>
+                </table>
+            </div>
+
+            <p style="font-size: 12px; color: #94a3b8;">
+                If you have already made this payment, please disregard this notice.
+                For any questions, please contact us directly.
+            </p>
+        </div>
+        <div class="footer">
+            {{.CompanyName}} &bull; Motor Management System
+        </div>
+    </div>
+</body>
+
+</html>

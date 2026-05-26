@@ -3,6 +3,7 @@ package settings
 import (
 	"mms/app/config"
 	"mms/app/database"
+	"mms/app/services"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -138,6 +139,56 @@ func UpdatePreferencesAPI(c *fiber.Ctx) error {
 	}
 
 	return c.JSON(fiber.Map{"message": "Preferences saved successfully"})
+}
+
+func GetReminderConfigAPI(c *fiber.Ctx) error {
+	cfg := services.GetReminderConfig()
+
+	return c.JSON(fiber.Map{
+		"reminder_config": fiber.Map{
+			"upcoming_days":       cfg.UpcomingDays,
+			"cooldown_hours":      cfg.CooldownHours,
+			"check_interval_mins": cfg.CheckIntervalMins,
+			"email_alerts":        cfg.EmailAlerts,
+		},
+	})
+}
+
+func UpdateReminderConfigAPI(c *fiber.Ctx) error {
+	var req struct {
+		UpcomingDays       int  `json:"upcoming_days"`
+		CooldownHours      int  `json:"cooldown_hours"`
+		CheckIntervalMins  int  `json:"check_interval_mins"`
+		EmailAlerts        bool `json:"email_alerts"`
+	}
+
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
+	}
+
+	// Validate
+	if req.UpcomingDays < 1 {
+		req.UpcomingDays = 1
+	}
+	if req.CooldownHours < 1 {
+		req.CooldownHours = 1
+	}
+	if req.CheckIntervalMins < 5 {
+		req.CheckIntervalMins = 5
+	}
+
+	cfg := services.ReminderConfig{
+		UpcomingDays:      req.UpcomingDays,
+		CooldownHours:     req.CooldownHours,
+		CheckIntervalMins: req.CheckIntervalMins,
+		EmailAlerts:       req.EmailAlerts,
+	}
+
+	if err := services.UpdateReminderConfig(cfg); err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to save reminder config: " + err.Error()})
+	}
+
+	return c.JSON(fiber.Map{"message": "Reminder configuration saved successfully"})
 }
 
 func RefreshUserAPI(c *fiber.Ctx) error {

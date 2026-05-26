@@ -9,6 +9,7 @@ import (
 func SetupCarRoutes(app *fiber.App) {
 	// UI Routes
 	app.Get("/cars", auth.AuthMiddleware, ShowCars)
+	app.Get("/cars/:id/agreement", auth.AuthMiddleware, ShowAgreement)
 
 	// API Routes
 	cars := app.Group("/api/cars")
@@ -17,4 +18,6 @@ func SetupCarRoutes(app *fiber.App) {
 	cars.Get("/", GetCarsAPI)
 	cars.Get("/:id", GetCarAPI)
 	cars.Post("/", CreateCarAPI)
+	cars.Post("/:id/sell", SellCarAPI)
+	cars.Post("/:id/send-agreement", SendAgreementEmailAPI)
 }
