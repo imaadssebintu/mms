@@ -35,11 +35,6 @@ func SellCarAPI(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Sale price must be greater than 0"})
 	}
 
-	// If no down payment specified and no installments, default to full payment
-	if req.DownPayment <= 0 && len(req.Installments) == 0 {
-		req.DownPayment = req.SalePrice
-	}
-
 	if req.DownPayment > req.SalePrice {
 		return c.Status(400).JSON(fiber.Map{"error": "Down payment cannot exceed sale price"})
 	}
@@ -62,8 +57,10 @@ func SellCarAPI(c *fiber.Ctx) error {
 	}
 
 	msg := "Car sold successfully"
-	if len(req.Installments) > 0 {
+	if remaining > 0 && len(req.Installments) > 0 {
 		msg = fmt.Sprintf("Car sold with partial payment. %d installment(s) created totalling Ush %.0f.", len(req.Installments), installmentTotal)
+	} else if remaining > 0 {
+		msg = fmt.Sprintf("Car sold with partial payment. A debt of Ush %.0f has been recorded for the remaining balance.", remaining)
 	}
 
 	return c.JSON(fiber.Map{"message": msg})

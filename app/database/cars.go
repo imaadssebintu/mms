@@ -126,30 +126,66 @@ func SellCar(db *sql.DB, carID string, buyerID string, salePrice float64, downPa
 		return err
 	}
 
-	// 3. Create one debt per installment
-	for _, inst := range installments {
-		if inst.Amount <= 0 {
-			continue
-		}
+	// 3. Create debt record(s) for the remaining balance
+	remaining := salePrice - downPayment
 
-		debt := &models.Debt{
-			ClientID:         buyerID,
-			CarID:            carID,
-			RemainingBalance: inst.Amount,
-			Status:           "active",
-		}
+	if remaining > 0 {
+		if len(installments) > 0 {
+			// Create one debt per installment
+			for _, inst := range installments {
+				if inst.Amount <= 0 {
+					continue
+				}
 
-		// Parse due date
-		if inst.DueDate != "" {
-			t, err := time.Parse(time.RFC3339, inst.DueDate)
-			if err == nil {
-				debt.PaymentDeadline = t
-				debt.NextPaymentDate = t
+				debt := &models.Debt{
+					ClientID:         buyerID,
+					CarID:            carID,
+					RemainingBalance: inst.Amount,
+					Status:           "active",
+				}
+
+				// Parse due date
+				if inst.DueDate != "" {
+					t, err := time.Parse(time.RFC3339, inst.DueDate)
+					if err == nil {
+						debt.PaymentDeadline = t
+						debt.NextPaymentDate = t
+					}
+				}
+
+				// Default deadline if not provided — use overall deadline or 30 days from now
+				if debt.PaymentDeadline.IsZero() {
+					if overallDeadline != "" {
+						t, err := time.Parse(time.RFC3339, overallDeadline)
+						if err == nil {
+							debt.PaymentDeadline = t
+							debt.NextPaymentDate = t
+						}
+					}
+					if debt.PaymentDeadline.IsZero() {
+						debt.PaymentDeadline = time.Now().AddDate(0, 0, 30)
+						debt.NextPaymentDate = debt.PaymentDeadline
+					}
+				}
+
+				debtQuery := `INSERT INTO debts (client_id, car_id, remaining_balance, payment_deadline, next_payment_date, status, updated_at)
+							   VALUES ($1, $2, $3, $4, $5, $6, NOW())
+							   RETURNING id, created_at, updated_at`
+				if err := tx.QueryRow(debtQuery, debt.ClientID, debt.CarID, debt.RemainingBalance, debt.PaymentDeadline, debt.NextPaymentDate, debt.Status).
+					Scan(&debt.ID, &debt.CreatedAt, &debt.UpdatedAt); err != nil {
+					return err
+				}
 			}
-		}
+		} else {
+			// Create a single debt for the full remaining balance
+			debt := &models.Debt{
+				ClientID:         buyerID,
+				CarID:            carID,
+				RemainingBalance: remaining,
+				Status:           "active",
+			}
 
-		// Default deadline if not provided — use overall deadline or 30 days from now
-		if debt.PaymentDeadline.IsZero() {
+			// Parse overall deadline
 			if overallDeadline != "" {
 				t, err := time.Parse(time.RFC3339, overallDeadline)
 				if err == nil {
@@ -157,18 +193,20 @@ func SellCar(db *sql.DB, carID string, buyerID string, salePrice float64, downPa
 					debt.NextPaymentDate = t
 				}
 			}
+
+			// Default to 30 days from now
 			if debt.PaymentDeadline.IsZero() {
 				debt.PaymentDeadline = time.Now().AddDate(0, 0, 30)
 				debt.NextPaymentDate = debt.PaymentDeadline
 			}
-		}
 
-		debtQuery := `INSERT INTO debts (client_id, car_id, remaining_balance, payment_deadline, next_payment_date, status, updated_at)
-					   VALUES ($1, $2, $3, $4, $5, $6, NOW())
-					   RETURNING id, created_at, updated_at`
-		if err := tx.QueryRow(debtQuery, debt.ClientID, debt.CarID, debt.RemainingBalance, debt.PaymentDeadline, debt.NextPaymentDate, debt.Status).
-			Scan(&debt.ID, &debt.CreatedAt, &debt.UpdatedAt); err != nil {
-			return err
+			debtQuery := `INSERT INTO debts (client_id, car_id, remaining_balance, payment_deadline, next_payment_date, status, updated_at)
+						   VALUES ($1, $2, $3, $4, $5, $6, NOW())
+						   RETURNING id, created_at, updated_at`
+			if err := tx.QueryRow(debtQuery, debt.ClientID, debt.CarID, debt.RemainingBalance, debt.PaymentDeadline, debt.NextPaymentDate, debt.Status).
+				Scan(&debt.ID, &debt.CreatedAt, &debt.UpdatedAt); err != nil {
+				return err
+			}
 		}
 	}
 

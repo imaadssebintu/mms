@@ -293,7 +293,7 @@
             </button>
         </div>
         <div class="p-6 flex-1 overflow-y-auto sidebar-scrollbar">
-            <form id="sellForm" class="space-y-5">
+            <form id="sellForm" class="space-y-5" novalidate>
                 <input type="hidden" id="sellCarId">
 
                 <!-- Car Details Card -->
@@ -421,7 +421,7 @@
                         <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Down Payment (UGX)</label>
                         <div class="relative">
                             <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">Ush</span>
-                            <input type="number" id="downPaymentInput" min="0" placeholder="0 — full amount financed"
+                            <input type="number" id="downPaymentInput" min="0" placeholder="0 — auto-creates debt for balance"
                                 class="w-full pl-10 pr-3 py-2.5 text-xs font-semibold border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
                         </div>
                     </div>
@@ -446,6 +446,24 @@
                             <span class="text-slate-500 uppercase tracking-wider">Total Installments</span>
                             <span id="installmentTotalAmount" class="text-indigo-600">Ush 0</span>
                         </div>
+                    </div>
+                </div>
+
+                <!-- Debt Preview -->
+                <div id="debtPreview" class="hidden p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3 transition-all duration-300">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-file-invoice text-[10px] text-slate-400"></i>
+                        <span class="text-[9px] font-black text-slate-500 uppercase tracking-widest">Debt Preview</span>
+                    </div>
+                    <div id="debtPreviewContent" class="space-y-2">
+                        <!-- Populated by JS -->
+                    </div>
+                    <div id="debtPreviewActions" class="hidden pt-1 border-t border-slate-200">
+                        <a id="viewDebtsLink" href="/debts" target="_blank"
+                            class="inline-flex items-center gap-1.5 text-[9px] font-black uppercase tracking-wider text-indigo-600 hover:text-indigo-800 transition-colors">
+                            <i class="fas fa-external-link-alt text-[8px]"></i>
+                            <span>View on Debts Page</span>
+                        </a>
                     </div>
                 </div>
 
@@ -769,6 +787,7 @@
         document.getElementById('installmentRows').innerHTML = '';
         document.getElementById('noInstallmentsMsg').classList.remove('hidden');
         document.getElementById('installmentTotalBar').classList.add('hidden');
+        document.getElementById('debtPreview').classList.add('hidden');
         document.getElementById('sellCarDetails').classList.add('hidden');
         installmentIndex = 0;
 
@@ -887,6 +906,132 @@
         } else {
             totalBar.classList.add('hidden');
         }
+
+        updateDebtPreview();
+    }
+
+    function updateDebtPreview() {
+        const preview = document.getElementById('debtPreview');
+        const content = document.getElementById('debtPreviewContent');
+
+        const salePrice = parseFloat(document.getElementById('sellPriceInput').value) || 0;
+        const downPayment = parseFloat(document.getElementById('downPaymentInput').value) || 0;
+        const remaining = Math.max(0, salePrice - downPayment);
+        const deadline = document.getElementById('overallPaymentDeadline').value;
+
+        const installmentAmounts = document.querySelectorAll('.installment-amount');
+        const installmentDates = document.querySelectorAll('.installment-date');
+
+        let hasInstallments = false;
+        const installments = [];
+        installmentAmounts.forEach(function(input, i) {
+            const amt = parseFloat(input.value) || 0;
+            if (amt > 0) {
+                hasInstallments = true;
+                const date = installmentDates[i]?.value || deadline || '30 days from now';
+                installments.push({ amount: amt, date: date });
+            }
+        });
+
+        if (salePrice <= 0) {
+            preview.classList.add('hidden');
+            return;
+        }
+
+        preview.classList.remove('hidden');
+
+        // Show/hide the "View on Debts" link
+        const previewActions = document.getElementById('debtPreviewActions');
+        const viewDebtsLink = document.getElementById('viewDebtsLink');
+        const buyerId = document.getElementById('selectedBuyerId').value;
+        if (buyerId && remaining > 0) {
+            viewDebtsLink.href = '/debts?client_id=' + buyerId;
+            previewActions.classList.remove('hidden');
+        } else {
+            previewActions.classList.add('hidden');
+        }
+
+        let html = '';
+
+        if (remaining === 0) {
+            // Fully paid
+            html = `
+                <div class="flex items-center gap-2.5 p-2.5 bg-emerald-50 rounded-xl border border-emerald-200">
+                    <div class="w-7 h-7 rounded-full bg-emerald-100 flex items-center justify-center text-emerald-600 shrink-0">
+                        <i class="fas fa-check text-[9px]"></i>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-[10px] font-black text-emerald-700 uppercase tracking-wide">No Debt Record</span>
+                        <span class="text-[8px] font-bold text-emerald-500">Car is fully paid &mdash; nothing owed</span>
+                    </div>
+                </div>
+            `;
+        } else if (!hasInstallments) {
+            // Single debt for remaining balance
+            const dateLabel = deadline ? new Date(deadline + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : '30 days from now';
+            html = `
+                <div class="flex items-center gap-2.5 p-2.5 bg-indigo-50 rounded-xl border border-indigo-200">
+                    <div class="w-7 h-7 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-600 shrink-0">
+                        <i class="fas fa-file-invoice text-[9px]"></i>
+                    </div>
+                    <div class="flex flex-col">
+                        <span class="text-[10px] font-black text-indigo-700 uppercase tracking-wide">1 Debt Record</span>
+                        <span class="text-[8px] font-bold text-indigo-500">Ush ${remaining.toLocaleString()} due ${dateLabel}</span>
+                    </div>
+                </div>
+            `;
+        } else {
+            // Multiple installment debts
+            const totalDebt = installments.reduce(function(sum, inst) { return sum + inst.amount; }, 0);
+            const overLimit = totalDebt > remaining;
+            const exactMatch = totalDebt === remaining && remaining > 0;
+            const statusClass = overLimit ? 'rose' : exactMatch ? 'emerald' : 'indigo';
+
+            let rowsHtml = '';
+            installments.forEach(function(inst, i) {
+                const dateLabel = inst.date !== '30 days from now'
+                    ? new Date(inst.date + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+                    : '30 days';
+                rowsHtml += `
+                    <div class="flex items-center justify-between py-1.5 px-2.5 bg-white rounded-lg border border-slate-100">
+                        <div class="flex items-center gap-2">
+                            <span class="w-5 h-5 rounded-full bg-slate-100 text-[8px] font-black text-slate-500 flex items-center justify-center">${i + 1}</span>
+                            <span class="text-[9px] font-bold text-slate-700">Ush ${inst.amount.toLocaleString()}</span>
+                        </div>
+                        <span class="text-[8px] font-bold text-slate-400">${dateLabel}</span>
+                    </div>
+                `;
+            });
+
+            const borderColor = statusClass === 'rose' ? 'border-rose-200' : statusClass === 'emerald' ? 'border-emerald-200' : 'border-indigo-200';
+            const bgColor = statusClass === 'rose' ? 'bg-rose-50' : statusClass === 'emerald' ? 'bg-emerald-50' : 'bg-indigo-50';
+            const textColor = statusClass === 'rose' ? 'text-rose-700' : statusClass === 'emerald' ? 'text-emerald-700' : 'text-indigo-700';
+            const accentColor = statusClass === 'rose' ? 'text-rose-600' : statusClass === 'emerald' ? 'text-emerald-600' : 'text-indigo-600';
+            const label = overLimit ? 'Exceeds Balance!' : exactMatch ? 'Fully Allocated' : 'Partial Allocation';
+
+            html = `
+                <div class="space-y-1.5 p-2.5 ${bgColor} rounded-xl border ${borderColor}">
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2">
+                            <div class="w-7 h-7 rounded-full bg-white flex items-center justify-center ${accentColor} shrink-0">
+                                <i class="fas fa-layer-group text-[9px]"></i>
+                            </div>
+                            <span class="text-[10px] font-black ${textColor} uppercase tracking-wide">${installments.length} Installment Debt(s)</span>
+                        </div>
+                        <span class="text-[8px] font-black ${textColor} uppercase tracking-wider bg-white/60 px-1.5 py-0.5 rounded">${label}</span>
+                    </div>
+                    <div class="space-y-1">
+                        ${rowsHtml}
+                    </div>
+                    <div class="flex justify-between pt-1.5 border-t border-white/60 px-2.5">
+                        <span class="text-[8px] font-black text-slate-500 uppercase tracking-wider">Total Debt</span>
+                        <span class="text-[9px] font-black ${accentColor}">Ush ${totalDebt.toLocaleString()}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        content.innerHTML = html;
     }
 
     // Recalculate on price/down payment changes
@@ -899,6 +1044,7 @@
                 input.value = date;
             }
         });
+        updateDebtPreview();
     });
 
     document.getElementById('sellPriceInput').addEventListener('input', updateInstallmentSummary);

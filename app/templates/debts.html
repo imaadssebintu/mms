@@ -223,11 +223,122 @@
     </div>
 </div>
 
+<!-- Payment History Modal -->
+<div id="historyModal"
+    class="fixed inset-0 z-[200] hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 transition-all duration-300 opacity-0">
+    <div class="bg-white w-full max-w-lg max-h-[90vh] rounded-2xl shadow-2xl transform scale-95 transition-all duration-300 overflow-hidden flex flex-col">
+        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/30 shrink-0">
+            <div class="flex flex-col gap-0.5">
+                <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Payment History</h3>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">All recorded payments for this debt</span>
+            </div>
+            <button onclick="closeHistoryModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="p-6 flex-1 overflow-y-auto sidebar-scrollbar">
+            <!-- Summary Card -->
+            <div id="historySummary" class="hidden p-5 bg-emerald-50/50 rounded-2xl border border-emerald-100 mb-4">
+                <div class="flex items-center justify-between">
+                    <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Total Payments</span>
+                    <span id="historyTotalCount" class="text-xs font-black text-slate-900">0</span>
+                </div>
+            </div>
+
+            <!-- Loading -->
+            <div id="historyLoading" class="py-8 text-center">
+                <i class="fas fa-spinner fa-spin text-slate-300 text-lg"></i>
+            </div>
+
+            <!-- Payment List -->
+            <div id="historyList" class="space-y-2">
+                <!-- Populated via JS -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="historyEmpty" class="hidden py-12 text-center">
+                <div class="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-100">
+                    <i class="fas fa-receipt text-lg text-slate-300"></i>
+                </div>
+                <h3 class="text-[11px] font-black text-slate-900 uppercase">No Payments Yet</h3>
+                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Payments will appear here once recorded</p>
+            </div>
+        </div>
+        <div class="px-6 py-4 border-t border-slate-100 shrink-0">
+            <button onclick="closeHistoryModal()"
+                class="w-full py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">Close</button>
+        </div>
+    </div>
+</div>
+
+<!-- Record Payment Modal -->
+<div id="paymentModal"
+    class="fixed inset-0 z-[200] hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 transition-all duration-300 opacity-0">
+    <div class="bg-white w-full max-w-md max-h-[90vh] rounded-2xl shadow-2xl transform scale-95 transition-all duration-300 overflow-hidden flex flex-col">
+        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/30 shrink-0">
+            <div class="flex flex-col gap-0.5">
+                <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Record Payment</h3>
+                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Log a payment against this debt</span>
+            </div>
+            <button onclick="closePaymentModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="p-6 flex-1 overflow-y-auto sidebar-scrollbar">
+            <form id="paymentForm" class="space-y-5">
+                <input type="hidden" id="paymentDebtId">
+
+                <div class="p-5 bg-amber-50/50 rounded-2xl border border-amber-100 space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Remaining Balance</span>
+                        <span id="paymentRemainingDisplay" class="text-xs font-black text-rose-600">Ush 0</span>
+                    </div>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Payment Amount (UGX) *</label>
+                    <div class="relative">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">Ush</span>
+                        <input type="number" id="paymentAmountInput" required min="1" placeholder="Enter amount"
+                            class="w-full pl-10 pr-3 py-2.5 text-xs font-semibold border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-400 outline-none transition-all">
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" onclick="quickPay(25)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:border-slate-300 transition-all">25%</button>
+                    <button type="button" onclick="quickPay(50)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:border-slate-300 transition-all">50%</button>
+                    <button type="button" onclick="quickPay(75)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:border-slate-300 transition-all">75%</button>
+                    <button type="button" onclick="quickPay(100)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-emerald-200 text-emerald-600 hover:bg-emerald-50 hover:border-emerald-300 transition-all">100%</button>
+                </div>
+
+                <div class="flex items-center gap-3 pt-2">
+                    <button type="button" onclick="closePaymentModal()"
+                        class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">Cancel</button>
+                    <button type="submit" id="paymentSubmitBtn"
+                        class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-emerald-600 hover:bg-emerald-700 uppercase shadow-lg transition-all flex items-center justify-center gap-2">
+                        <i class="fas fa-check-circle"></i> <span>Confirm Payment</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Toast Notification -->
+<div id="toast" class="fixed top-6 right-6 z-[200] hidden">
+    <div id="toastInner" class="px-5 py-3 rounded-xl shadow-2xl border flex items-center gap-3 min-w-[280px] overflow-hidden relative">
+        <i id="toastIcon" class="fas fa-check-circle text-sm shrink-0"></i>
+        <span id="toastMessage" class="text-[11px] font-black uppercase tracking-widest flex-1"></span>
+        <div id="toastProgress" class="absolute bottom-0 left-0 h-0.5 bg-current opacity-30" style="width:100%"></div>
+    </div>
+</div>
+
 <script>
     let page = 1;
     let loading = false;
     let hasMore = true;
     let searchTerm = "";
+    let clientFilter = "";
     let isEditMode = false;
     let isDeleteMode = false;
     let currentDebtId = null;
@@ -239,6 +350,12 @@
     const searchInput = document.getElementById('debtSearchInput');
     const modal = document.getElementById('debtModal');
 
+    // Read client_id from URL params
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('client_id')) {
+        clientFilter = urlParams.get('client_id');
+    }
+
     async function fetchDebts(reset) {
         reset = reset || false;
         if (loading || (!hasMore && !reset)) return;
@@ -248,7 +365,7 @@
         if (page === 1) loadingIndicator.classList.remove('hidden');
 
         try {
-            const response = await fetch('/api/debts?page=' + page + '&search=' + encodeURIComponent(searchTerm));
+            const response = await fetch('/api/debts?page=' + page + '&search=' + encodeURIComponent(searchTerm) + (clientFilter ? '&client_id=' + clientFilter : ''));
             if (!response.ok) throw new Error('Ledger Access Failed');
             const data = await response.json();
 
@@ -453,48 +570,50 @@
         document.getElementById('paymentAmountInput').value = amount;
     }
 
-    paymentForm.addEventListener('submit', async function(e) {
-        e.preventDefault();
+    if (paymentForm) {
+        paymentForm.addEventListener('submit', async function(e) {
+            e.preventDefault();
 
-        var amount = parseFloat(document.getElementById('paymentAmountInput').value);
-        if (!amount || amount <= 0) {
-            showToast('Please enter a valid payment amount', 'error');
-            return;
-        }
-        if (amount > currentPaymentRemaining) {
-            showToast('Payment amount exceeds remaining balance', 'error');
-            return;
-        }
+            var amount = parseFloat(document.getElementById('paymentAmountInput').value);
+            if (!amount || amount <= 0) {
+                showToast('Please enter a valid payment amount', 'error');
+                return;
+            }
+            if (amount > currentPaymentRemaining) {
+                showToast('Payment amount exceeds remaining balance', 'error');
+                return;
+            }
 
-        var btn = document.getElementById('paymentSubmitBtn');
-        var orig = btn.innerHTML;
-        btn.disabled = true;
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing Payment...';
+            var btn = document.getElementById('paymentSubmitBtn');
+            var orig = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing Payment...';
 
-        try {
-            var res = await fetch('/api/debts/' + currentPaymentDebtId + '/pay', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ amount: amount })
-            });
+            try {
+                var res = await fetch('/api/debts/' + currentPaymentDebtId + '/pay', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ amount: amount })
+                });
 
-            if (res.ok) {
-                closePaymentModal();
-                fetchDebts(true);
-                showToast('Payment recorded successfully', 'success');
-            } else {
-                var errData = await res.json();
-                showToast(errData.error || 'Payment failed', 'error');
+                if (res.ok) {
+                    closePaymentModal();
+                    fetchDebts(true);
+                    showToast('Payment recorded successfully', 'success');
+                } else {
+                    var errData = await res.json();
+                    showToast(errData.error || 'Payment failed', 'error');
+                    btn.disabled = false;
+                    btn.innerHTML = orig;
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Failed to record payment', 'error');
                 btn.disabled = false;
                 btn.innerHTML = orig;
             }
-        } catch (err) {
-            console.error(err);
-            showToast('Failed to record payment', 'error');
-            btn.disabled = false;
-            btn.innerHTML = orig;
-        }
-    });
+        });
+    }
 
     // ---- Send Overdue Statements ----
     async function sendOverdueStatements() {
@@ -544,6 +663,7 @@
     const historyModal = document.getElementById('historyModal');
 
     function openHistoryModal(debtId) {
+        if (!historyModal) return;
         historyModal.classList.remove('hidden');
         requestAnimationFrame(function() {
             historyModal.classList.add('opacity-100');
@@ -556,6 +676,7 @@
     }
 
     function closeHistoryModal() {
+        if (!historyModal) return;
         historyModal.classList.remove('opacity-100');
         historyModal.children[0].classList.remove('scale-100', 'translate-y-0');
         historyModal.children[0].classList.add('scale-95', 'translate-y-4');
@@ -701,121 +822,16 @@
         }, 3500);
     }
 
-    var debounceTimer;
-    searchInput.addEventListener('input', function(e) { searchTerm = e.target.value; clearTimeout(debounceTimer); debounceTimer = setTimeout(function() { fetchDebts(true); }, 400); });
+    // Clear client_id filter when user types a search
+    searchInput.addEventListener('input', function(e) {
+        searchTerm = e.target.value;
+        if (searchTerm) clientFilter = '';
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(function() { fetchDebts(true); }, 400);
+    });
 
     var observer = new IntersectionObserver(function(entries) { if (entries[0].isIntersecting && hasMore && !loading) fetchDebts(); }, { threshold: 0.1 });
     observer.observe(loadMoreTrigger);
 
     fetchDebts();
 </script>
-
-<!-- Payment History Modal -->
-<div id="historyModal"
-    class="fixed inset-0 z-[200] hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 transition-all duration-300 opacity-0">
-    <div class="bg-white w-full max-w-lg max-h-[90vh] rounded-2xl shadow-2xl transform scale-95 transition-all duration-300 overflow-hidden flex flex-col">
-        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/30 shrink-0">
-            <div class="flex flex-col gap-0.5">
-                <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Payment History</h3>
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">All recorded payments for this debt</span>
-            </div>
-            <button onclick="closeHistoryModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
-                <i class="fas fa-times"></i>
-            </button>
-        </div>
-        <div class="p-6 flex-1 overflow-y-auto sidebar-scrollbar">
-            <!-- Summary Card -->
-            <div id="historySummary" class="hidden p-5 bg-emerald-50/50 rounded-2xl border border-emerald-100 mb-4">
-                <div class="flex items-center justify-between">
-                    <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Total Payments</span>
-                    <span id="historyTotalCount" class="text-xs font-black text-slate-900">0</span>
-                </div>
-            </div>
-
-            <!-- Loading -->
-            <div id="historyLoading" class="py-8 text-center">
-                <i class="fas fa-spinner fa-spin text-slate-300 text-lg"></i>
-            </div>
-
-            <!-- Payment List -->
-            <div id="historyList" class="space-y-2">
-                <!-- Populated via JS -->
-            </div>
-
-            <!-- Empty State -->
-            <div id="historyEmpty" class="hidden py-12 text-center">
-                <div class="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-100">
-                    <i class="fas fa-receipt text-lg text-slate-300"></i>
-                </div>
-                <h3 class="text-[11px] font-black text-slate-900 uppercase">No Payments Yet</h3>
-                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Payments will appear here once recorded</p>
-            </div>
-        </div>
-        <div class="px-6 py-4 border-t border-slate-100 shrink-0">
-            <button onclick="closeHistoryModal()"
-                class="w-full py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">Close</button>
-        </div>
-    </div>
-</div>
-
-<!-- Record Payment Modal -->
-<div id="paymentModal"
-    class="fixed inset-0 z-[200] hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 transition-all duration-300 opacity-0">
-    <div class="bg-white w-full max-w-md max-h-[90vh] rounded-2xl shadow-2xl transform scale-95 transition-all duration-300 overflow-hidden flex flex-col">
-        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/30 shrink-0">
-            <div class="flex flex-col gap-0.5">
-                <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Record Payment</h3>
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Log a payment against this debt</span>
-            </div>
-            <button onclick="closePaymentModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
-                <i class="fas fa-times"></i>
-            </button>
-        </div>
-        <div class="p-6 flex-1 overflow-y-auto sidebar-scrollbar">
-            <form id="paymentForm" class="space-y-5">
-                <input type="hidden" id="paymentDebtId">
-
-                <div class="p-5 bg-amber-50/50 rounded-2xl border border-amber-100 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Remaining Balance</span>
-                        <span id="paymentRemainingDisplay" class="text-xs font-black text-rose-600">Ush 0</span>
-                    </div>
-                </div>
-
-                <div class="space-y-1">
-                    <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Payment Amount (UGX) *</label>
-                    <div class="relative">
-                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">Ush</span>
-                        <input type="number" id="paymentAmountInput" required min="1" placeholder="Enter amount"
-                            class="w-full pl-10 pr-3 py-2.5 text-xs font-semibold border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-400 outline-none transition-all">
-                    </div>
-                </div>
-
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" onclick="quickPay(25)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:border-slate-300 transition-all">25%</button>
-                    <button type="button" onclick="quickPay(50)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:border-slate-300 transition-all">50%</button>
-                    <button type="button" onclick="quickPay(75)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:border-slate-300 transition-all">75%</button>
-                    <button type="button" onclick="quickPay(100)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-emerald-200 text-emerald-600 hover:bg-emerald-50 hover:border-emerald-300 transition-all">100%</button>
-                </div>
-
-                <div class="flex items-center gap-3 pt-2">
-                    <button type="button" onclick="closePaymentModal()"
-                        class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">Cancel</button>
-                    <button type="submit" id="paymentSubmitBtn"
-                        class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-emerald-600 hover:bg-emerald-700 uppercase shadow-lg transition-all flex items-center justify-center gap-2">
-                        <i class="fas fa-check-circle"></i> <span>Confirm Payment</span>
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Toast Notification -->
-<div id="toast" class="fixed top-6 right-6 z-[200] hidden">
-    <div id="toastInner" class="px-5 py-3 rounded-xl shadow-2xl border flex items-center gap-3 min-w-[280px] overflow-hidden relative">
-        <i id="toastIcon" class="fas fa-check-circle text-sm shrink-0"></i>
-        <span id="toastMessage" class="text-[11px] font-black uppercase tracking-widest flex-1"></span>
-        <div id="toastProgress" class="absolute bottom-0 left-0 h-0.5 bg-current opacity-30" style="width:100%"></div>
-    </div>
-</div>

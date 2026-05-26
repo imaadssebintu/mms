@@ -60,7 +60,8 @@ func GetDebts(db *sql.DB, search string, clientID string, limit, offset int) ([]
 			  JOIN cars cr ON d.car_id = cr.id
 			  %s ORDER BY d.next_payment_date ASC LIMIT $%d OFFSET $%d`, whereClause, argIdx+1, argIdx+2)
 
-	rows, err := db.Query(query, "%"+search+"%", limit, offset)
+	queryArgs := append(args, limit, offset)
+	rows, err := db.Query(query, queryArgs...)
 	if err != nil {
 		return nil, 0, err
 	}
