@@ -12,10 +12,10 @@ COPY mms .
 COPY app/templates ./app/templates
 
 # Set environment variables
-ENV PORT=8000
+ENV PORT=8082
 
 # Expose port
-EXPOSE 8000
+EXPOSE 8082
 
 # Run the application
 CMD ["./mms"]

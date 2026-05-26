@@ -40,4 +40,6 @@ jobs:
           script: |
             cd /home/${{ secrets.SERVER_USER }}/mms
             docker compose down --remove-orphans
+            # Free port 8082 — kill any leftover process (Docker delay or orphaned mms binary)
+            fuser -k 8082/tcp 2>/dev/null || true
             docker compose up --build -d

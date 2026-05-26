@@ -3,7 +3,7 @@ services:
     build: .
     container_name: mms-app
     ports:
-      - "8000:8000"
+      - "8082:8082"
     restart: always
     environment:
-      - PORT=8000
+      - PORT=8082

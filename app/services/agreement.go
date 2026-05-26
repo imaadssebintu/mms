@@ -206,7 +206,7 @@ func SendAgreementEmail(db *sql.DB, carID string) error {
 		car.Make, car.Model, car.Year,
 		car.NumberPlate,
 		formatNumAgreement(car.Price),
-		fmt.Sprintf("http://localhost:8000/cars/%s/agreement", carID),
+		fmt.Sprintf("http://localhost:8082/cars/%s/agreement", carID),
 	)
 
 	attachmentName := fmt.Sprintf("Sale_Agreement_%s.pdf", car.NumberPlate)
