@@ -39,4 +39,5 @@ jobs:
           password: ${{ secrets.SERVER_PASSWORD }}
           script: |
             cd /home/${{ secrets.SERVER_USER }}/mms
+            docker compose down --remove-orphans
             docker compose up --build -d
