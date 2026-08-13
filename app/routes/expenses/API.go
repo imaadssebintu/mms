@@ -1,14 +1,23 @@
 package expenses
 
 import (
+	"log"
 	"mms/app/config"
 	"mms/app/database"
 	"mms/app/models"
+	"regexp"
 	"strconv"
 	"time"
 
 	"github.com/gofiber/fiber/v2"
 )
+
+// uuidPattern matches the canonical 8-4-4-4-12 hexadecimal UUID form produced by
+// PostgreSQL's gen_random_uuid(). Query-string identifiers are checked against it
+// before they reach a uuid-typed column, because PostgreSQL aborts the statement
+// with "invalid input syntax for type uuid" (SQLSTATE 22P02) on malformed input —
+// a caller error that used to be reported as HTTP 500.
+var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 func CreateExpenseAPI(c *fiber.Ctx) error {
 	expense := new(models.Expense)
@@ -38,13 +47,45 @@ func GetCarExpensesAPI(c *fiber.Ctx) error {
 
 func GetExpensesAPI(c *fiber.Ctx) error {
 	search := c.Query("search", "")
-	page, _ := strconv.Atoi(c.Query("page", "1"))
-	limit, _ := strconv.Atoi(c.Query("limit", "20"))
+	// Pagination inputs come straight from the query string and cannot be trusted.
+	// strconv.Atoi yields 0 for non-numeric input and accepts negative numbers, and
+	// either case produced a negative OFFSET that PostgreSQL rejects outright with
+	// "OFFSET must not be negative" (SQLSTATE 2201X), surfacing as HTTP 500. Clamp
+	// both values here so an out-of-range request degrades to page 1 instead.
+	page, err := strconv.Atoi(c.Query("page", "1"))
+	if err != nil || page < 1 {
+		page = 1
+	}
+	limit, err := strconv.Atoi(c.Query("limit", "20"))
+	if err != nil || limit < 1 {
+		limit = 20
+	}
+	if limit > 100 {
+		limit = 100
+	}
+	// The clamps above establish page >= 1, but they do not stop the multiplication
+	// below from overflowing: strconv.Atoi accepts math.MaxInt64, and (page-1)*limit
+	// then wraps to a NEGATIVE offset, reproducing the very "OFFSET must not be
+	// negative" (SQLSTATE 2201X) HTTP 500 those clamps exist to prevent (max int64
+	// yielded offset -40). Bounding page keeps both (page-1)*limit and the has_more
+	// product below in range for every permitted limit, and a page this far beyond
+	// the end returns no rows either way, so no reachable request changes behaviour.
+	const maxPage = 1 << 40
+	if page > maxPage {
+		page = maxPage
+	}
 	offset := (page - 1) * limit
 	clientID := c.Query("client_id", "")
+	if clientID != "" && !uuidPattern.MatchString(clientID) {
+		return c.Status(400).JSON(fiber.Map{"error": "Invalid client_id"})
+	}
 
 	expenses, total, err := database.GetAllExpenses(config.GetDB(), search, clientID, limit, offset)
 	if err != nil {
+		// Log the underlying driver error before collapsing it into a generic 500.
+		// The original code discarded err, which is why this failure was only ever
+		// observable as a browser console message and never appeared in the logs.
+		log.Printf("[EXPENSES] GetAllExpenses failed (search=%q client_id=%q limit=%d offset=%d): %v", search, clientID, limit, offset, err)
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to fetch expenses"})
 	}
 
