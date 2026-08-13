@@ -13,7 +13,7 @@ import (
 func ShowCars(c *fiber.Ctx) error {
 	user := c.Locals("user")
 	return c.Render("cars", fiber.Map{
-		"Title":       "Fleet Management",
+		"Title":       "Vehicles",
 		"CurrentPage": "cars",
 		"User":        user,
 	})
@@ -26,7 +26,7 @@ func ShowAgreement(c *fiber.Ctx) error {
 	data, err := database.GetSaleAgreementData(config.GetDB(), carID)
 	if err != nil {
 		return c.Status(404).Render("cars", fiber.Map{
-			"Title":       "Fleet Management",
+			"Title":       "Vehicles",
 			"CurrentPage": "cars",
 			"User":        user,
 			"Error":       "Sale not found",
@@ -36,7 +36,7 @@ func ShowAgreement(c *fiber.Ctx) error {
 	car, ok := data["car"].(*models.Car)
 	if !ok || car == nil {
 		return c.Status(404).Render("cars", fiber.Map{
-			"Title":       "Fleet Management",
+			"Title":       "Vehicles",
 			"CurrentPage": "cars",
 			"User":        user,
 			"Error":       "Car not found",
