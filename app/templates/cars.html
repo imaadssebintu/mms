@@ -672,6 +672,9 @@
         sellerSearchDebounce = setTimeout(async () => {
             try {
                 const response = await fetch(`/api/clients?search=${encodeURIComponent(term)}&limit=5`);
+                // A failed lookup used to be indistinguishable from an empty one: the error
+                // body simply produced no clients and the panel read "No clients found".
+                if (!response.ok) throw new Error('Client search unavailable');
                 const data = await response.json();
                 sellerSearchResults.innerHTML = '';
                 if (data.clients && data.clients.length > 0) {
@@ -687,7 +690,11 @@
                     sellerSearchResults.innerHTML = '<div class="p-4 text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">No clients found</div>';
                     sellerSearchResults.classList.remove('hidden');
                 }
-            } catch (err) { console.error('Client Search Error:', err); }
+            } catch (err) {
+                console.error('Client Search Error:', err);
+                sellerSearchResults.innerHTML = '<div class="p-4 text-center text-[10px] font-bold text-rose-500 uppercase tracking-widest">Client lookup failed \u2014 retry</div>';
+                sellerSearchResults.classList.remove('hidden');
+            }
         }, 300);
     });
 
@@ -1235,6 +1242,9 @@
         buyerSearchDebounce = setTimeout(async () => {
             try {
                 const response = await fetch(`/api/clients?search=${encodeURIComponent(term)}&limit=5`);
+                // As above: without this check an authentication or server failure rendered
+                // as "No clients found" and the buyer could not be selected or diagnosed.
+                if (!response.ok) throw new Error('Client search unavailable');
                 const data = await response.json();
                 buyerSearchResults.innerHTML = '';
                 if (data.clients && data.clients.length > 0) {
@@ -1250,7 +1260,11 @@
                     buyerSearchResults.innerHTML = '<div class="p-4 text-center text-[10px] font-bold text-slate-400 uppercase tracking-widest">No clients found</div>';
                     buyerSearchResults.classList.remove('hidden');
                 }
-            } catch (err) { console.error('Buyer Search Error:', err); }
+            } catch (err) {
+                console.error('Buyer Search Error:', err);
+                buyerSearchResults.innerHTML = '<div class="p-4 text-center text-[10px] font-bold text-rose-500 uppercase tracking-widest">Client lookup failed \u2014 retry</div>';
+                buyerSearchResults.classList.remove('hidden');
+            }
         }, 300);
     });
 
@@ -1309,8 +1323,7 @@
                     })
                 });
                 if (!createRes.ok) {
-                    const err = await createRes.json();
-                    showToast(err.error || 'Failed to create buyer', 'error');
+                    showToast(await failureMessage(createRes, 'Failed to create buyer'), 'error');
                     submitBtn.disabled = false;
                     submitBtn.innerHTML = originalText;
                     submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
@@ -1399,8 +1412,7 @@
                 fetchCars(true);
                 showSuccessWithAgreement('Vehicle sold successfully', currentSellCarId);
             } else {
-                const err = await response.json();
-                showToast(err.error || 'Sale failed', 'error');
+                showToast(await failureMessage(response, 'Sale failed'), 'error');
             }
         } catch (err) {
             console.error(err);
@@ -1458,8 +1470,7 @@
                 fetchCars(true);
                 showToast(isEdit ? 'Vehicle updated successfully' : 'Vehicle registered successfully', 'success');
             } else {
-                const err = await response.json();
-                showToast(err.error || 'Operation failed', 'error');
+                showToast(await failureMessage(response, 'Operation failed'), 'error');
                 submitBtn.disabled = false;
                 submitBtn.innerHTML = originalBtnContent;
                 submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
@@ -1472,6 +1483,16 @@
             submitBtn.classList.remove('opacity-75', 'cursor-not-allowed');
         }
     });
+
+    // Text for a failed request. Only 4xx bodies carry curated, user-facing messages
+    // ("Asset with this Number Plate already exists in the system"); 5xx bodies on this API
+    // append the underlying Go or driver error, so those report the caller's fallback
+    // instead. The body is parsed defensively because a gateway failure answers with HTML.
+    async function failureMessage(res, fallback) {
+        if (res.status >= 500) return fallback;
+        const data = await res.json().catch(() => ({}));
+        return data.error || fallback;
+    }
 
     // ---- Sale Success with Agreement Prompt ----
     function showSuccessWithAgreement(msg, carId) {
@@ -1501,8 +1522,7 @@
                 if (res.ok) {
                     showToast('Agreement sent to buyer', 'success');
                 } else {
-                    const err = await res.json();
-                    showToast(err.error || 'Failed to send', 'error');
+                    showToast(await failureMessage(res, 'Failed to send'), 'error');
                 }
             } catch (e) {
                 showToast('Failed to send agreement', 'error');
@@ -1602,6 +1622,12 @@
         window.history.replaceState({}, document.title, window.location.pathname);
     } else if (urlParams.get('edit')) {
         editCar(urlParams.get('edit'));
+        window.history.replaceState({}, document.title, window.location.pathname);
+    } else if (urlParams.get('sell')) {
+        // The dashboard inventory table starts a sale from here. openSellModal needs
+        // nothing but the vehicle id — exactly as the in-table Sell button calls it — and
+        // fetches the vehicle's own details itself.
+        openSellModal(urlParams.get('sell'));
         window.history.replaceState({}, document.title, window.location.pathname);
     }
 </script>

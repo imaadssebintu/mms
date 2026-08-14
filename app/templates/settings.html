@@ -330,8 +330,17 @@
         };
         if (body) options.body = JSON.stringify(body);
         const response = await fetch(url, options);
-        const data = await response.json();
-        if (!response.ok) throw new Error(data.error || 'Request failed');
+        // Parse defensively: a proxy or middleware failure answers with HTML, and an
+        // unguarded response.json() then rejected with the parser's own message, which was
+        // shown to the user in place of the intended fallback.
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            // Only 4xx bodies carry curated, user-facing text ("Current password is
+            // incorrect", "New passwords do not match"). The 5xx bodies embed the
+            // underlying Go error, so they are replaced with a generic message rather
+            // than surfaced in a toast.
+            throw new Error(response.status < 500 && data.error ? data.error : 'Request failed. Please try again.');
+        }
         return data;
     }
 
@@ -392,20 +401,24 @@
     });
 
     // ========== Preferences ==========
+    // The preferences endpoint stores one JSON document per user and replaces it wholesale
+    // on save, so the document loaded here is retained and merged back in on save. Without
+    // it, saving the one preference this panel exposes would discard every other key.
+    let storedPreferences = {};
+
     // Load preferences from server on page load
     async function loadPreferences() {
         try {
             const result = await apiRequest('/api/settings/preferences', 'GET');
             const prefs = result.preferences || {};
+            storedPreferences = prefs;
 
-            // Currency
+            // Currency — the only preference this panel exposes a control for. An
+            // in-app-notifications toggle was read and written here, but no element with
+            // that id exists on the page, so loading threw before the panel was populated
+            // and saving threw before the request was ever sent.
             if (prefs.currency) {
                 document.getElementById('currencySelect').value = prefs.currency;
-            }
-
-            // In-app notifications toggle
-            if (prefs.in_app_notifications !== undefined) {
-                document.getElementById('inAppNotificationsToggle').checked = prefs.in_app_notifications;
             }
         } catch (err) {
             // Silently load defaults; server may not have preferences yet
@@ -415,13 +428,13 @@
 
     // Save preferences
     async function savePreferences() {
-        const preferences = {
-            currency: document.getElementById('currencySelect').value,
-            in_app_notifications: document.getElementById('inAppNotificationsToggle').checked
-        };
+        const preferences = Object.assign({}, storedPreferences, {
+            currency: document.getElementById('currencySelect').value
+        });
 
         try {
             await apiRequest('/api/settings/preferences', 'PUT', { preferences });
+            storedPreferences = preferences;
             showToast('success', 'Preferences Saved', 'Your application preferences have been saved.');
         } catch (err) {
             showToast('error', 'Save Failed', err.message);
@@ -538,6 +551,19 @@
             btn.classList.remove('opacity-75', 'cursor-not-allowed');
         }, 1500);
     });
+
+    // ========== Deep Links ==========
+    // The shell's user menu links straight to a panel on this page (/settings#profile and
+    // /settings#notifications), so honour the fragment on load. Only the four declared tab
+    // names are accepted; anything else leaves the default Profile panel showing.
+    function applyTabFromHash() {
+        const requested = (window.location.hash || '').replace('#', '');
+        if (['profile', 'preferences', 'security', 'notifications'].indexOf(requested) !== -1) {
+            switchTab(requested);
+        }
+    }
+    applyTabFromHash();
+    window.addEventListener('hashchange', applyTabFromHash);
 
     // ========== Initialize ==========
     loadPreferences();

@@ -370,7 +370,13 @@
     function deleteClient(id) {
         currentClientId = id;
         isDeleteMode = true;
-        fetch(`/api/clients/${id}`).then(r => r.json()).then(client => {
+        // Reject a non-OK response before the body is consumed. Without this check a 401 or
+        // 404 error object was treated as a Client record and the delete modal opened blank,
+        // still armed against currentClientId. This mirrors editClient above.
+        fetch(`/api/clients/${id}`).then(r => {
+            if (!r.ok) throw new Error('Failed to fetch client');
+            return r.json();
+        }).then(client => {
             document.getElementById('clientNameField').value = client.name || '';
             document.getElementById('clientPhoneField').value = client.phone || '';
             document.getElementById('clientEmailField').value = client.email || '';

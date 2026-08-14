@@ -766,8 +766,10 @@
                     btn.innerHTML = '✅ Sent!';
                     setTimeout(() => { btn.innerHTML = '📧 Email to Buyer'; btn.disabled = false; }, 3000);
                 } else {
-                    const err = await res.json();
-                    btn.innerHTML = '❌ ' + (err.error || 'Failed');
+                    // Report the failure as text rather than markup and without the server's
+                    // own message: this endpoint returns the underlying mail/service error on
+                    // 5xx, which both leaked internal detail and was written into innerHTML.
+                    btn.textContent = '❌ Failed to send';
                     setTimeout(() => { btn.innerHTML = '📧 Email to Buyer'; btn.disabled = false; }, 3000);
                 }
             } catch (e) {

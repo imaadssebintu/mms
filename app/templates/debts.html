@@ -342,6 +342,13 @@
     let isEditMode = false;
     let isDeleteMode = false;
     let currentDebtId = null;
+    // Handle for the search debounce. It was used by the search listener without ever being
+    // declared, so every keystroke threw a ReferenceError and the ledger was never re-queried.
+    let debounceTimer;
+    // Every record rendered into the table, keyed by debt id. The edit and delete modals
+    // are only ever opened from a rendered row, and the list response already carries every
+    // field they display, so they prefill from here instead of re-requesting a single debt.
+    let loadedDebts = {};
 
     const tableBody = document.getElementById('debtsTableBody');
     const loadingIndicator = document.getElementById('loadingIndicator');
@@ -359,13 +366,18 @@
     async function fetchDebts(reset) {
         reset = reset || false;
         if (loading || (!hasMore && !reset)) return;
-        if (reset) { page = 1; hasMore = true; tableBody.innerHTML = ''; noDataMessage.classList.add('hidden'); }
+        if (reset) { page = 1; hasMore = true; tableBody.innerHTML = ''; noDataMessage.classList.add('hidden'); loadedDebts = {}; }
 
         loading = true;
         if (page === 1) loadingIndicator.classList.remove('hidden');
 
         try {
-            const response = await fetch('/api/debts?page=' + page + '&search=' + encodeURIComponent(searchTerm) + (clientFilter ? '&client_id=' + clientFilter : ''));
+            // Build the query with URLSearchParams: clientFilter arrives already decoded from
+            // the page URL, so concatenating it raw let an encoded '&' or '=' inside it open
+            // extra outbound parameters.
+            const query = new URLSearchParams({ page: page, search: searchTerm });
+            if (clientFilter) query.set('client_id', clientFilter);
+            const response = await fetch('/api/debts?' + query.toString());
             if (!response.ok) throw new Error('Ledger Access Failed');
             const data = await response.json();
 
@@ -379,6 +391,7 @@
 
             if (data.debts && data.debts.length > 0) {
                 data.debts.forEach(function(debt) {
+                    loadedDebts[debt.id] = debt;
                     const row = document.createElement('tr');
                     row.className = "group hover:bg-slate-50/80 transition-all duration-200 border-b border-slate-50 last:border-0";
 
@@ -456,6 +469,14 @@
         isEditMode = false; isDeleteMode = false; currentDebtId = null;
         document.getElementById('debtForm').reset();
         document.getElementById('debtIdField').value = '';
+        // A hidden input's value assignment writes its content attribute, so form.reset()
+        // restores rather than clears it. Without these two lines a modal opened earlier for
+        // an existing debt would leave that debt's client and vehicle attached to this new
+        // record while the displayed boxes read empty.
+        document.getElementById('debtClientIdField').value = '';
+        document.getElementById('debtCarIdField').value = '';
+        document.getElementById('debtClientDisplay').value = '';
+        document.getElementById('debtCarDisplay').value = '';
         document.getElementById('deleteConfirmArea').classList.add('hidden');
         document.getElementById('debtModalTitle').textContent = 'New Debt Record';
         document.getElementById('debtModalSubtitle').textContent = 'Register a new receivable';
@@ -476,64 +497,79 @@
         setTimeout(function() { modal.classList.add('hidden'); }, 300);
     }
 
-    async function editDebt(id) {
-        try {
-            var res = await fetch('/api/debts/' + id);
-            if (!res.ok) throw new Error();
-            var debt = await res.json();
+    // A date arriving from the API can be absent, null or Go's zero timestamp
+    // ("0001-01-01T00:00:00Z"), and a blank date input yields ''. new Date() turns each of
+    // those into an Invalid Date whose toISOString() throws, which used to abort the modal
+    // prefill and the submit handler before either could report anything to the user.
+    function isUsableDate(value) {
+        if (!value) return false;
+        var parsed = new Date(value);
+        return !isNaN(parsed.getTime()) && parsed.getFullYear() > 1;
+    }
 
-            isEditMode = true; isDeleteMode = false; currentDebtId = id;
-            document.getElementById('debtIdField').value = debt.id;
-            document.getElementById('debtClientIdField').value = debt.client_id || '';
-            document.getElementById('debtCarIdField').value = debt.car_id || '';
-            document.getElementById('debtClientDisplay').value = debt.client_name || '';
-            document.getElementById('debtCarDisplay').value = debt.car_number_plate || '';
-            document.getElementById('debtBalanceField').value = debt.remaining_balance || 0;
-            document.getElementById('debtDeadlineField').value = new Date(debt.payment_deadline).toISOString().slice(0, 10);
-            document.getElementById('debtNextPayField').value = new Date(debt.next_payment_date).toISOString().slice(0, 10);
-            document.getElementById('debtStatusField').value = debt.status || 'pending';
+    function toDateInputValue(value) {
+        return isUsableDate(value) ? new Date(value).toISOString().slice(0, 10) : '';
+    }
 
-            document.getElementById('deleteConfirmArea').classList.add('hidden');
-            document.getElementById('debtModalTitle').textContent = 'Edit Debt';
-            document.getElementById('debtModalSubtitle').textContent = 'Modify receivable record';
-            document.getElementById('debtSubmitText').textContent = 'Save Changes';
-            document.getElementById('debtSubmitBtn').querySelector('i').className = 'fas fa-check';
-            var editFields = document.querySelectorAll('#debtForm input, #debtForm select, #debtForm textarea');
-            for (var i = 0; i < editFields.length; i++) editFields[i].disabled = false;
-            document.getElementById('debtSubmitBtn').classList.remove('hidden');
-            document.getElementById('debtSubmitBtn').style.display = '';
+    // Fill the shared modal from a record held in loadedDebts. Both the edit and the delete
+    // affordance previously re-requested GET /api/debts/:id, which resolves against a single
+    // row of the whole ledger and therefore answered 404 for every debt but one, leaving the
+    // modal unopenable. The list response already carries every field shown here.
+    function prefillDebtModal(debt) {
+        document.getElementById('debtIdField').value = debt.id;
+        document.getElementById('debtClientIdField').value = debt.client_id || '';
+        document.getElementById('debtCarIdField').value = debt.car_id || '';
+        document.getElementById('debtClientDisplay').value = debt.client_name || '';
+        document.getElementById('debtCarDisplay').value = debt.car_number_plate || '';
+        document.getElementById('debtBalanceField').value = debt.remaining_balance || 0;
+        document.getElementById('debtDeadlineField').value = toDateInputValue(debt.payment_deadline);
+        document.getElementById('debtNextPayField').value = toDateInputValue(debt.next_payment_date);
+        document.getElementById('debtStatusField').value = debt.status || 'pending';
+    }
 
-            modal.classList.remove('hidden');
-            requestAnimationFrame(function() { modal.classList.add('opacity-100'); modal.children[0].classList.remove('scale-95', 'translate-y-4'); modal.children[0].classList.add('scale-100', 'translate-y-0'); });
-        } catch (err) { console.error(err); showToast('Failed to load debt data', 'error'); }
+    function revealDebtModal() {
+        modal.classList.remove('hidden');
+        requestAnimationFrame(function() { modal.classList.add('opacity-100'); modal.children[0].classList.remove('scale-95', 'translate-y-4'); modal.children[0].classList.add('scale-100', 'translate-y-0'); });
+    }
+
+    function editDebt(id) {
+        var debt = loadedDebts[id];
+        if (!debt) { showToast('Reload the ledger and try again', 'error'); return; }
+
+        isEditMode = true; isDeleteMode = false; currentDebtId = id;
+        prefillDebtModal(debt);
+
+        document.getElementById('deleteConfirmArea').classList.add('hidden');
+        document.getElementById('debtModalTitle').textContent = 'Edit Debt';
+        document.getElementById('debtModalSubtitle').textContent = 'Modify receivable record';
+        document.getElementById('debtSubmitText').textContent = 'Save Changes';
+        document.getElementById('debtSubmitBtn').querySelector('i').className = 'fas fa-check';
+        var editFields = document.querySelectorAll('#debtForm input, #debtForm select, #debtForm textarea');
+        for (var i = 0; i < editFields.length; i++) editFields[i].disabled = false;
+        document.getElementById('debtSubmitBtn').classList.remove('hidden');
+        document.getElementById('debtSubmitBtn').style.display = '';
+
+        revealDebtModal();
     }
 
     function deleteDebt(id) {
+        var debt = loadedDebts[id];
+        if (!debt) { showToast('Reload the ledger and try again', 'error'); return; }
+
         currentDebtId = id; isDeleteMode = true;
-        fetch('/api/debts/' + id).then(function(r) { return r.json(); }).then(function(debt) {
-            document.getElementById('debtIdField').value = debt.id;
-            document.getElementById('debtClientIdField').value = debt.client_id || '';
-            document.getElementById('debtCarIdField').value = debt.car_id || '';
-            document.getElementById('debtClientDisplay').value = debt.client_name || '';
-            document.getElementById('debtCarDisplay').value = debt.car_number_plate || '';
-            document.getElementById('debtBalanceField').value = debt.remaining_balance || 0;
-            document.getElementById('debtDeadlineField').value = new Date(debt.payment_deadline).toISOString().slice(0, 10);
-            document.getElementById('debtNextPayField').value = new Date(debt.next_payment_date).toISOString().slice(0, 10);
-            document.getElementById('debtStatusField').value = debt.status || 'pending';
+        prefillDebtModal(debt);
 
-            document.getElementById('debtModalTitle').textContent = 'Delete Debt';
-            document.getElementById('debtModalSubtitle').textContent = 'Warning - irreversible action';
-            document.getElementById('debtSubmitText').textContent = 'Delete Debt';
-            document.getElementById('debtSubmitBtn').querySelector('i').className = 'fas fa-trash';
-            document.getElementById('debtSubmitBtn').classList.add('hidden');
-            document.getElementById('debtSubmitBtn').style.display = 'none';
-            var fields = document.querySelectorAll('#debtForm input, #debtForm select, #debtForm textarea');
-            for (var i = 0; i < fields.length; i++) fields[i].disabled = true;
-            document.getElementById('deleteConfirmArea').classList.remove('hidden');
+        document.getElementById('debtModalTitle').textContent = 'Delete Debt';
+        document.getElementById('debtModalSubtitle').textContent = 'Warning - irreversible action';
+        document.getElementById('debtSubmitText').textContent = 'Delete Debt';
+        document.getElementById('debtSubmitBtn').querySelector('i').className = 'fas fa-trash';
+        document.getElementById('debtSubmitBtn').classList.add('hidden');
+        document.getElementById('debtSubmitBtn').style.display = 'none';
+        var fields = document.querySelectorAll('#debtForm input, #debtForm select, #debtForm textarea');
+        for (var i = 0; i < fields.length; i++) fields[i].disabled = true;
+        document.getElementById('deleteConfirmArea').classList.remove('hidden');
 
-            modal.classList.remove('hidden');
-            requestAnimationFrame(function() { modal.classList.add('opacity-100'); modal.children[0].classList.remove('scale-95', 'translate-y-4'); modal.children[0].classList.add('scale-100', 'translate-y-0'); });
-        }).catch(function(err) { console.error(err); showToast('Failed to load debt data', 'error'); });
+        revealDebtModal();
     }
 
     // ---- Record Payment Modal ----
@@ -601,8 +637,7 @@
                     fetchDebts(true);
                     showToast('Payment recorded successfully', 'success');
                 } else {
-                    var errData = await res.json();
-                    showToast(errData.error || 'Payment failed', 'error');
+                    showToast(await failureMessage(res, 'Payment failed'), 'error');
                     btn.disabled = false;
                     btn.innerHTML = orig;
                 }
@@ -628,8 +663,7 @@
                 const data = await res.json();
                 showToast(data.message || 'Statements sent successfully', 'success');
             } else {
-                const errData = await res.json();
-                showToast(errData.error || 'Failed to send statements', 'error');
+                showToast(await failureMessage(res, 'Failed to send statements'), 'error');
             }
         } catch (err) {
             console.error(err);
@@ -650,8 +684,7 @@
                 var data = await res.json();
                 showToast(data.message || 'Reminder sent successfully', 'success');
             } else {
-                var errData = await res.json();
-                showToast(errData.error || 'Failed to send reminder', 'error');
+                showToast(await failureMessage(res, 'Failed to send reminder'), 'error');
             }
         } catch (err) {
             console.error(err);
@@ -764,8 +797,27 @@
         var data = Object.fromEntries(fd.entries());
         delete data.id;
         data.remaining_balance = parseFloat(data.remaining_balance) || 0;
+
+        // The deadline is required by the markup; the next payment date is optional. Both
+        // were converted unconditionally, so an empty optional date threw a RangeError here
+        // — before the button state was even touched — and the click did nothing at all.
+        if (!isUsableDate(data.payment_deadline)) {
+            showToast('Enter a valid payment deadline', 'error');
+            return;
+        }
         data.payment_deadline = new Date(data.payment_deadline).toISOString();
-        data.next_payment_date = new Date(data.next_payment_date).toISOString();
+        data.next_payment_date = isUsableDate(data.next_payment_date)
+            ? new Date(data.next_payment_date).toISOString()
+            : data.payment_deadline;
+
+        // A receivable belongs to a client and a vehicle, and both are recorded when a sale
+        // is completed on the Vehicles page. This form carries them as read-only values, so
+        // when they are absent the record cannot be created and the request would fail in
+        // the database rather than here.
+        if (!isEditMode && (!data.client_id || !data.car_id)) {
+            showToast('Record a receivable from a vehicle sale — no client or vehicle is attached', 'error');
+            return;
+        }
 
         var btn = document.getElementById('debtSubmitBtn');
         var orig = btn.innerHTML;
@@ -778,10 +830,23 @@
             } else {
                 res = await fetch('/api/debts/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
             }
-            if (res.ok) { closeDebtModal(); fetchDebts(true); showToast(isEditMode ? 'Debt updated' : 'Debt created', 'success'); e.target.reset(); }
-            else { var errData = await res.json(); showToast(errData.error || 'Failed', 'error'); btn.disabled = false; btn.innerHTML = orig; }
+            // The button must be restored on the success path too: it is shared by the
+            // create, edit and delete modes, and leaving it as the spinner markup removes
+            // the #debtSubmitText node that the next open of this modal writes to.
+            if (res.ok) { closeDebtModal(); fetchDebts(true); showToast(isEditMode ? 'Debt updated' : 'Debt created', 'success'); e.target.reset(); btn.disabled = false; btn.innerHTML = orig; }
+            else { showToast(await failureMessage(res, 'Failed'), 'error'); btn.disabled = false; btn.innerHTML = orig; }
         } catch (err) { console.error(err); showToast('Failed', 'error'); btn.disabled = false; btn.innerHTML = orig; }
     });
+
+    // Text for a failed request. Only 4xx bodies carry curated, user-facing messages
+    // ("Payment amount must be greater than 0"); 5xx bodies embed the underlying Go or
+    // driver error, so those report the caller's fallback rather than internal detail. The
+    // body is parsed defensively because a gateway failure answers with HTML, not JSON.
+    async function failureMessage(res, fallback) {
+        if (res.status >= 500) return fallback;
+        var data = await res.json().catch(function() { return {}; });
+        return data.error || fallback;
+    }
 
     function showToast(msg, type) {
         var t = document.getElementById('toast');

@@ -152,12 +152,17 @@
                     body: JSON.stringify(payload)
                 });
 
-                const data = await response.json();
+                // Parse defensively: a proxy or gateway failure answers with HTML, and an
+                // unguarded response.json() then rejected with the parser's own message,
+                // which was displayed instead of the intended fallback below.
+                const data = await response.json().catch(() => ({}));
 
                 if (response.ok) {
                     window.location.href = '/dashboard';
                 } else {
-                    throw new Error(data.error || 'Identity verification failed');
+                    // 4xx bodies carry the curated credential message; 5xx bodies may carry
+                    // internal detail, so those fall back to the generic wording.
+                    throw new Error(response.status < 500 && data.error ? data.error : 'Identity verification failed');
                 }
             } catch (error) {
                 errorText.textContent = error.message;

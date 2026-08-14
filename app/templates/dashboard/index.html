@@ -273,10 +273,11 @@
             document.getElementById("total-profit").textContent = `Ush ${data.total_profit.toLocaleString()}`;
             document.getElementById("total-debt").textContent = `Ush ${data.total_debt.toLocaleString()}`;
 
-            document.getElementById("new-cars-last-month").textContent = data.new_cars_last_month;
-            document.getElementById("value-increase-percentage").textContent = data.value_increase_percentage;
-            document.getElementById("revenue-percentage").textContent = data.revenue_percentage;
-            document.getElementById("debt-percentage").textContent = data.debt_percentage;
+            // Only the four cards above and the overdue badge below have render targets on
+            // this page. The stats payload also carries new_cars_last_month,
+            // value_increase_percentage, revenue_percentage and debt_percentage, and no
+            // element consumes them: assigning those values to absent elements raised a
+            // TypeError here, which aborted this handler before the badge was updated.
 
             // Overdue debt badge
             const overdueCount = data.overdue_debt_count || 0;
@@ -337,7 +338,7 @@
                                 <a href="/cars?edit=${car.id}" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-500 rounded-lg transition-all shadow-sm">
                                     <i class="fas fa-edit text-[9px]"></i>
                                 </a>
-                                <a href="/cars/sell/${car.id}" class="w-7 h-7 flex items-center justify-center premium-gradient text-white rounded-lg transition-all shadow-md">
+                                <a href="/cars?sell=${car.id}" class="w-7 h-7 flex items-center justify-center premium-gradient text-white rounded-lg transition-all shadow-md">
                                     <i class="fas fa-hand-holding-dollar text-[9px]"></i>
                                 </a>
                             </div>
