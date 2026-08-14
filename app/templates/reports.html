@@ -1,9 +1,9 @@
-<div class="p-4 lg:p-6 space-y-6 animate-in fade-in duration-500">
+<div class="p-4 lg:p-6 space-y-6 animate-fade-in">
     <!-- Header Section -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 px-1">
         <div>
             <h2 class="text-lg font-black text-slate-900 tracking-tight uppercase flex items-center gap-2.5">
-                <span class="w-1 h-6 bg-gradient-to-b from-indigo-500 to-purple-500 rounded-full"></span>
+                <span class="w-1 h-6 premium-gradient rounded-full"></span>
                 Analytics & Reports
             </h2>
             <div class="flex items-center gap-2 mt-0.5">
@@ -34,7 +34,7 @@
                 </button>
             </div>
             <button
-                class="px-4 py-2 bg-gradient-to-br from-indigo-500 to-purple-600 text-white text-[9px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center gap-2 whitespace-nowrap">
+                class="px-4 py-2 premium-gradient text-white text-[9px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center gap-2 whitespace-nowrap">
                 <i class="fas fa-download text-[8px]"></i> <span>Export Full Report</span>
             </button>
         </div>
@@ -71,19 +71,19 @@
                 <span class="px-2.5 py-1 rounded-full text-[8px] font-black uppercase tracking-tight border bg-slate-50 text-slate-600 border-slate-100">YTD</span>
             </div>
             <h3 class="text-xs font-black text-slate-900 uppercase tracking-widest mb-1 group-hover:text-rose-600 transition-colors">Expenditure Analysis</h3>
-            <p class="text-[10px] font-bold text-slate-400 leading-tight mb-4">Analyze operational costs, maintenance expenses, and overheads across your fleet.</p>
+            <p class="text-[10px] font-bold text-slate-400 leading-tight mb-4">Analyze operational costs, maintenance expenses, and overheads across your vehicles.</p>
             <button class="mt-auto px-4 py-2 bg-slate-50 group-hover:bg-rose-50 group-hover:text-rose-700 text-slate-600 text-[9px] font-black uppercase tracking-widest rounded-lg transition-all border border-slate-200 group-hover:border-rose-200 w-full text-left flex items-center justify-between">
                 Generate Report <i class="fas fa-chevron-right text-[8px] text-slate-400 group-hover:text-rose-500"></i>
             </button>
         </div>
 
-        <!-- Fleet Report -->
+        <!-- Vehicles Report -->
         <div onclick="generateReport('fleet')" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col hover:shadow-md transition-all cursor-pointer group hover:border-indigo-200">
             <div class="flex items-center justify-between mb-4">
                 <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-500 flex items-center justify-center text-lg group-hover:scale-110 transition-transform"><i class="fas fa-car"></i></div>
                 <span class="px-2.5 py-1 rounded-full text-[8px] font-black uppercase tracking-tight border bg-indigo-50 text-indigo-600 border-indigo-100">Live</span>
             </div>
-            <h3 class="text-xs font-black text-slate-900 uppercase tracking-widest mb-1 group-hover:text-indigo-600 transition-colors">Fleet Valuation</h3>
+            <h3 class="text-xs font-black text-slate-900 uppercase tracking-widest mb-1 group-hover:text-indigo-600 transition-colors">Vehicle Valuation</h3>
             <p class="text-[10px] font-bold text-slate-400 leading-tight mb-4">Current asset valuation, turnover rates, and inventory age analysis.</p>
             <button class="mt-auto px-4 py-2 bg-slate-50 group-hover:bg-indigo-50 group-hover:text-indigo-700 text-slate-600 text-[9px] font-black uppercase tracking-widest rounded-lg transition-all border border-slate-200 group-hover:border-indigo-200 w-full text-left flex items-center justify-between">
                 Generate Report <i class="fas fa-chevron-right text-[8px] text-slate-400 group-hover:text-indigo-500"></i>
@@ -94,7 +94,7 @@
     <!-- Report Content Area -->
     <div id="reportContainer" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden min-h-[300px] flex items-center justify-center mt-6 transition-all duration-500">
         <!-- Default State -->
-        <div id="defaultReportState" class="text-center p-10 animate-in zoom-in duration-500">
+        <div id="defaultReportState" class="text-center p-10 animate-zoom-in">
             <div class="w-16 h-16 bg-slate-50 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-slate-100 shadow-sm">
                 <i class="fas fa-chart-area text-xl text-slate-300"></i>
             </div>
@@ -223,7 +223,7 @@
             `).join('') : `<div class="text-center py-6 text-slate-400 text-[10px] font-bold uppercase tracking-widest">No sales recorded yet</div>`;
 
             container.innerHTML = `
-                <div class="w-full p-6 animate-in fade-in duration-500">
+                <div class="w-full p-6 animate-fade-in">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
                         <div>
                             <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
@@ -273,7 +273,7 @@
             `).join('') : `<div class="text-center py-6 text-slate-400 text-[10px] font-bold uppercase tracking-widest">No expenses recorded yet</div>`;
 
             container.innerHTML = `
-                <div class="w-full p-6 animate-in fade-in duration-500">
+                <div class="w-full p-6 animate-fade-in">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
                         <div>
                             <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
@@ -314,11 +314,11 @@
             const avgMargin = Number(data.avg_margin || 0).toFixed(1);
 
             container.innerHTML = `
-                <div class="w-full p-6 animate-in fade-in duration-500">
+                <div class="w-full p-6 animate-fade-in">
                     <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
                         <div>
                             <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
-                                <i class="fas fa-car text-indigo-500"></i> Fleet Valuation Report
+                                <i class="fas fa-car text-indigo-500"></i> Vehicle Valuation Report
                                 ${filterTag}
                             </h3>
                             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Generated: ${new Date().toLocaleDateString()}</p>
@@ -349,7 +349,7 @@
                     </div>
                     
                     <div class="mt-4 p-4 border border-slate-100 rounded-xl bg-slate-50/50">
-                        <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Fleet Summary</h4>
+                        <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Vehicle Summary</h4>
                         <div class="grid grid-cols-2 gap-4 text-xs">
                             <div class="flex items-center gap-2">
                                 <span class="w-2 h-2 rounded-full bg-indigo-400"></span>

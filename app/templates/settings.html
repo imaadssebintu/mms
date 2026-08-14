@@ -1,9 +1,9 @@
-<div class="p-4 lg:p-6 space-y-6 animate-in fade-in duration-500">
+<div class="p-4 lg:p-6 space-y-6 animate-fade-in">
     <!-- Header Section -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 px-1 mb-2">
         <div>
             <h2 class="text-lg font-black text-slate-900 tracking-tight uppercase flex items-center gap-2.5">
-                <span class="w-1 h-6 bg-gradient-to-b from-slate-400 to-slate-700 rounded-full"></span>
+                <span class="w-1 h-6 premium-gradient rounded-full"></span>
                 System Settings
             </h2>
             <div class="flex items-center gap-2 mt-0.5">
@@ -15,7 +15,7 @@
         </div>
         <div class="flex items-center gap-2">
             <button id="saveSettingsBtn"
-                class="px-4 py-2 bg-gradient-to-br from-indigo-500 to-indigo-600 text-white text-[9px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center gap-2 whitespace-nowrap">
+                class="px-4 py-2 premium-gradient text-white text-[9px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center gap-2 whitespace-nowrap">
                 <i class="fas fa-save text-[8px]"></i> <span>Save Changes</span>
             </button>
         </div>
@@ -51,7 +51,7 @@
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden min-h-[500px] transition-all duration-300">
                 
                 <!-- Profile Settings Tab -->
-                <div id="tab-profile" class="p-6 animate-in fade-in duration-500 block">
+                <div id="tab-profile" class="p-6 animate-fade-in block">
                     <div class="border-b border-slate-100 pb-4 mb-6">
                         <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
                             <i class="fas fa-user-circle text-indigo-500"></i> Profile Information
@@ -61,7 +61,7 @@
 
                     <div class="flex items-center gap-6 mb-8">
                         <div class="relative">
-                            <div class="w-24 h-24 rounded-2xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-3xl font-black text-white shadow-lg shadow-indigo-200">
+                            <div class="w-24 h-24 rounded-2xl premium-gradient flex items-center justify-center text-3xl font-black text-white shadow-lg shadow-indigo-200">
                                 {{substr .User.FirstName 0 1}}{{substr .User.LastName 0 1}}
                             </div>
                             <button class="absolute -bottom-2 -right-2 w-8 h-8 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:border-indigo-200 transition-all shadow-sm">
@@ -262,7 +262,7 @@
     </div>
     <!-- Toast Notification -->
     <div id="toastNotification"
-        class="fixed bottom-6 right-6 z-[9999] hidden max-w-sm bg-white rounded-2xl shadow-[0_15px_40px_rgba(0,0,0,0.15)] border border-slate-200 p-4 animate-in fade-in duration-300">
+        class="fixed bottom-6 right-6 z-[9999] hidden max-w-sm bg-white rounded-2xl shadow-[0_15px_40px_rgba(0,0,0,0.15)] border border-slate-200 p-4 animate-fade-in">
         <div class="flex items-start gap-3">
             <div id="toastIcon" class="w-8 h-8 rounded-xl flex items-center justify-center text-sm flex-shrink-0"></div>
             <div class="flex-1 min-w-0">
@@ -315,7 +315,7 @@
         messageEl.textContent = message;
         toast.classList.remove('hidden');
 
-        setTimeout(hideToast, 5000);
+        setTimeout(hideToast, 3500);
     }
 
     function hideToast() {

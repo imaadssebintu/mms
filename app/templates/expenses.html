@@ -1,9 +1,9 @@
-<div class="p-4 lg:p-6 space-y-6 animate-in fade-in duration-500">
+<div class="p-4 lg:p-6 space-y-6 animate-fade-in">
     <!-- Header Section -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 px-1">
         <div>
             <h2 class="text-lg font-black text-slate-900 tracking-tight uppercase flex items-center gap-2.5">
-                <span class="w-1 h-6 bg-gradient-to-b from-rose-500 to-orange-500 rounded-full"></span>
+                <span class="w-1 h-6 premium-gradient rounded-full"></span>
                 Expense Ledger
             </h2>
             <div class="flex items-center gap-2 mt-0.5">
@@ -21,7 +21,7 @@
                     class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 placeholder:text-slate-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/5 transition-all outline-none shadow-sm">
             </div>
             <button onclick="openExpenseModal()"
-                class="px-4 py-2 bg-gradient-to-br from-rose-500 to-orange-600 text-white text-[9px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center gap-2 whitespace-nowrap">
+                class="px-4 py-2 premium-gradient text-white text-[9px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center gap-2 whitespace-nowrap">
                 <i class="fas fa-plus text-[8px]"></i> <span>Record</span>
             </button>
         </div>
@@ -39,7 +39,7 @@
         </div>
         <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center text-sm"><i
-                    class="fas fa-gas-pump"></i></div>
+                    class="fas fa-screwdriver-wrench"></i></div>
             <div>
                 <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-tight">Maintenance</p>
                 <p class="text-xs font-black text-slate-900 leading-none" id="stat-maintenance">--</p>
@@ -47,7 +47,7 @@
         </div>
         <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
             <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-500 flex items-center justify-center text-sm"><i
-                    class="fas fa-screwdriver-wrench"></i></div>
+                    class="fas fa-gears"></i></div>
             <div>
                 <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-tight">Operations</p>
                 <p class="text-xs font-black text-slate-900 leading-none" id="stat-ops">--</p>
@@ -119,7 +119,7 @@
                 </table>
             </div>
 
-            <div id="noDataMessage" class="hidden py-16 text-center animate-in zoom-in duration-300">
+            <div id="noDataMessage" class="hidden py-16 text-center animate-zoom-in">
                 <div
                     class="w-16 h-16 bg-slate-50 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-slate-100 shadow-sm">
                     <i class="fas fa-wallet text-xl text-slate-300"></i>
@@ -128,6 +128,23 @@
                 <button onclick="openExpenseModal()"
                     class="mt-6 px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-[10px] font-black text-slate-600 uppercase tracking-widest hover:bg-slate-50 transition-all">
                     Record First Expense
+                </button>
+            </div>
+
+            <!-- Error State: a failed ledger request used to leave this table silently blank, so the
+                 failure is now given a face here - the same anatomy as the empty state above in the
+                 system's rose error hue, plus a retry control that re-issues the request. -->
+            <div id="errorMessage" class="hidden py-16 text-center animate-zoom-in">
+                <div
+                    class="w-16 h-16 bg-rose-50 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-rose-100 shadow-sm">
+                    <i class="fas fa-triangle-exclamation text-xl text-rose-400"></i>
+                </div>
+                <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Could Not Load Expenses</h3>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">The ledger service did not
+                    respond correctly</p>
+                <button onclick="fetchExpenses(true)"
+                    class="mt-6 px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-[10px] font-black text-slate-600 uppercase tracking-widest hover:bg-slate-50 transition-all">
+                    Retry
                 </button>
             </div>
 
@@ -279,6 +296,7 @@
     const loadingIndicator = document.getElementById('loadingIndicator');
     const loadMoreTrigger = document.getElementById('loadMoreTrigger');
     const noDataMessage = document.getElementById('noDataMessage');
+    const errorMessage = document.getElementById('errorMessage');
     const searchInput = document.getElementById('expenseSearchInput');
 
     async function fetchExpenses(reset = false) {
@@ -288,6 +306,10 @@
             hasMore = true;
             tableBody.innerHTML = '';
             noDataMessage.classList.add('hidden');
+            // Clear any previous failure before re-requesting, so the Retry button in the
+            // error panel starts from a clean slate instead of leaving the panel behind a
+            // successful reload.
+            errorMessage.classList.add('hidden');
         }
 
         loading = true;
@@ -301,9 +323,7 @@
             // Stats Update
             if (page === 1 && data.total !== undefined) {
                 document.getElementById('stat-count').textContent = data.total;
-                const expenses = data.expenses || [];
-                const totalSpend = expenses.reduce((sum, e) => sum + e.amount, 0);
-                document.getElementById('stat-mtd-spend').textContent = `Ush ${totalSpend.toLocaleString()}`;
+                refreshExpenseStats();
             }
 
             if (data.expenses && data.expenses.length > 0) {
@@ -315,6 +335,7 @@
                         'Maintenance': 'bg-rose-50 text-rose-600 border-rose-100',
                         'Fuel': 'bg-amber-50 text-amber-600 border-amber-100',
                         'Insurance': 'bg-indigo-50 text-indigo-600 border-indigo-100',
+                        'Marketing': 'bg-purple-50 text-purple-600 border-purple-100',
                         'Salary': 'bg-emerald-50 text-emerald-600 border-emerald-100',
                         'General': 'bg-slate-50 text-slate-600 border-slate-100'
                     };
@@ -369,8 +390,49 @@
             } else {
                 hasMore = false;
             }
-        } catch (error) { console.error('Audit Sink Error:', error); }
+        } catch (error) {
+            // Surface the failure in the UI instead of only in the console. Previously this
+            // catch wrote one console message and nothing else, so a failed request left the
+            // table simply blank - no explanation, no toast, no way to retry - which is why
+            // this defect could only ever be described from a console excerpt.
+            console.error('Audit Sink Error:', error);
+            // Stop the IntersectionObserver from re-firing against a failing endpoint.
+            hasMore = false;
+            // Only the first page paints the error state; a mid-scroll failure must not wipe
+            // the rows the user is already reading.
+            if (page === 1) {
+                tableBody.innerHTML = '';
+                noDataMessage.classList.add('hidden');
+                errorMessage.classList.remove('hidden');
+            }
+            showToast('Could not load expenses. Please retry.', 'error');
+        }
         finally { loading = false; loadingIndicator.classList.add('hidden'); }
+    }
+
+    // The four stat tiles were dishonest: "MTD Spend" was summed from the rows of the
+    // current page only, while #stat-maintenance and #stat-ops were never written by any
+    // script at all and so could only ever display the literal "--" they ship with.
+    // /api/reports/expenses already returns month-scoped totals per category, so the tiles
+    // are filled from there - no backend change is required.
+    async function refreshExpenseStats() {
+        const now = new Date();
+        const first = new Date(now.getFullYear(), now.getMonth(), 1);
+        const pad = (n) => String(n).padStart(2, '0');
+        const fmt = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        try {
+            const res = await fetch('/api/reports/expenses?from=' + fmt(first) + '&to=' + fmt(now));
+            if (!res.ok) return;
+            const r = await res.json();
+            const byCat = {};
+            (r.by_category || []).forEach(c => { byCat[c.category] = c.total || 0; });
+            const money = (v) => 'Ush ' + (v || 0).toLocaleString();
+            document.getElementById('stat-mtd-spend').textContent = money(r.total_spend);
+            document.getElementById('stat-maintenance').textContent = money(byCat['Maintenance']);
+            // The report groups NULL categories into 'General', which is this page's own
+            // "General Operations" option - so 'General' is the Operations tile's total.
+            document.getElementById('stat-ops').textContent = money(byCat['General']);
+        } catch (e) { console.error('Stats refresh failed:', e); }
     }
 
     // Modal & Tabs
