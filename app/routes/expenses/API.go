@@ -22,12 +22,15 @@ import (
 var uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 
 // maxSearchLen bounds the accepted length, in bytes, of the free-text search
-// parameter. The widest column the term is matched against is expenses.category
-// (VARCHAR(100)), so two hundred bytes is far beyond any filter a caller can
-// usefully express, and the expenses page's own search box never approaches it.
-// The bound matters because the term is echoed verbatim into the diagnostic log
-// line in GetExpensesAPI below: without it a single failed request can write an
-// unbounded amount of caller-supplied text into the server log.
+// parameter. No column width bounds it: GetAllExpenses matches the term with ILIKE
+// against expenses.category (VARCHAR(100)), cars.number_plate (VARCHAR(20)) and
+// clients.name (VARCHAR(200)), but also against expenses.description, which is TEXT
+// and therefore unbounded. Two hundred bytes is the width of the widest bounded
+// column, so no term that could fully match one is rejected, and the expenses
+// page's own search box carries a maxlength of the same figure. The bound matters
+// because the term is echoed verbatim into the diagnostic log line in
+// GetExpensesAPI below: without it a single failed request can write an unbounded
+// amount of caller-supplied text into the server log.
 const maxSearchLen = 200
 
 func CreateExpenseAPI(c *fiber.Ctx) error {

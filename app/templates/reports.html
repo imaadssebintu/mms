@@ -105,6 +105,12 @@
 </div><script>
     let lastReportType = null;
 
+    // User-facing name for each report module. A report type doubles as its API route key, so
+    // the type itself must never reach the screen: this system says "Vehicles" everywhere it
+    // means cars, while the keys below stay exactly as the routes require. Anything not listed
+    // falls back to the raw type so a new module still reads sensibly.
+    const REPORT_LABELS = { sales: 'Sales', expenses: 'Expenses', fleet: 'Vehicle Valuation' };
+
     function rerunLastReport() {
         if (lastReportType) generateReport(lastReportType);
     }
@@ -160,7 +166,7 @@
             <div class="flex flex-col items-center justify-center w-full min-h-[300px] animate-pulse">
                 <div class="w-12 h-12 border-4 border-slate-100 border-t-indigo-500 rounded-full animate-spin mb-4"></div>
                 <h3 class="text-[11px] font-black text-slate-600 uppercase tracking-widest">Processing Data...</h3>
-                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Compiling metrics for ${type} report</p>
+                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Compiling metrics for ${REPORT_LABELS[type] || type} report</p>
             </div>
         `;
 

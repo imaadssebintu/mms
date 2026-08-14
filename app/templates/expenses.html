@@ -17,7 +17,10 @@
             <div class="relative group w-full md:w-72">
                 <i
                     class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] group-focus-within:text-rose-500 transition-colors"></i>
+                <!-- maxlength matches the 200-byte search bound the API enforces, so an over-long
+                     term is stopped at the input instead of returning 400 and painting the error panel. -->
                 <input type="text" id="expenseSearchInput" placeholder="Filter by category or details..."
+                    maxlength="200"
                     class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 placeholder:text-slate-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/5 transition-all outline-none shadow-sm">
             </div>
             <button onclick="openExpenseModal()"
@@ -428,7 +431,10 @@
         const fmt = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
         try {
             const res = await fetch('/api/reports/expenses?from=' + fmt(first) + '&to=' + fmt(now));
-            if (!res.ok) return;
+            // A non-OK response leaves the tiles holding their previous values, so it must not
+            // pass silently: report the status the same way the catch below reports a thrown
+            // error, so a failing report endpoint stays diagnosable instead of invisible.
+            if (!res.ok) { console.error('Stats refresh failed:', res.status); return; }
             const r = await res.json();
             const byCat = {};
             (r.by_category || []).forEach(c => { byCat[c.category] = c.total || 0; });
