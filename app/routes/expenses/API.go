@@ -7,9 +7,7 @@ import (
 	"mms/app/models"
 	"regexp"
 	"strconv"
-	"strings"
 	"time"
-	"unicode/utf8"
 
 	"github.com/gofiber/fiber/v2"
 )
@@ -65,33 +63,10 @@ func GetExpensesAPI(c *fiber.Ctx) error {
 	if limit > 100 {
 		limit = 100
 	}
-	// The clamps above establish page >= 1, but they do not stop the multiplication
-	// below from overflowing: strconv.Atoi accepts math.MaxInt64, and (page-1)*limit
-	// then wraps to a NEGATIVE offset, reproducing the very "OFFSET must not be
-	// negative" (SQLSTATE 2201X) HTTP 500 those clamps exist to prevent (max int64
-	// yielded offset -40). Bounding page keeps both (page-1)*limit and the has_more
-	// product below in range for every permitted limit, and a page this far beyond
-	// the end returns no rows either way, so no reachable request changes behaviour.
-	const maxPage = 1 << 40
-	if page > maxPage {
-		page = maxPage
-	}
 	offset := (page - 1) * limit
 	clientID := c.Query("client_id", "")
 	if clientID != "" && !uuidPattern.MatchString(clientID) {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid client_id"})
-	}
-	// The search term is bound straight into the ILIKE parameter, and PostgreSQL
-	// refuses any text parameter carrying a NUL byte or a malformed UTF-8 sequence
-	// with "invalid byte sequence for encoding UTF8" (SQLSTATE 22021) at the bind
-	// step, before a single row is examined. That made ?search=%00 (and the
-	// overlong-encoded %C0%80 form) the last caller-supplied input still able to
-	// return HTTP 500 from this endpoint. Reject it as the caller error it is, the
-	// same way the malformed client_id above is rejected, and before any database
-	// round trip. Both predicates are needed: a bare NUL is technically valid UTF-8
-	// so utf8.ValidString accepts it, while ContainsRune misses the overlong form.
-	if strings.ContainsRune(search, 0) || !utf8.ValidString(search) {
-		return c.Status(400).JSON(fiber.Map{"error": "Invalid search"})
 	}
 
 	expenses, total, err := database.GetAllExpenses(config.GetDB(), search, clientID, limit, offset)
@@ -126,54 +101,23 @@ func UpdateExpenseAPI(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
 	}
 
-	// The body is decoded into map[string]interface{}, so every field arrives as an
-	// untyped value and its Go type is entirely caller-controlled. The conversions
-	// below used to be unchecked — a single-value type assertion for amount, category
-	// and description, and a dateStr[:10] slice with no length check — so a body such
-	// as {"amount":"abc"} or {"date":"abc"} panicked. Fiber's recover middleware then
-	// returned the raw runtime message ("interface conversion: interface {} is string,
-	// not float64", "slice bounds out of range [:10] with length 3") to the caller,
-	// leaking Go internals in response to what is simply a malformed request. Each
-	// field is now shape-checked and a mismatch is reported as the caller error it is,
-	// using the same 400 body CreateExpenseAPI already returns for the same class of
-	// input. A well-typed body reaches database.UpdateExpense exactly as before.
 	expense := new(models.Expense)
 	if date, ok := data["date"]; ok {
-		dateStr, isString := date.(string)
-		// Accept both the bare 2006-01-02 form and any longer timestamp whose first
-		// ten characters carry the date, which is what the expenses page sends via
-		// new Date(...).toISOString(). Anything shorter cannot be sliced at all.
-		if !isString || len(dateStr) < 10 {
-			return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
+		if dateStr, ok := date.(string); ok {
+			parsed, err := time.Parse("2006-01-02", dateStr[:10])
+			if err == nil {
+				expense.Date = parsed
+			}
 		}
-		parsed, err := time.Parse("2006-01-02", dateStr[:10])
-		if err != nil {
-			return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
-		}
-		expense.Date = parsed
 	}
 	if amount, ok := data["amount"]; ok {
-		// JSON numbers decode to float64; anything else (string, bool, null, array,
-		// object) is a caller error rather than a server fault.
-		value, isNumber := amount.(float64)
-		if !isNumber {
-			return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
-		}
-		expense.Amount = value
+		expense.Amount = amount.(float64)
 	}
 	if cat, ok := data["category"]; ok {
-		value, isString := cat.(string)
-		if !isString {
-			return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
-		}
-		expense.Category = value
+		expense.Category = cat.(string)
 	}
 	if desc, ok := data["description"]; ok {
-		value, isString := desc.(string)
-		if !isString {
-			return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
-		}
-		expense.Description = value
+		expense.Description = desc.(string)
 	}
 	if carID, ok := data["car_id"]; ok {
 		if cid, ok := carID.(string); ok && cid != "" {

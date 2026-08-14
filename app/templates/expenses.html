@@ -133,14 +133,20 @@
 
             <!-- Error State: a failed ledger request used to leave this table silently blank, so the
                  failure is now given a face here - the same anatomy as the empty state above in the
-                 system's rose error hue, plus a retry control that re-issues the request. -->
-            <div id="errorMessage" class="hidden py-16 text-center animate-zoom-in">
+                 system's rose error hue, plus a retry control that re-issues the request.
+                 The panel is revealed from script by dropping the `hidden` class, which is a mutation
+                 no assistive technology reports on its own - so it is declared a live region. That is
+                 what keeps the failure audible as well as visible, and it is why the announcement
+                 needs no focus change: `hidden` is display:none, so the panel is outside the
+                 accessibility tree until it is revealed, and the alert then fires exactly once. -->
+            <div id="errorMessage" class="hidden py-16 text-center animate-zoom-in" role="alert"
+                aria-live="assertive" aria-atomic="true">
                 <div
                     class="w-16 h-16 bg-rose-50 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-rose-100 shadow-sm">
                     <i class="fas fa-triangle-exclamation text-xl text-rose-400"></i>
                 </div>
                 <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Could Not Load Expenses</h3>
-                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">The ledger service did not
+                <p class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">The ledger service did not
                     respond correctly</p>
                 <button onclick="fetchExpenses(true)"
                     class="mt-6 px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-[10px] font-black text-slate-600 uppercase tracking-widest hover:bg-slate-50 transition-all">
@@ -291,6 +297,18 @@
     let isExpenseEditMode = false;
     let isExpenseDeleteMode = false;
     let currentExpenseId = null;
+    // Coordination state for the report-backed stat refresh below. Every refresh path
+    // (initial load, search, create, update, delete, retry) funnels through the single
+    // page === 1 branch of fetchExpenses, but that function clears `loading` before the
+    // stats request it started has resolved - so two refreshes overlap easily. Left
+    // uncoordinated each overlap ran the report endpoint's two aggregate queries a
+    // second time, and because responses can finish out of order an older pre-mutation
+    // payload could land last and overwrite the tiles with stale financial totals.
+    // statsRequestToken is a monotonic generation counter that decides which response
+    // is still allowed to write the DOM; statsAbortController holds the in-flight
+    // request so a superseded one can be torn down instead of racing to completion.
+    let statsRequestToken = 0;
+    let statsAbortController = null;
 
     const tableBody = document.getElementById('expensesTableBody');
     const loadingIndicator = document.getElementById('loadingIndicator');
@@ -416,14 +434,27 @@
     // /api/reports/expenses already returns month-scoped totals per category, so the tiles
     // are filled from there - no backend change is required.
     async function refreshExpenseStats() {
+        // Supersede any refresh still in flight. Aborting it keeps exactly one stats
+        // request outstanding at a time, so overlapping refresh paths cannot ask the
+        // report endpoint to repeat its two aggregate queries for a payload that is
+        // already out of date.
+        if (statsAbortController) statsAbortController.abort();
+        const controller = new AbortController();
+        statsAbortController = controller;
+        const token = ++statsRequestToken;
+
         const now = new Date();
         const first = new Date(now.getFullYear(), now.getMonth(), 1);
         const pad = (n) => String(n).padStart(2, '0');
         const fmt = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
         try {
-            const res = await fetch('/api/reports/expenses?from=' + fmt(first) + '&to=' + fmt(now));
+            const res = await fetch('/api/reports/expenses?from=' + fmt(first) + '&to=' + fmt(now), { signal: controller.signal });
             if (!res.ok) return;
             const r = await res.json();
+            // A newer refresh was started while this one was awaiting. Its payload
+            // reflects the more recent ledger state, so this response is stale and must
+            // not touch the tiles - only the latest generation may write the DOM.
+            if (token !== statsRequestToken) return;
             const byCat = {};
             (r.by_category || []).forEach(c => { byCat[c.category] = c.total || 0; });
             const money = (v) => 'Ush ' + (v || 0).toLocaleString();
@@ -432,7 +463,16 @@
             // The report groups NULL categories into 'General', which is this page's own
             // "General Operations" option - so 'General' is the Operations tile's total.
             document.getElementById('stat-ops').textContent = money(byCat['General']);
-        } catch (e) { console.error('Stats refresh failed:', e); }
+        } catch (e) {
+            // An aborted fetch rejects with AbortError. That is this function's own
+            // supersede signal, not a failure, so it must stay silent.
+            if (e.name === 'AbortError') return;
+            console.error('Stats refresh failed:', e);
+        } finally {
+            // Only the current generation may release the shared holder; a superseded
+            // call must not clear the controller belonging to the request that replaced it.
+            if (statsAbortController === controller) statsAbortController = null;
+        }
     }
 
     // Modal & Tabs
