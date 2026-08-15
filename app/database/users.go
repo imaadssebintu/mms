@@ -110,11 +110,19 @@ func UpdateUserProfile(db *sql.DB, userID string, updates map[string]interface{}
 		return nil
 	}
 
-	setClauses = append(setClauses, fmt.Sprintf("updated_at = $%d", i))
+	// updated_at is stamped from the server clock with NOW() and therefore consumes no
+	// placeholder. This clause previously emitted "updated_at = $i" and then appended userID
+	// as that argument, so the user id was bound into the timestamp slot and the trailing
+	// "WHERE id = $i+1" was left with nothing bound at all: PostgreSQL rejected the bind with
+	// "got N parameters but the statement requires N+1" - the same bind-arity class as the
+	// expense-listing defect - and every profile save returned HTTP 500. Emitting NOW() as a
+	// literal and binding userID once, for the WHERE predicate only, keeps the statement's
+	// declared parameter count equal to len(args) - the slice that is actually bound - by
+	// construction. This is the idiom UpdateUserPassword above already uses.
+	setClauses = append(setClauses, "updated_at = NOW()")
 	args = append(args, userID)
-	i++
 
-	query := fmt.Sprintf("UPDATE users SET %s WHERE id = $%d", strings.Join(setClauses, ", "), i)
+	query := fmt.Sprintf("UPDATE users SET %s WHERE id = $%d", strings.Join(setClauses, ", "), len(args))
 	_, err := db.Exec(query, args...)
 	return err
 }

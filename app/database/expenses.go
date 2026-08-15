@@ -23,7 +23,7 @@ func GetExpensesByCarID(db *sql.DB, carID string) ([]*models.Expense, error) {
 					 COALESCE(c.number_plate, '') as car_plate
 			  FROM expenses e
 			  LEFT JOIN cars c ON e.car_id = c.id
-			  WHERE e.car_id = $1 ORDER BY e.date DESC`
+			  WHERE e.car_id = $1 ORDER BY e.date DESC, e.id DESC`
 
 	rows, err := db.Query(query, carID)
 	if err != nil {
@@ -88,8 +88,14 @@ func GetAllExpenses(db *sql.DB, search string, clientID string, limit, offset in
 					 COALESCE(cl.name, '') as client_name
 			  FROM expenses e
 			  LEFT JOIN cars c ON e.car_id = c.id
-			  LEFT JOIN clients cl ON e.client_id = cl.id ` + whereClause + fmt.Sprintf(` ORDER BY e.date DESC LIMIT $%d OFFSET $%d`, argIdx+1, argIdx+2)
+			  LEFT JOIN clients cl ON e.client_id = cl.id ` + whereClause + fmt.Sprintf(` ORDER BY e.date DESC, e.id DESC LIMIT $%d OFFSET $%d`, argIdx+1, argIdx+2)
 
+	// The sort carries e.id as a tiebreaker. date alone is not a total order - the ledger
+	// legitimately holds several rows on one timestamp - and LIMIT/OFFSET over a partial
+	// order lets PostgreSQL return rows in a different sequence for each page request, so a
+	// row could appear on two consecutive pages of an infinite scroll or on neither. id is
+	// unique, so appending it makes the sequence total and every page deterministic without
+	// changing the visible date ordering.
 	// Bind the WHERE arguments together with the pagination arguments. The fixed
 	// (searchQuery, limit, offset) triple this call used to pass lined up with the
 	// generated statement in the search-only branch alone, and the other three branches

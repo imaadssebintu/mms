@@ -25,6 +25,71 @@
             }
         }
     </script>
+    <script>
+        /*
+         * Shared page utilities.
+         *
+         * This block deliberately lives in <head>, ahead of the embed placeholder further down
+         * the document, because the page templates run their own scripts inline as they are
+         * parsed and some of them call these helpers synchronously. Defining them lower down -
+         * where the rest of the shell script lives - would leave them undefined for those
+         * calls.
+         */
+
+        /**
+         * Escape a value for safe interpolation into HTML.
+         *
+         * Every list on this system renders its rows by concatenating record fields into an
+         * innerHTML string. Those fields are operator-supplied free text (descriptions, names,
+         * number plates, notes), so an unescaped value is executed as markup rather than shown
+         * as text: a description of `<img src=x onerror=...>` produced a live DOM node and ran
+         * its handler with the signed-in session attached, on every render of the table. Every
+         * such interpolation now passes through here, which turns the five characters that can
+         * break out of text or attribute context into their entity forms and leaves everything
+         * else - including Unicode and emoji - byte-for-byte intact.
+         *
+         * Null and undefined collapse to the empty string so a missing field renders as nothing
+         * rather than the literal words "null" or "undefined".
+         */
+        window.escapeHtml = function (value) {
+            if (value === null || value === undefined) return '';
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        };
+
+        /**
+         * Fetch /api/dashboard-stats at most once per page load.
+         *
+         * The shell needs the overdue-debt count for the sidebar badge and the dashboard needs
+         * the same payload for its four KPI cards, so the endpoint was being requested twice on
+         * every dashboard load. The in-flight promise is cached and shared, which leaves one
+         * request per page while keeping both consumers independent. The promise is rejected -
+         * not swallowed - so each caller keeps its own failure handling.
+         */
+        window.loadDashboardStats = function () {
+            if (!window.__mmsDashboardStats) {
+                window.__mmsDashboardStats = fetch('/api/dashboard-stats').then(function (response) {
+                    if (!response.ok) throw new Error('Failed to fetch dashboard stats: ' + response.status);
+                    return response.json();
+                });
+            }
+            return window.__mmsDashboardStats;
+        };
+
+        /*
+         * Every page here reports live financial figures, and the back/forward cache restores a
+         * page exactly as it was left - including totals that a transaction completed since has
+         * already changed. Reload on a cached restore so navigating Back cannot present stale
+         * money, and so any modal or button state frozen into the snapshot is rebuilt.
+         */
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) window.location.reload();
+        });
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
@@ -46,8 +111,33 @@
             background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
         }
 
+        /*
+         * SEMANTIC PALETTE (system rule, applies to every page)
+         * ----------------------------------------------------
+         * brand   : .premium-gradient / indigo-500..600 -> brand marks, primary actions, focus
+         * emerald : success, settled, available
+         * amber   : the warning step of the status traffic light (a due date approaching),
+         *           between rose and emerald. It is ALSO a legitimate member of the
+         *           categorical scales - the expense-category chip map and the report chart
+         *           series - where hues carry identity rather than meaning. What amber must
+         *           never do is dress an interactive affordance: no button, focus ring or
+         *           toggle track may be amber, because those belong to the brand.
+         * rose    : error, overdue, destructive
+         * Orange is not in this vocabulary at all, and an off-brand focus hue is a defect.
+         */
+
+        /*
+         * A styled scrollbar with no height leaves horizontal scrollbars 0px tall, so every
+         * horizontally scrolling table (six of them across the app) silently hid its rightmost
+         * columns with no affordance at all. Both axes are declared here.
+         */
         ::-webkit-scrollbar {
             width: 6px;
+            /* Height governs HORIZONTAL scrollbars. Without it a horizontally scrollable
+               element rendered no scrollbar at all and occupied no space for one, which is why
+               a table wider than its container gave the pointer no way to reach the columns
+               past the right edge. */
+            height: 6px;
         }
 
         ::-webkit-scrollbar-track {
@@ -61,6 +151,88 @@
 
         ::-webkit-scrollbar-thumb:hover {
             background: #cbd5e1;
+        }
+
+        /* === Horizontally scrollable data tables ===
+           In the band where the sidebar docks but the window is still narrow (1024px) the
+           widest tables overflow their container by up to 170px, putting the row action
+           buttons - including delete - outside the visible area. This class gives those
+           scrollers a scrollbar that is always visible while the content overflows, expressed
+           in both the WebKit pseudo-elements and the standard scrollbar properties, so the
+           hidden columns are both discoverable and reachable by pointer. Colours are the
+           slate-100/300/400 ramp already declared above.
+
+           The background layers are the second half of the affordance: a styled
+           ::-webkit-scrollbar is inert under the overlay-scrollbar mode that modern Chrome
+           builds default to, so on a narrow viewport a table that hid its Actions column
+           offered no hint at all that more columns existed. These are pure-CSS scroll shadows -
+           the white masks travel with the content (local) while the shadows stay pinned to the
+           viewport edges (scroll), so a shadow is visible only while there is still content to
+           reach in that direction and it fades out at either end. */
+        .table-scroll {
+            overflow-x: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 #f1f5f9;
+            background-image:
+                linear-gradient(to right, #ffffff 40%, rgba(255, 255, 255, 0)),
+                linear-gradient(to left, #ffffff 40%, rgba(255, 255, 255, 0)),
+                linear-gradient(to right, rgba(15, 23, 42, 0.16), rgba(15, 23, 42, 0)),
+                linear-gradient(to left, rgba(15, 23, 42, 0.16), rgba(15, 23, 42, 0));
+            background-position: left center, right center, left center, right center;
+            background-repeat: no-repeat;
+            background-size: 44px 100%, 44px 100%, 16px 100%, 16px 100%;
+            background-attachment: local, local, scroll, scroll;
+        }
+
+        .table-scroll::-webkit-scrollbar {
+            height: 8px;
+        }
+
+        .table-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+
+        .table-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        .table-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* A scrollbar alone is a weak remedy for the docked band, because a table taller than
+           the viewport puts its horizontal scrollbar hundreds of pixels below the fold. The row
+           action column is therefore pinned to the right edge of the scroller so edit, delete
+           and sell stay on screen at every scroll position, at every width. The background is
+           opaque - and follows the row hover tint, slate-50 at 80% over white - so the columns
+           sliding underneath never show through. */
+        .table-scroll .actions-sticky {
+            position: sticky;
+            right: 0;
+            z-index: 1;
+            background-color: #ffffff;
+        }
+
+        /* A soft leading edge so the pinned column reads as a layer floating above the table
+           rather than as a column that swallowed the one beside it - without it, a wide table
+           at rest looks as though its last column is simply missing instead of scrolled under.
+           It is drawn as an overlay strip rather than a box-shadow because these tables use
+           border-collapse: collapse, and a cell's box-shadow is not painted in that mode. */
+        .table-scroll .actions-sticky::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: -10px;
+            width: 10px;
+            pointer-events: none;
+            background-image: linear-gradient(to right, rgba(15, 23, 42, 0), rgba(15, 23, 42, 0.09));
+        }
+
+        .table-scroll tr:hover>.actions-sticky {
+            background-color: #f9fbfd;
         }
 
         .sidebar-link {
@@ -83,6 +255,81 @@
             background-color: rgba(99, 102, 241, 0.1);
             color: #4f46e5;
             border-left: 3px solid #6366f1;
+        }
+
+        /*
+         * .sidebar-link:hover is (0,2,0) and beat .sidebar-link-active (0,1,0), so hovering the
+         * page you are already on dropped its tint from 10% to 5% - hover *reduced* emphasis and
+         * erased the "you are here" signal. The active link now deepens on hover instead.
+         */
+        .sidebar-link-active:hover {
+            background-color: rgba(99, 102, 241, 0.18);
+            color: #4338ca;
+        }
+
+        /*
+         * One keyboard-focus recipe for the whole system. There was none: eight of ten focusable
+         * targets per page fell back to Chrome's near-black UA ring, and the controls that did
+         * style focus used five different hues. !important is required because Tailwind's
+         * .focus\:outline-none:focus is (0,2,0) and the Play CDN sheet is injected after this
+         * block; text inputs keep their own indigo ring and are deliberately excluded.
+         */
+        a:focus-visible,
+        button:focus-visible,
+        summary:focus-visible,
+        select:focus-visible,
+        [role="button"]:focus-visible,
+        input[type="checkbox"]:focus-visible,
+        input[type="radio"]:focus-visible {
+            outline: 2px solid #6366f1 !important;
+            outline-offset: 2px;
+        }
+
+        /*
+         * Deliberately NOT styled: a date input contributes an extra tab stop for Chrome's own
+         * "Show date picker" button in the UA shadow DOM, which keeps Chrome's near-black ring
+         * because focus there leaves the host (:focus stops matching) and the recipe above
+         * cannot reach it. ::-webkit-calendar-picker-indicator:focus was measured never to match
+         * in Chrome 151 - the base pseudo-element accepts author styles but its :focus state does
+         * not - so such a rule is inert and was removed rather than left as dead CSS. The stop is
+         * still visibly focused, just off-brand; the editable segments carry the brand recipe.
+         */
+
+        /*
+         * Disabled vocabulary. The only disabled rule in the system was Preflight's
+         * :disabled{cursor:default}, so a disabled field kept full-strength slate-900 text and
+         * signalled nothing. A disabled control is now dimmed, muted and explicitly not clickable.
+         *
+         * opacity is !important for the same cascade reason as the focus recipe above: fifteen
+         * buttons carry Tailwind's hover:opacity-90, which at (0,2,0) outranks this rule's
+         * (0,1,1), so hovering a *disabled* button brightened it from 0.55 to 0.9 - hover made a
+         * dead control look more available than a live one. Disabled now wins in every state.
+         */
+        button:disabled,
+        input:disabled,
+        select:disabled,
+        textarea:disabled {
+            opacity: 0.55 !important;
+            cursor: not-allowed;
+        }
+
+        input:disabled,
+        select:disabled,
+        textarea:disabled {
+            background-color: #f8fafc;
+            color: #94a3b8;
+            border-color: #e2e8f0;
+        }
+
+        /* A toggle's visible track is a sibling of its sr-only input, so it needs its own hook. */
+        .peer:disabled ~ .toggle-track {
+            opacity: 0.55;
+            cursor: not-allowed;
+            background-color: #f1f5f9 !important;
+        }
+
+        .peer:disabled ~ .toggle-track::after {
+            background-color: #cbd5e1 !important;
         }
 
         /* === Smooth Modal & Toast Transitions === */
@@ -171,6 +418,41 @@
             transform: scale(0.95) translateY(8px) !important;
             opacity: 0 !important;
         }
+
+        /*
+         * The shell declared no print rules at all, so its fixed 56px bar and 224px drawer were
+         * painted on top of anything sent to a printer. Printing now yields the page content only.
+         */
+        @media print {
+
+            html,
+            body {
+                background: #ffffff !important;
+            }
+
+            header,
+            #sidebar,
+            #overlay,
+            #toast,
+            #toastNotification {
+                display: none !important;
+            }
+
+            .flex.h-screen.pt-14 {
+                display: block !important;
+                height: auto !important;
+                padding-top: 0 !important;
+            }
+
+            main {
+                overflow: visible !important;
+                height: auto !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+        }
     </style>
 </head>
 
@@ -193,8 +475,11 @@
             <div class="flex items-center space-x-2">
                 <div class="hidden lg:flex items-center">
                     <div class="relative group">
+                        <!-- transition-colors, not transition-all: transition-all animated the focus
+                             ring's colour, so the ring faded in from near-black to indigo over 300ms
+                             instead of snapping to the brand hue. -->
                         <input type="text" placeholder="Search records..."
-                            class="w-64 pl-9 pr-4 py-1.5 text-[10px] font-bold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500/50 bg-slate-50 transition-all duration-300 group-hover:bg-white">
+                            class="w-64 pl-9 pr-4 py-1.5 text-[10px] font-bold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-slate-50 transition-colors duration-300 group-hover:bg-white">
                         <i
                             class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 text-[10px] group-hover:text-indigo-500 transition-colors"></i>
                     </div>
@@ -286,8 +571,11 @@
     </header>
 
     <div class="flex h-screen pt-14">
+        <!-- Below lg the drawer is a modal surface, so it sits above the scrim (z-[55]) and the
+             scrim sits above the fixed header (z-50) - previously the scrim was z-30 and left the
+             header fully bright and clickable over a modal overlay. -->
         <aside id="sidebar"
-            class="fixed lg:static inset-y-0 left-0 z-40 w-56 glass-sidebar transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out lg:mt-0"
+            class="fixed lg:static inset-y-0 left-0 z-[60] w-56 glass-sidebar transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out lg:mt-0"
             style="top: 3.5rem;">
             <div class="flex flex-col h-full">
                 <nav class="flex-1 overflow-y-auto sidebar-scrollbar p-3 pt-4 space-y-4">
@@ -339,7 +627,10 @@
                     <div class="flex items-center space-x-3 p-3 glass-card rounded-xl">
                         <div
                             class="w-8 h-8 rounded-lg premium-gradient flex items-center justify-center text-white shadow-sm">
-                            <i class="fas fa-shield-check text-xs"></i>
+                            <!-- fa-shield-check is a Font Awesome Pro glyph: under the Free 6.5.0
+                                 stylesheet this tile rendered as an empty gradient square on every
+                                 authenticated page. fa-shield-halved is the Free equivalent. -->
+                            <i class="fas fa-shield-halved text-xs"></i>
                         </div>
                         <div class="flex-1 min-w-0">
                             <p class="text-[10px] font-black text-slate-800 uppercase tracking-wider truncate">System
@@ -353,7 +644,7 @@
                 </div>
             </div>
         </aside>
-        <div id="overlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 hidden lg:hidden"></div>
+        <div id="overlay" class="fixed inset-0 bg-black bg-opacity-50 z-[55] hidden lg:hidden"></div>
         <main class="flex-1 overflow-y-auto">
             {{embed}}
         </main>
@@ -362,10 +653,34 @@
         document.addEventListener('DOMContentLoaded', function () { initializeSidebar(); initializeUserDropdown(); initializeSearch(); });
         function initializeSidebar() {
             const sidebar = document.getElementById('sidebar'); const overlay = document.getElementById('overlay'); const sidebarToggle = document.getElementById('sidebarToggle'); const menuIcon = document.getElementById('menuIcon'); const closeIcon = document.getElementById('closeIcon');
-            function toggleSidebar() { sidebar.classList.toggle('-translate-x-full'); overlay.classList.toggle('hidden'); menuIcon.classList.toggle('hidden'); closeIcon.classList.toggle('hidden'); }
-            sidebarToggle?.addEventListener('click', toggleSidebar); overlay?.addEventListener('click', toggleSidebar);
-            window.addEventListener('popstate', function () { if (window.innerWidth < 1024) { sidebar.classList.add('-translate-x-full'); overlay.classList.add('hidden'); menuIcon.classList.remove('hidden'); closeIcon.classList.add('hidden'); } });
-            window.addEventListener('resize', function () { if (window.innerWidth >= 1024) { sidebar.classList.remove('-translate-x-full'); overlay.classList.add('hidden'); menuIcon.classList.remove('hidden'); closeIcon.classList.add('hidden'); } });
+            const scrollHost = document.querySelector('main');
+
+            // One writer for the drawer's whole state. The toggle, popstate and resize handlers used
+            // to flip the four classes independently, and the resize handler had a >=1024 branch and
+            // no else: a single 1023 -> 1440 -> 1023 round trip therefore stripped -translate-x-full
+            // for the life of the document, leaving the drawer docked over the page with no scrim,
+            // the "open me" hamburger glyph still showing and - after one more click - a full-screen
+            // scrim with no drawer behind it that swallowed every click on the page.
+            function setSidebarOpen(open) {
+                const docked = window.innerWidth >= 1024;
+                sidebar.classList.toggle('-translate-x-full', !(open || docked));
+                // The scrim belongs to the mobile drawer only.
+                overlay.classList.toggle('hidden', !open || docked);
+                menuIcon.classList.toggle('hidden', open && !docked);
+                closeIcon.classList.toggle('hidden', !open || docked);
+                // Lock the page behind the open drawer. Set inline, because <main> carries
+                // overflow-y-auto and an axis utility would win over an overflow-hidden class.
+                if (scrollHost) scrollHost.style.overflow = (open && !docked) ? 'hidden' : '';
+            }
+            function isSidebarOpen() { return !sidebar.classList.contains('-translate-x-full'); }
+            // Re-park the drawer whenever the viewport changes in either direction.
+            function syncSidebarToViewport() { setSidebarOpen(false); }
+
+            sidebarToggle?.addEventListener('click', function () { setSidebarOpen(!isSidebarOpen()); });
+            overlay?.addEventListener('click', function () { setSidebarOpen(false); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && window.innerWidth < 1024 && isSidebarOpen()) { setSidebarOpen(false); } });
+            window.addEventListener('popstate', syncSidebarToViewport);
+            window.addEventListener('resize', syncSidebarToViewport);
         }
         function initializeUserDropdown() {
             const userMenuButton = document.getElementById('userMenuButton'); const userDropdown = document.getElementById('userDropdown');
@@ -379,9 +694,10 @@
         }
         async function initializeSidebarDebtBadge() {
             try {
-                const response = await fetch("/api/dashboard-stats");
-                if (!response.ok) return;
-                const data = await response.json();
+                // Shared single-flight request (declared in <head>): the dashboard needs the
+                // same payload for its KPI cards, and this badge used to duplicate the call on
+                // every dashboard load.
+                const data = await window.loadDashboardStats();
                 const count = data.overdue_debt_count || 0;
                 const badge = document.getElementById("sidebarOverdueBadge");
                 if (count > 0 && badge) {

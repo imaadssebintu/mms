@@ -113,11 +113,21 @@ func ShowAgreement(c *fiber.Ctx) error {
 		}
 	}
 
+	// The agreement is a complete standalone document - it carries its own <html>, <head>,
+	// <title> and print stylesheet - so it must NOT be wrapped in the application shell. The
+	// layout has to be passed as Render's third argument; passing it as a "layout" key inside
+	// the data map (as this call did) is just an unused template variable, so the app-wide
+	// ViewsLayout ("layouts/main") applied anyway. That produced two <title> elements (the tab
+	// read "Sale Agreement - MMS Motors - MMS Motors"), leaked the agreement's own body padding
+	// onto the shell, printed the shell's opaque 224px sidebar and fixed header onto the legal
+	// contract, and - because the shell's scrolling <main> clips its content - truncated the
+	// printed contract to a single page, losing the terms, the signature block and every witness
+	// block, leaving a contract that could not be signed. Rendering with the repository's empty
+	// layout suppresses the global layout for this response only.
 	return c.Render("cars/agreement", fiber.Map{
 		"Title":                      "Sale Agreement - MMS Motors",
 		"CurrentPage":                "cars",
 		"User":                       user,
-		"layout":                     "layouts/empty",
 		"Car":                        car,
 		"BuyerName":                  buyerName,
 		"BuyerPhone":                 buyerPhone,
@@ -133,7 +143,7 @@ func ShowAgreement(c *fiber.Ctx) error {
 		"SaleDate":                   time.Now().Format("January 2, 2006"),
 		"GeneratedDate":              time.Now().Format("January 2, 2006 15:04 MST"),
 		"Installments":               formattedInstallments,
-	})
+	}, "layouts/empty")
 }
 
 func formatNum(n float64) string {

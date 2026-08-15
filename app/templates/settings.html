@@ -26,19 +26,19 @@
         <div class="col-span-1">
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-3">
                 <nav class="space-y-1">
-                    <button onclick="switchTab('profile')" id="nav-profile" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-50 text-indigo-600 font-bold text-[11px] uppercase tracking-wider transition-all">
+                    <button onclick="switchTab('profile')" id="nav-profile" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl border-l-[3px] border-indigo-500 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 hover:text-indigo-700 font-bold text-[11px] uppercase tracking-wider transition-all">
                         <i class="fas fa-user-circle text-sm w-5 text-center"></i>
                         Profile Settings
                     </button>
-                    <button onclick="switchTab('preferences')" id="nav-preferences" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-slate-700 font-bold text-[11px] uppercase tracking-wider transition-all">
+                    <button onclick="switchTab('preferences')" id="nav-preferences" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl border-l-[3px] border-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-700 font-bold text-[11px] uppercase tracking-wider transition-all">
                         <i class="fas fa-sliders text-sm w-5 text-center"></i>
                         App Preferences
                     </button>
-                    <button onclick="switchTab('security')" id="nav-security" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-slate-700 font-bold text-[11px] uppercase tracking-wider transition-all">
+                    <button onclick="switchTab('security')" id="nav-security" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl border-l-[3px] border-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-700 font-bold text-[11px] uppercase tracking-wider transition-all">
                         <i class="fas fa-shield-halved text-sm w-5 text-center"></i>
                         Security & Login
                     </button>
-                    <button onclick="switchTab('notifications')" id="nav-notifications" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-slate-700 font-bold text-[11px] uppercase tracking-wider transition-all">
+                    <button onclick="switchTab('notifications')" id="nav-notifications" class="w-full flex items-center gap-3 px-4 py-3 rounded-xl border-l-[3px] border-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-700 font-bold text-[11px] uppercase tracking-wider transition-all">
                         <i class="fas fa-bell text-sm w-5 text-center"></i>
                         Notifications
                     </button>
@@ -59,46 +59,43 @@
                         <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Manage your personal and company details</p>
                     </div>
 
-                    <div class="flex items-center gap-6 mb-8">
-                        <div class="relative">
+                    <div class="flex flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6 mb-8">
+                        <div class="relative shrink-0">
                             <div class="w-24 h-24 rounded-2xl premium-gradient flex items-center justify-center text-3xl font-black text-white shadow-lg shadow-indigo-200">
                                 {{substr .User.FirstName 0 1}}{{substr .User.LastName 0 1}}
                             </div>
-                            <button class="absolute -bottom-2 -right-2 w-8 h-8 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-600 hover:text-indigo-600 hover:border-indigo-200 transition-all shadow-sm">
-                                <i class="fas fa-camera text-[10px]"></i>
-                            </button>
                         </div>
-                        <div>
-                            <h4 class="text-xs font-black text-slate-900 uppercase tracking-widest">{{.User.FirstName}} {{.User.LastName}}</h4>
-                            <p class="text-[10px] font-bold text-slate-500 mb-2">{{.User.Email}}</p>
+                        <div class="min-w-0">
+                            <h4 class="text-xs font-black text-slate-900 uppercase tracking-widest break-words">{{.User.FirstName}} {{.User.LastName}}</h4>
+                            <p class="text-[10px] font-bold text-slate-500 mb-2 break-words">{{.User.Email}}</p>
                             <span class="px-2.5 py-1 rounded-md text-[8px] font-black uppercase tracking-tight border bg-indigo-50 text-indigo-600 border-indigo-100">Administrator</span>
                         </div>
                     </div>
 
                     <form id="profileForm" class="space-y-5">
-                        <div class="grid grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div class="space-y-1">
-                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">First Name</label>
-                                <input type="text" name="first_name" value="{{.User.FirstName}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide">First Name</label>
+                                <input type="text" name="first_name" placeholder="First name" value="{{.User.FirstName}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                             </div>
                             <div class="space-y-1">
-                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Last Name</label>
-                                <input type="text" name="last_name" value="{{.User.LastName}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide">Last Name</label>
+                                <input type="text" name="last_name" placeholder="Last name" value="{{.User.LastName}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                             </div>
                         </div>
-                        <div class="grid grid-cols-2 gap-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                             <div class="space-y-1">
-                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Email Address</label>
-                                <input type="email" name="email" value="{{.User.Email}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide">Email Address</label>
+                                <input type="email" name="email" placeholder="name@company.com" value="{{.User.Email}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                             </div>
                             <div class="space-y-1">
-                                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Phone Number</label>
-                                <input type="tel" name="phone1" value="{{.User.Phone1}}" placeholder="Add phone number" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide">Phone Number</label>
+                                <input type="tel" name="phone1" value="{{.User.Phone1}}" placeholder="Add phone number" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                             </div>
                         </div>
                         <div class="space-y-1 pt-2">
-                            <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Company / Dealership Name</label>
-                            <input type="text" name="company_name" value="{{.User.CompanyName}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                            <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide">Company / Dealership Name</label>
+                            <input type="text" name="company_name" placeholder="Company or dealership name" value="{{.User.CompanyName}}" class="w-full text-xs font-semibold px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                         </div>
                     </form>
                 </div>
@@ -114,8 +111,8 @@
 
                     <div class="space-y-6">
                         <!-- Theme Toggle -->
-                        <div class="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50">
-                            <div class="flex items-center gap-4">
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50">
+                            <div class="flex items-center gap-4 opacity-60">
                                 <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 shadow-sm">
                                     <i class="fas fa-moon"></i>
                                 </div>
@@ -124,14 +121,14 @@
                                     <p class="text-[9px] font-bold text-slate-400 mt-0.5">Toggle dark theme for the interface (Coming Soon)</p>
                                 </div>
                             </div>
-                            <label class="relative inline-flex items-center cursor-pointer opacity-50">
+                            <label class="relative inline-flex items-center cursor-not-allowed">
                                 <input type="checkbox" value="" class="sr-only peer" disabled>
-                                <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-500"></div>
+                                <div class="toggle-track w-9 h-5 bg-slate-200 rounded-full peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500/40 peer-focus-visible:ring-offset-2 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-500"></div>
                             </label>
                         </div>
 
                         <!-- Currency -->
-                        <div class="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50">
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50">
                             <div class="flex items-center gap-4">
                                 <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-slate-500 shadow-sm">
                                     <i class="fas fa-money-bill-wave"></i>
@@ -141,7 +138,13 @@
                                     <p class="text-[9px] font-bold text-slate-400 mt-0.5">Set system-wide currency formatting</p>
                                 </div>
                             </div>
-                            <select id="currencySelect" class="text-xs font-semibold px-3 py-1.5 bg-white border border-slate-200 rounded-lg outline-none cursor-pointer">
+                            <!-- outline-none with no focus: classes left this control with no keyboard
+                                 focus indicator whatsoever - its focused and unfocused computed styles
+                                 were identical. The brand-hue ring matches the other controls on this
+                                 page and the date inputs on /reports. w-full sm:w-auto keeps the select
+                                 inside the row at the narrowest widths. -->
+                            <select id="currencySelect" aria-label="Default currency"
+                                class="w-full sm:w-auto max-w-full text-xs font-semibold px-3 py-1.5 bg-white border border-slate-200 rounded-lg outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all cursor-pointer">
                                 <option value="UGX">UGX (Ugandan Shilling)</option>
                                 <option value="USD">USD (US Dollar)</option>
                                 <option value="KES">KES (Kenyan Shilling)</option>
@@ -164,16 +167,16 @@
                             <h4 class="text-xs font-black text-slate-900 uppercase tracking-widest mb-4">Change Password</h4>
                             <form id="passwordForm" class="space-y-4">
                                 <div class="space-y-1">
-                                    <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Current Password</label>
-                                    <input type="password" name="current_password" class="w-full md:w-2/3 text-xs font-semibold px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide">Current Password</label>
+                                    <input type="password" name="current_password" class="w-full md:w-2/3 text-xs font-semibold px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                                 </div>
                                 <div class="space-y-1">
-                                    <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">New Password</label>
-                                    <input type="password" name="new_password" class="w-full md:w-2/3 text-xs font-semibold px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide">New Password</label>
+                                    <input type="password" name="new_password" class="w-full md:w-2/3 text-xs font-semibold px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                                 </div>
                                 <div class="space-y-1">
-                                    <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Confirm New Password</label>
-                                    <input type="password" name="confirm_password" class="w-full md:w-2/3 text-xs font-semibold px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-400 outline-none transition-all">
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide">Confirm New Password</label>
+                                    <input type="password" name="confirm_password" class="w-full md:w-2/3 text-xs font-semibold px-4 py-2.5 bg-white border border-slate-200 rounded-xl focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                                 </div>
                                 <div class="pt-2">
                                     <button type="submit" class="px-4 py-2 bg-slate-900 text-white text-[9px] font-black uppercase tracking-widest rounded-lg hover:bg-slate-800 transition-all shadow-md">
@@ -189,16 +192,16 @@
                 <div id="tab-notifications" class="p-6 hidden">
                     <div class="border-b border-slate-100 pb-4 mb-6">
                         <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
-                            <i class="fas fa-bell text-amber-500"></i> Debt Reminder Configuration
+                            <i class="fas fa-bell text-indigo-500"></i> Debt Reminder Configuration
                         </h3>
                         <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Configure automatic email reminders for debt payments and installment due dates</p>
                     </div>
 
                     <div id="reminderConfigForm" class="space-y-5">
                         <!-- Email Alerts Toggle -->
-                        <div class="flex items-center justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50">
+                        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between p-4 border border-slate-100 rounded-xl bg-slate-50/50">
                             <div class="flex items-center gap-4">
-                                <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-amber-500 shadow-sm">
+                                <div class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center text-indigo-500 shadow-sm">
                                     <i class="fas fa-envelope"></i>
                                 </div>
                                 <div>
@@ -208,7 +211,7 @@
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer">
                                 <input type="checkbox" id="emailAlertsToggle" value="" class="sr-only peer" checked>
-                                <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+                                <div class="toggle-track w-9 h-5 bg-slate-200 rounded-full peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500/40 peer-focus-visible:ring-offset-2 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-500"></div>
                             </label>
                         </div>
 
@@ -218,28 +221,28 @@
 
                             <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                                 <div class="space-y-1">
-                                    <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Advance Notice</label>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide">Advance Notice</label>
                                     <div class="relative">
                                         <input type="number" id="reminderUpcomingDays" min="1" max="30" value="3"
-                                            class="w-full text-xs font-semibold px-3 py-2.5 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500/10 focus:border-amber-400 outline-none transition-all">
+                                            class="w-full text-xs font-semibold px-3 py-2.5 bg-white border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                                     </div>
                                     <p class="text-[8px] font-bold text-slate-400">Days before due date to send reminder</p>
                                 </div>
 
                                 <div class="space-y-1">
-                                    <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Cooldown Period</label>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide">Cooldown Period</label>
                                     <div class="relative">
                                         <input type="number" id="reminderCooldownHours" min="1" max="168" value="24"
-                                            class="w-full text-xs font-semibold px-3 py-2.5 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500/10 focus:border-amber-400 outline-none transition-all">
+                                            class="w-full text-xs font-semibold px-3 py-2.5 bg-white border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                                     </div>
                                     <p class="text-[8px] font-bold text-slate-400">Hours between repeat reminders</p>
                                 </div>
 
                                 <div class="space-y-1">
-                                    <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Check Interval</label>
+                                    <label class="block text-[10px] font-bold text-slate-500 uppercase tracking-wide">Check Interval</label>
                                     <div class="relative">
                                         <input type="number" id="reminderCheckInterval" min="5" max="1440" value="60"
-                                            class="w-full text-xs font-semibold px-3 py-2.5 bg-white border border-slate-200 rounded-lg focus:ring-2 focus:ring-amber-500/10 focus:border-amber-400 outline-none transition-all">
+                                            class="w-full text-xs font-semibold px-3 py-2.5 bg-white border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                                     </div>
                                     <p class="text-[8px] font-bold text-slate-400">Minutes between system checks</p>
                                 </div>
@@ -262,7 +265,7 @@
     </div>
     <!-- Toast Notification -->
     <div id="toastNotification"
-        class="fixed bottom-6 right-6 z-[9999] hidden max-w-sm bg-white rounded-2xl shadow-[0_15px_40px_rgba(0,0,0,0.15)] border border-slate-200 p-4 animate-fade-in">
+        class="fixed bottom-6 right-6 z-[9999] hidden max-w-sm bg-white rounded-2xl shadow-[0_15px_40px_rgba(0,0,0,0.15)] border border-slate-200 p-4 animate-fade-in overflow-hidden">
         <div class="flex items-start gap-3">
             <div id="toastIcon" class="w-8 h-8 rounded-xl flex items-center justify-center text-sm flex-shrink-0"></div>
             <div class="flex-1 min-w-0">
@@ -273,6 +276,10 @@
                 <i class="fas fa-times text-xs"></i>
             </button>
         </div>
+        <!-- Countdown bar driven by the shell's .toast-progress primitive (3.5s linear), so this
+             toast shows the same visible dwell as every other page's. Its own dwell was already
+             3500 ms but nothing on screen expressed it. -->
+        <div id="toastProgress" class="absolute bottom-0 left-0 h-0.5 bg-slate-300" style="width:100%"></div>
     </div>
 </div>
 
@@ -280,19 +287,33 @@
     // ========== Tab Navigation ==========
     let activeTab = 'profile';
 
+    // One source of truth for the two tab states, so they can never drift apart again.
+    // The active string previously carried no hover utilities at all, leaving the tab you
+    // were already on completely inert under the pointer while the other three responded.
+    // Both states now reserve the same 3px accent slot - transparent when inactive - so
+    // switching tabs cannot shift the row by a pixel.
+    const TAB_CLASS_ACTIVE = "w-full flex items-center gap-3 px-4 py-3 rounded-xl border-l-[3px] border-indigo-500 bg-indigo-50 text-indigo-600 hover:bg-indigo-100 hover:text-indigo-700 font-bold text-[11px] uppercase tracking-wider transition-all";
+    const TAB_CLASS_INACTIVE = "w-full flex items-center gap-3 px-4 py-3 rounded-xl border-l-[3px] border-transparent text-slate-500 hover:bg-slate-50 hover:text-slate-700 font-bold text-[11px] uppercase tracking-wider transition-all";
+
     function switchTab(tabId) {
         activeTab = tabId;
         const tabs = ['profile', 'preferences', 'security', 'notifications'];
         tabs.forEach(t => {
-            document.getElementById(`tab-${t}`).classList.add('hidden');
-            document.getElementById(`tab-${t}`).classList.remove('block');
-            const nav = document.getElementById(`nav-${t}`);
-            nav.className = "w-full flex items-center gap-3 px-4 py-3 rounded-xl text-slate-500 hover:bg-slate-50 hover:text-slate-700 font-bold text-[11px] uppercase tracking-wider transition-all";
+            const p = document.getElementById(`tab-${t}`);
+            p.classList.add('hidden');
+            p.classList.remove('block');
+            document.getElementById(`nav-${t}`).className = TAB_CLASS_INACTIVE;
         });
-        document.getElementById(`tab-${tabId}`).classList.remove('hidden');
-        document.getElementById(`tab-${tabId}`).classList.add('block');
-        const activeNav = document.getElementById(`nav-${tabId}`);
-        activeNav.className = "w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-indigo-50 text-indigo-600 font-bold text-[11px] uppercase tracking-wider transition-all";
+        const panel = document.getElementById(`tab-${tabId}`);
+        // Only the Profile panel carries the page-entry token in its markup, because the
+        // first paint is meant to fade in. Re-revealing it re-triggered that animation on
+        // every visit, and rapid switching pinned it at currentTime 0 - a visible flicker
+        // at 0-3% opacity - while the three unanimated panels appeared instantly.
+        // Dropping the token after the first reveal makes all four behave identically.
+        panel.classList.remove('animate-fade-in');
+        panel.classList.remove('hidden');
+        panel.classList.add('block');
+        document.getElementById(`nav-${tabId}`).className = TAB_CLASS_ACTIVE;
     }
 
     // ========== Toast Notification System ==========
@@ -302,10 +323,12 @@
         const titleEl = document.getElementById('toastTitle');
         const messageEl = document.getElementById('toastMessage');
 
+        const progress = document.getElementById('toastProgress');
+
         const configs = {
-            success: { bg: 'bg-emerald-50 text-emerald-600', icon: 'fa-circle-check' },
-            error: { bg: 'bg-rose-50 text-rose-600', icon: 'fa-circle-exclamation' },
-            info: { bg: 'bg-indigo-50 text-indigo-600', icon: 'fa-circle-info' }
+            success: { bg: 'bg-emerald-50 text-emerald-600', icon: 'fa-circle-check', bar: 'bg-emerald-400' },
+            error: { bg: 'bg-rose-50 text-rose-600', icon: 'fa-circle-exclamation', bar: 'bg-rose-400' },
+            info: { bg: 'bg-indigo-50 text-indigo-600', icon: 'fa-circle-info', bar: 'bg-indigo-400' }
         };
         const cfg = configs[type] || configs.info;
 
@@ -315,11 +338,31 @@
         messageEl.textContent = message;
         toast.classList.remove('hidden');
 
-        setTimeout(hideToast, 3500);
+        // Cancel any dwell still running from a previous toast. Without this, a second toast
+        // raised within 3.5 s inherited the first one's timer and was dismissed early (and a
+        // manual dismissal truncated whatever came next), so back-to-back saves flashed by.
+        clearTimeout(toast._hideTimeout);
+
+        // Restart the countdown bar: strip the animation, force a reflow so the browser
+        // registers the removal, then re-add it. Re-adding the class alone would not replay it.
+        progress.className = `absolute bottom-0 left-0 h-0.5 ${cfg.bar}`;
+        progress.style.width = '100%';
+        void progress.offsetWidth;
+        progress.classList.add('toast-progress');
+
+        toast._hideTimeout = setTimeout(hideToast, 3500);
     }
 
     function hideToast() {
-        document.getElementById('toastNotification').classList.add('hidden');
+        const toast = document.getElementById('toastNotification');
+        const progress = document.getElementById('toastProgress');
+        // A manual dismissal must also retire the pending timer, otherwise it fires later and
+        // hides the *next* toast partway through its own dwell.
+        clearTimeout(toast._hideTimeout);
+        toast._hideTimeout = null;
+        progress.classList.remove('toast-progress');
+        progress.style.width = '100%';
+        toast.classList.add('hidden');
     }
 
     // ========== API Helper ==========

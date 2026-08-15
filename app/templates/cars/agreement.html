@@ -142,6 +142,9 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 4px 16px;
+            /* Wrap the value under its label rather than crushing it out of the page. */
+            flex-wrap: wrap;
             padding: 6px 0;
             border-bottom: 1px solid #f1f5f9;
         }
@@ -163,6 +166,13 @@
             font-weight: 700;
             color: #0f172a;
             text-align: right;
+            /*
+             * A contract value must never be silently destroyed. .page clips its overflow, so a
+             * chassis number or an e-mail address that outgrew its half of the grid simply
+             * disappeared - no ellipsis, nothing scrollable. Long values now wrap instead.
+             */
+            overflow-wrap: anywhere;
+            min-width: 0;
         }
 
         .detail-value.highlight {
@@ -284,6 +294,13 @@
             font-size: 11px;
             color: #475569;
             line-height: 1.9;
+            /*
+             * Seven numbered legal clauses rendered as an unnumbered indented block, because the
+             * shared shell's Tailwind Preflight reset ol{list-style:none} applied to this document.
+             * The numbering is declared explicitly so it holds no matter what wraps the page.
+             */
+            list-style-type: decimal;
+            list-style-position: outside;
         }
 
         .terms ol li {
@@ -404,7 +421,13 @@
             text-transform: uppercase;
             letter-spacing: 1px;
             cursor: pointer;
-            border: none;
+            /*
+             * Was border: none, which is (0,1,1) and therefore out-specified .btn-back's own
+             * 1px slate border (0,1,0): the back button computed "0px none" at every state and
+             * viewport, so it read as a floating label rather than a control. A transparent
+             * border of the same width keeps the geometry identical for the filled buttons.
+             */
+            border: 1px solid transparent;
             transition: all 0.2s;
         }
 
@@ -417,14 +440,117 @@
             background: #0f172a;
         }
 
-        .btn-back {
+        .actions .btn-back {
             background: #ffffff;
             color: #475569;
             border: 1px solid #e2e8f0;
         }
 
-        .btn-back:hover {
-            background: #f8fafc;
+        /*
+         * The old hover background (#f8fafc) was within a hair of the page background, so the
+         * hovered control visually vanished. Hover now moves toward the brand tint instead.
+         */
+        .actions .btn-back:hover {
+            background: #eef2ff;
+            border-color: #c7d2fe;
+            color: #4338ca;
+        }
+
+        .actions button:focus-visible {
+            outline: 2px solid #6366f1;
+            outline-offset: 2px;
+        }
+
+        /* ---- Narrow-screen Styles ----
+         * This document had exactly one media query - @media print - so nothing about it could
+         * respond to width. On a phone the fixed two-column details grid could not collapse and
+         * .page{overflow:hidden} destroyed whatever did not fit: at 375px seven contract values
+         * disappeared with no ellipsis and nothing scrollable (manufacturer, year, chassis number,
+         * buyer phone and address among them), and at 320px sixteen. The rules below are scoped to
+         * screen so the A4 print layout is untouched.
+         */
+        @media screen and (max-width: 700px) {
+            body {
+                padding: 16px 12px;
+            }
+
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 20px;
+                padding: 28px 24px 24px;
+            }
+
+            .header-right {
+                text-align: left;
+            }
+
+            .body {
+                padding: 28px 24px 24px;
+            }
+
+            .footer {
+                padding: 16px 24px;
+            }
+
+            .details-grid {
+                grid-template-columns: 1fr;
+                padding: 16px 18px;
+            }
+
+            .detail-row {
+                align-items: flex-start;
+            }
+
+            .detail-value {
+                text-align: left;
+            }
+
+            .signatures,
+            .witnesses-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .summary-bar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 6px;
+            }
+
+            .actions {
+                flex-wrap: wrap;
+            }
+
+            .actions button {
+                flex: 1 1 auto;
+                padding: 10px 18px;
+            }
+        }
+
+        /*
+         * The installment table has its own minimum width, so it gets a scroll container of its
+         * own rather than being clipped by .page.
+         */
+        .table-wrap {
+            overflow-x: auto;
+            /*
+             * Pure-CSS scroll shadows, because an overlay scrollbar paints nothing at rest: the
+             * shadow on an edge appears only while there is still table left to reach in that
+             * direction, so a narrow reader can see that the DUE DATE column exists.
+             */
+            background-image:
+                linear-gradient(to right, #ffffff 40%, rgba(255, 255, 255, 0)),
+                linear-gradient(to left, #ffffff 40%, rgba(255, 255, 255, 0)),
+                linear-gradient(to right, rgba(15, 23, 42, 0.16), rgba(15, 23, 42, 0)),
+                linear-gradient(to left, rgba(15, 23, 42, 0.16), rgba(15, 23, 42, 0));
+            background-position: left center, right center, left center, right center;
+            background-repeat: no-repeat;
+            background-size: 32px 100%, 32px 100%, 14px 100%, 14px 100%;
+            background-attachment: local, local, scroll, scroll;
+        }
+
+        .table-wrap .installment-table {
+            min-width: 380px;
         }
 
         /* ---- Print Styles ---- */
@@ -516,7 +642,7 @@
 <body>
     <div class="actions">
         <button class="btn-back" onclick="window.location.href='/cars'">← Back to Vehicles</button>
-        <button class="btn-print" onclick="sendAgreementEmail()" id="emailAgreementBtn" style="background:#059669;color:#fff;">📧 Email to Buyer</button>
+        <button class="btn-print" onclick="sendAgreementEmail(this)" id="emailAgreementBtn" style="background:#059669;color:#fff;">📧 Email to Buyer</button>
         <button class="btn-print" onclick="window.print()">🖨️ Print</button>
     </div>
 
@@ -651,6 +777,7 @@
             {{if .Installments}}
             <div class="section">
                 <div class="section-title">Installment Payment Plan</div>
+                <div class="table-wrap">
                 <table class="installment-table">
                     <thead>
                         <tr>
@@ -676,6 +803,7 @@
                         </tr>
                     </tfoot>
                 </table>
+                </div>
             </div>
             {{end}}
 
@@ -750,31 +878,59 @@
 
     <div class="actions" style="margin-top:10px;">
         <button class="btn-back" onclick="window.location.href='/cars'">← Back to Vehicles</button>
-        <button class="btn-print" onclick="sendAgreementEmail()" id="emailAgreementBtn2" style="background:#059669;color:#fff;">📧 Email to Buyer</button>
+        <button class="btn-print" onclick="sendAgreementEmail(this)" id="emailAgreementBtn2" style="background:#059669;color:#fff;">📧 Email to Buyer</button>
         <button class="btn-print" onclick="window.print()">🖨️ Print</button>
     </div>
 
     <script>
-        async function sendAgreementEmail() {
-            const btn = document.getElementById('emailAgreementBtn') || document.getElementById('emailAgreementBtn2');
-            btn.disabled = true;
+        // Guards against a second send while the first is still in flight, and reports progress on
+        // the button the user actually pressed. This document carries the same control twice - once
+        // at the top and once at the foot of the contract - and the previous version resolved
+        // `emailAgreementBtn || emailAgreementBtn2`, which always yields the TOP button: pressing
+        // the one at the foot appeared to do nothing at all for half a minute, because its feedback
+        // was written some two thousand pixels above the fold, and it carried no lock, so a
+        // double-click sent the buyer two copies of the agreement.
+        let agreementEmailInFlight = false;
+
+        async function sendAgreementEmail(clicked) {
+            if (agreementEmailInFlight) return;
+            const buttons = [
+                document.getElementById('emailAgreementBtn'),
+                document.getElementById('emailAgreementBtn2')
+            ].filter(Boolean);
+            const btn = clicked || buttons[0];
+            if (!btn) return;
+
+            agreementEmailInFlight = true;
+            // Both copies are locked and later restored together, so whichever one was pressed the
+            // other can never be left stuck.
+            buttons.forEach(function (b) { b.disabled = true; });
             btn.innerHTML = '⏳ Sending...';
+
+            const restore = function () {
+                agreementEmailInFlight = false;
+                buttons.forEach(function (b) {
+                    b.disabled = false;
+                    b.innerHTML = '📧 Email to Buyer';
+                });
+            };
+
             try {
                 const carId = window.location.pathname.match(/\/cars\/([^/]+)\/agreement/)[1];
                 const res = await fetch('/api/cars/' + carId + '/send-agreement', { method: 'POST' });
                 if (res.ok) {
                     btn.innerHTML = '✅ Sent!';
-                    setTimeout(() => { btn.innerHTML = '📧 Email to Buyer'; btn.disabled = false; }, 3000);
+                    setTimeout(restore, 3000);
                 } else {
                     // Report the failure as text rather than markup and without the server's
                     // own message: this endpoint returns the underlying mail/service error on
                     // 5xx, which both leaked internal detail and was written into innerHTML.
                     btn.textContent = '❌ Failed to send';
-                    setTimeout(() => { btn.innerHTML = '📧 Email to Buyer'; btn.disabled = false; }, 3000);
+                    setTimeout(restore, 3000);
                 }
             } catch (e) {
-                btn.innerHTML = '❌ Failed';
-                setTimeout(() => { btn.innerHTML = '📧 Email to Buyer'; btn.disabled = false; }, 3000);
+                btn.textContent = '❌ Failed';
+                setTimeout(restore, 3000);
             }
         }
     </script>

@@ -38,7 +38,16 @@ func buildDateClause(from, to string, column string) (string, []interface{}) {
 		argIdx++
 	}
 	if to != "" {
-		clauses = append(clauses, fmt.Sprintf("%s <= $%d", column, argIdx))
+		// Every column this clause is built against is a timestamp, while `to` is a calendar
+		// date from a date picker. Comparing `timestamp <= '2026-08-14'` compares against
+		// midnight at the START of that day, so a report filtered up to the 14th silently
+		// excluded everything recorded during the 14th: a sale made that afternoon vanished from
+		// a 1-14 August range, and the expenses page's own month-to-date tiles - which pass
+		// today as `to` - omitted every expense timestamped after midnight today. Comparing
+		// against the start of the following day instead makes the end date inclusive of its
+		// whole day, which is what selecting it means. The cast keeps the parameter a date, so
+		// the arithmetic is date arithmetic rather than string concatenation.
+		clauses = append(clauses, fmt.Sprintf("%s < ($%d::date + 1)", column, argIdx))
 		args = append(args, to)
 		argIdx++
 	}

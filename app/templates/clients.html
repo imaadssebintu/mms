@@ -18,7 +18,7 @@
                 <i
                     class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] group-focus-within:text-indigo-500 transition-colors"></i>
                 <input type="text" id="clientSearchInput" placeholder="Search by name or phone..."
-                    class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/5 transition-all outline-none shadow-sm">
+                    class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-colors outline-none shadow-sm">
             </div>
             <button onclick="openClientModal()"
                 class="px-4 py-2 premium-gradient text-white text-[9px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center gap-2 whitespace-nowrap">
@@ -65,14 +65,20 @@
 
     <!-- Clients Table Section -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden min-h-[400px]">
-        <div class="overflow-x-auto">
+        <!-- The table scrolls horizontally below ~1024px with no hint that it does.
+             .table-scroll (declared once in the shell) paints edge shadows only while there is
+             content to scroll to - which works even where the browser draws 0px-wide overlay
+             scrollbars - gives this scroller a visible horizontal scrollbar, and pins the
+             actions column (actions-sticky) to its right edge, so the edit and delete controls
+             stay reachable at the width where the sidebar docks but the window is still narrow. -->
+        <div class="overflow-x-auto table-scroll">
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-white border-b border-slate-100">
                         <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest">Customer</th>
                         <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest">Contact Info</th>
                         <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-40">Location</th>
-                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right w-24">Actions</th>
+                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right w-24 actions-sticky">Actions</th>
                     </tr>
                 </thead>
                 <tbody id="clientsTableBody" class="divide-y divide-slate-50">
@@ -80,22 +86,14 @@
                 </tbody>
             </table>
 
-            <!-- Skeleton Loading State -->
-            <div id="clientLoadingIndicator" class="hidden py-6">
-                <div class="px-5 space-y-4">
-                    <div class="flex items-center gap-4 animate-pulse">
-                        <div class="h-4 bg-slate-50 rounded w-32"></div>
-                        <div class="h-4 bg-slate-50 rounded flex-1"></div>
-                        <div class="h-4 bg-slate-50 rounded w-24"></div>
-                        <div class="h-4 bg-slate-50 rounded w-16"></div>
-                    </div>
-                    <div class="flex items-center gap-4 animate-pulse opacity-60">
-                        <div class="h-4 bg-slate-50 rounded w-32"></div>
-                        <div class="h-4 bg-slate-50 rounded flex-1"></div>
-                        <div class="h-4 bg-slate-50 rounded w-24"></div>
-                        <div class="h-4 bg-slate-50 rounded w-16"></div>
-                    </div>
-                </div>
+            <!-- Finding 13: this used to be a sibling block with its own independent layout, so its
+                 bars lined up with none of the four real columns and the card jumped from 96px to
+                 428px when data arrived. Placeholder rows are now real <tr> elements injected into
+                 the real tbody (see showSkeletonRows); this element is only the "loading more"
+                 strip for page 2 and beyond. -->
+            <div id="clientLoadingIndicator" class="hidden py-4 flex items-center justify-center gap-2">
+                <i class="fas fa-circle-notch fa-spin text-[10px] text-indigo-400"></i>
+                <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Loading more</span>
             </div>
 
             <div id="noClientsMessage" class="hidden py-16 text-center">
@@ -125,68 +123,75 @@
                 <i class="fas fa-times"></i>
             </button>
         </div>
-        <div class="p-6 flex-1 overflow-y-auto sidebar-scrollbar">
+        <div class="px-6 pt-6 flex-1 overflow-y-auto sidebar-scrollbar">
             <form id="clientForm" class="space-y-5">
                 <input type="hidden" name="id" id="clientIdField">
 
                 <div class="space-y-1">
                     <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Full Name *</label>
                     <input type="text" name="name" id="clientNameField" required placeholder="Enter full name"
-                        class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
+                        class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
                     <div class="space-y-1">
                         <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Phone *</label>
                         <input type="text" name="phone" id="clientPhoneField" required placeholder="e.g. 077..."
-                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
+                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                     </div>
                     <div class="space-y-1">
                         <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Email</label>
                         <input type="email" name="email" id="clientEmailField" placeholder="email@example.com"
-                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
+                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                     </div>
                 </div>
 
                 <div class="space-y-1">
                     <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Address / Location</label>
                     <input type="text" name="address" id="clientAddressField" placeholder="Street, City, Region"
-                        class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
+                        class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                 </div>
 
                 <div class="space-y-1">
                     <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Notes</label>
                     <textarea name="notes" id="clientNotesField" rows="3" placeholder="Additional information..."
-                        class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all resize-none"></textarea>
+                        class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all resize-none"></textarea>
                 </div>
 
-                <div id="deleteConfirmArea" class="hidden pt-3 border-t border-red-100">
+                <!-- Finding 33 (same root cause as the vehicles modal): the action row and the delete
+                     confirmation sat at the natural end of a scrolling body, so revealing the
+                     confirmation on a short viewport pushed DELETE CLIENT below the fold. Both now
+                     live in a footer stuck to the bottom of the scrollport, so they are on screen
+                     whatever the viewport height. -->
+                <div class="sticky bottom-0 -mx-6 px-6 py-4 bg-white border-t border-slate-100 space-y-3">
+                <div id="deleteConfirmArea" class="hidden">
                     <p class="text-[10px] font-bold text-rose-600 uppercase tracking-widest mb-3">
                         <i class="fas fa-exclamation-triangle mr-1"></i> Are you sure? This cannot be undone.
                     </p>
                     <div class="flex items-center gap-3">
                         <button type="button" onclick="cancelDelete()"
-                            class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">
+                            class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all active:scale-95">
                             Cancel
                         </button>
-                        <button type="button" onclick="confirmDelete()"
-                            class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-700 uppercase transition-all flex items-center justify-center gap-2">
+                        <button type="button" id="confirmClientDeleteBtn" onclick="confirmDelete()"
+                            class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-700 uppercase transition-all active:scale-95 flex items-center justify-center gap-2">
                             <i class="fas fa-trash"></i>
                             Delete Client
                         </button>
                     </div>
                 </div>
 
-                <div class="flex items-center gap-3 pt-2">
+                <div class="flex items-center gap-3">
                     <button type="button" onclick="closeClientModal()"
-                        class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">
+                        class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all active:scale-95">
                         Cancel
                     </button>
                     <button type="submit" id="clientSubmitBtn"
-                        class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-slate-900 hover:bg-slate-800 uppercase shadow-lg transition-all flex items-center justify-center gap-2">
+                        class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white premium-gradient hover:opacity-90 uppercase shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2">
                         <i class="fas fa-plus"></i>
                         <span id="clientSubmitText">Create Client</span>
                     </button>
+                </div>
                 </div>
             </form>
         </div>
@@ -194,7 +199,10 @@
 </div>
 
 <!-- Toast Notification -->
-<div id="toast" class="fixed top-6 right-6 z-[200] hidden">
+<!-- The toast must sit above every modal on this page: at z-[200] a failure raised while a
+     modal was open was composited beneath the modal's own backdrop-blur scrim, leaving the
+     only feedback illegible. -->
+<div id="toast" class="fixed top-20 right-6 z-[10001] hidden">
     <div id="toastInner" class="px-5 py-3 rounded-xl shadow-2xl border flex items-center gap-3 min-w-[280px] overflow-hidden relative">
         <i id="toastIcon" class="fas fa-check-circle text-sm shrink-0"></i>
         <span id="toastMessage" class="text-[11px] font-black uppercase tracking-widest flex-1"></span>
@@ -211,6 +219,40 @@
     let isDeleteMode = false;
     let currentClientId = null;
 
+    // Row markup is assembled as a string, so every value that comes from the database has to
+    // be escaped before it is interpolated - both inside text nodes and inside the title
+    // attributes added below for finding 37. Without this a name containing a quote or an angle
+    // bracket would break out of its attribute.
+    function escapeHtml(value) {
+        return String(value === null || value === undefined ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    // Finding 13: placeholder rows are real <tr> elements in the real tbody so they inherit the
+    // table's own column widths. The 36px shell is the measured height of this table's tallest
+    // cell content - the 36px avatar well in the Customer column - so the row keeps its 61px
+    // height when the data replaces the placeholder.
+    function showSkeletonRows(tbody, columns, rows) {
+        clearSkeletonRows(tbody);
+        let html = '';
+        for (let r = 0; r < rows; r++) {
+            html += '<tr data-skeleton="1" class="animate-pulse' + (r ? ' opacity-60' : '') + '">';
+            for (let c = 0; c < columns; c++) {
+                html += '<td class="px-5 py-3"><div class="h-9 flex items-center"><div class="h-4 w-full rounded bg-slate-100"></div></div></td>';
+            }
+            html += '</tr>';
+        }
+        tbody.insertAdjacentHTML('beforeend', html);
+    }
+
+    function clearSkeletonRows(tbody) {
+        tbody.querySelectorAll('tr[data-skeleton]').forEach(function (row) { row.remove(); });
+    }
+
     const tableBody = document.getElementById('clientsTableBody');
     const loadingIndicator = document.getElementById('clientLoadingIndicator');
     const loadMoreTrigger = document.getElementById('loadMoreTrigger');
@@ -218,67 +260,89 @@
     const searchInput = document.getElementById('clientSearchInput');
     const modal = document.getElementById('clientModal');
 
+    // Client names, phone numbers, e-mail addresses and addresses are free text that any
+    // operator can save, and the row below reaches the DOM through innerHTML, so an entry
+    // holding <img src=x onerror=...> was parsed as markup instead of shown as text. A
+    // client name also travels to the expense ledger's asset badge and to the dashboard
+    // receivables table, so one saved value could execute on three pages. Encode the five
+    // characters that can end an attribute or open a tag before interpolating stored text.
     async function fetchClients(reset = false) {
         if (loading || (!hasMore && !reset)) return;
         if (reset) { page = 1; hasMore = true; tableBody.innerHTML = ''; noClientsMessage.classList.add('hidden'); }
 
         loading = true;
-        if (page === 1) loadingIndicator.classList.remove('hidden');
+        // Finding 13: first load shows placeholder rows inside the real table so the columns and
+        // the row height match the data that replaces them; later pages show a "loading more"
+        // strip below the table instead.
+        if (page === 1) { showSkeletonRows(tableBody, 4, 2); } else { loadingIndicator.classList.remove('hidden'); }
 
         try {
             const response = await fetch(`/api/clients?page=${page}&search=${encodeURIComponent(searchTerm)}`);
             if (!response.ok) throw new Error('Failed to fetch clients');
             const data = await response.json();
 
+            // Finding 35: a search that matches nothing returns {"clients":null}, and calling
+            // .forEach on null threw here - after the total tile had been zeroed but before the
+            // other three were written and before the empty state could be revealed. The result
+            // was a blank void reading TOTAL 0 against a stale WITH CONTACT 6 / ADDRESS 5 /
+            // ACTIVE 7, with hasMore still true so the observer fired the request again.
+            const clients = data.clients || [];
+
             if (page === 1 && data.total !== undefined) {
                 document.getElementById('stat-total-clients').textContent = data.total;
                 let withContact = 0, withAddress = 0;
-                data.clients.forEach(c => { if (c.phone || c.email) withContact++; if (c.address || c.location) withAddress++; });
+                clients.forEach(c => { if (c.phone || c.email) withContact++; if (c.address || c.location) withAddress++; });
                 document.getElementById('stat-with-contact').textContent = withContact;
                 document.getElementById('stat-with-address').textContent = withAddress;
                 document.getElementById('stat-active-clients').textContent = data.total;
             }
 
-            if (data.clients && data.clients.length > 0) {
-                data.clients.forEach(client => {
+            if (clients.length > 0) {
+                clients.forEach(client => {
                     const row = document.createElement('tr');
                     row.className = "group hover:bg-slate-50/80 transition-all duration-200 border-b border-slate-50 last:border-0";
                     row.innerHTML = `
+                        <!-- Finding 37: a long name plus a long address made this row 130px against a
+                             normal 61px, because the address wrapped to seven lines inside a fixed
+                             160px column while the 670px Customer column sat mostly empty, and the
+                             truncated e-mail carried no tooltip. Every value is now a single
+                             truncating line with a title attribute holding the full text, and the
+                             icon wells no longer shrink, so every row keeps the same height. -->
                         <td class="px-5 py-3">
-                            <div class="flex items-center gap-3">
-                                <div class="w-9 h-9 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-500 text-sm">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-9 h-9 shrink-0 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-500 text-sm">
                                     <i class="fas fa-user"></i>
                                 </div>
-                                <div class="flex flex-col">
-                                    <span class="text-[10px] font-black text-slate-900 leading-tight uppercase tracking-tight">${client.name}</span>
-                                    <span class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">ID: #${client.id.toString().slice(-4)}</span>
+                                <div class="flex flex-col min-w-0">
+                                    <span title="${escapeHtml(client.name)}" class="text-[10px] font-black text-slate-900 leading-tight uppercase tracking-tight truncate max-w-[9rem] sm:max-w-[14rem] lg:max-w-[20rem] xl:max-w-[28rem]">${escapeHtml(client.name)}</span>
+                                    <span class="text-[8px] font-bold text-slate-400 uppercase tracking-widest mt-0.5 whitespace-nowrap">ID: #${escapeHtml(String(client.id).slice(-4))}</span>
                                 </div>
                             </div>
                         </td>
                         <td class="px-5 py-3">
-                            <div class="flex flex-col gap-1">
-                                <div class="flex items-center gap-1.5">
-                                    <i class="fas fa-phone text-[8px] text-slate-300"></i>
-                                    <span class="text-[10px] font-bold text-slate-700">${client.phone || 'N/A'}</span>
+                            <div class="flex flex-col gap-1 min-w-0">
+                                <div class="flex items-center gap-1.5 min-w-0">
+                                    <i class="fas fa-phone text-[8px] text-slate-300 shrink-0"></i>
+                                    <span class="text-[10px] font-bold text-slate-700 whitespace-nowrap">${escapeHtml(client.phone || 'N/A')}</span>
                                 </div>
-                                ${client.email ? `<div class="flex items-center gap-1.5">
-                                    <i class="fas fa-envelope text-[8px] text-slate-300"></i>
-                                    <span class="text-[9px] font-bold text-slate-400 truncate max-w-[180px]">${client.email}</span>
+                                ${client.email ? `<div class="flex items-center gap-1.5 min-w-0">
+                                    <i class="fas fa-envelope text-[8px] text-slate-300 shrink-0"></i>
+                                    <span title="${escapeHtml(client.email)}" class="text-[9px] font-bold text-slate-400 truncate max-w-[8rem] sm:max-w-[11rem] lg:max-w-[15rem]">${escapeHtml(client.email)}</span>
                                 </div>` : ''}
                             </div>
                         </td>
                         <td class="px-5 py-3">
-                            <div class="flex items-center gap-2">
-                                <i class="fas fa-location-dot text-[9px] text-slate-300"></i>
-                                <span class="text-[10px] font-bold text-slate-500">${client.address || client.location || 'N/A'}</span>
+                            <div class="flex items-center gap-2 min-w-0">
+                                <i class="fas fa-location-dot text-[9px] text-slate-300 shrink-0"></i>
+                                <span title="${escapeHtml(client.address || client.location || 'N/A')}" class="text-[10px] font-bold text-slate-500 truncate max-w-[7rem] sm:max-w-[9rem] lg:max-w-[12rem]">${escapeHtml(client.address || client.location || 'N/A')}</span>
                             </div>
                         </td>
-                        <td class="px-5 py-3 text-right">
+                        <td class="px-5 py-3 text-right actions-sticky">
                             <div class="flex justify-end gap-1.5 transition-all duration-300">
-                                <button onclick="editClient('${client.id}')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-500 rounded-lg transition-all shadow-sm">
+                                <button onclick="editClient('${client.id}')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-500 rounded-lg transition-all shadow-sm active:scale-95">
                                     <i class="fas fa-edit text-[9px]"></i>
                                 </button>
-                                <button onclick="deleteClient('${client.id}')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-500 rounded-lg transition-all shadow-sm">
+                                <button onclick="deleteClient('${client.id}')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-500 rounded-lg transition-all shadow-sm active:scale-95">
                                     <i class="fas fa-trash text-[9px]"></i>
                                 </button>
                             </div>
@@ -294,8 +358,14 @@
             } else {
                 hasMore = false;
             }
-        } catch (error) { console.error('Error:', error); }
-        finally { loading = false; loadingIndicator.classList.add('hidden'); }
+        } catch (error) {
+            // A failure used to leave hasMore true, so the infinite-scroll observer kept
+            // re-requesting a failing endpoint while the table stayed silently blank.
+            console.error('Clients load failed:', error);
+            hasMore = false;
+            if (page === 1) showToast('Could not load clients. Please retry.', 'error');
+        }
+        finally { loading = false; clearSkeletonRows(tableBody); loadingIndicator.classList.add('hidden'); }
     }
 
     // Modal Functions
@@ -314,19 +384,52 @@
         document.getElementById('clientSubmitBtn').classList.remove('hidden');
         document.getElementById('clientSubmitBtn').style.display = '';
 
-        modal.classList.remove('hidden');
-        requestAnimationFrame(() => {
-            modal.classList.add('opacity-100');
-            modal.children[0].classList.remove('scale-95', 'translate-y-4');
-            modal.children[0].classList.add('scale-100', 'translate-y-0');
+        openModalShell(modal);
+    }
+
+    // Findings 76, 77 and 78: the three open paths each applied the open classes inside a bare
+    // requestAnimationFrame and the close path left an untracked 300ms timer behind. Closing
+    // during that frame let a deferred callback re-apply opacity-100 and scale-100 AFTER the
+    // close had reset them, stranding a hidden modal in its open visual state (77); reopening
+    // during the 300ms window let a stale timer hide a modal that was open again (76), and once
+    // that happened the entry transition never ran again (78). Both the frame request and the
+    // close timer are now tracked per modal and cancelled on the opposite transition.
+    function openModalShell(m) {
+        clearTimeout(m._closeTimer);
+        m._closeTimer = null;
+        const card = m.children[0];
+        // Start from the closed visual state even if a close was mid-flight, so the 300ms entry
+        // transition always has something to animate from.
+        m.classList.remove('opacity-100');
+        card.classList.remove('scale-100', 'translate-y-0');
+        card.classList.add('scale-95', 'translate-y-4');
+        m.classList.remove('hidden');
+        void card.offsetWidth;
+        cancelAnimationFrame(m._openRaf);
+        m._openRaf = requestAnimationFrame(() => {
+            m._openRaf = null;
+            m.classList.add('opacity-100');
+            card.classList.remove('scale-95', 'translate-y-4');
+            card.classList.add('scale-100', 'translate-y-0');
         });
     }
 
+    function closeModalShell(m) {
+        cancelAnimationFrame(m._openRaf);
+        m._openRaf = null;
+        const card = m.children[0];
+        m.classList.remove('opacity-100');
+        card.classList.remove('scale-100', 'translate-y-0');
+        card.classList.add('scale-95', 'translate-y-4');
+        clearTimeout(m._closeTimer);
+        m._closeTimer = setTimeout(() => {
+            m.classList.add('hidden');
+            m._closeTimer = null;
+        }, 300);
+    }
+
     function closeClientModal() {
-        modal.classList.remove('opacity-100');
-        modal.children[0].classList.remove('scale-100', 'translate-y-0');
-        modal.children[0].classList.add('scale-95', 'translate-y-4');
-        setTimeout(() => modal.classList.add('hidden'), 300);
+        closeModalShell(modal);
     }
 
     async function editClient(id) {
@@ -355,12 +458,7 @@
             document.getElementById('clientSubmitBtn').classList.remove('hidden');
             document.getElementById('clientSubmitBtn').style.display = '';
 
-            modal.classList.remove('hidden');
-            requestAnimationFrame(() => {
-                modal.classList.add('opacity-100');
-                modal.children[0].classList.remove('scale-95', 'translate-y-4');
-                modal.children[0].classList.add('scale-100', 'translate-y-0');
-            });
+            openModalShell(modal);
         } catch (err) {
             console.error(err);
             showToast('Failed to load client data', 'error');
@@ -370,6 +468,12 @@
     function deleteClient(id) {
         currentClientId = id;
         isDeleteMode = true;
+        // Finding 48 (same root cause as the receivables page): without this, an edit earlier in
+        // the session left isEditMode true, so cancelling this confirmation re-presented an
+        // "Edit Client" modal armed against the DELETE target with every field still disabled -
+        // and a save from there would PUT a FormData missing all of them.
+        isEditMode = false;
+        document.getElementById('clientIdField').value = id;
         // Reject a non-OK response before the body is consumed. Without this check a 401 or
         // 404 error object was treated as a Client record and the delete modal opened blank,
         // still armed against currentClientId. This mirrors editClient above.
@@ -392,12 +496,7 @@
             document.querySelectorAll('#clientForm input, #clientForm textarea').forEach(el => el.disabled = true);
             document.getElementById('deleteConfirmArea').classList.remove('hidden');
 
-            modal.classList.remove('hidden');
-            requestAnimationFrame(() => {
-                modal.classList.add('opacity-100');
-                modal.children[0].classList.remove('scale-95', 'translate-y-4');
-                modal.children[0].classList.add('scale-100', 'translate-y-0');
-            });
+            openModalShell(modal);
         }).catch(err => {
             console.error(err);
             showToast('Failed to load client data', 'error');
@@ -406,10 +505,16 @@
 
     function cancelDelete() {
         isDeleteMode = false;
+        // Undo the whole delete presentation BEFORE deciding whether to stay open or close.
+        // Doing it only in the isEditMode branch left a closed modal still carrying delete-mode
+        // state - confirmation strip revealed, submit button hidden, fields disabled - which is
+        // the orphaned-state class of defect reported as finding 77. The modal title is not reset
+        // here because all three open paths write it unconditionally.
+        document.getElementById('deleteConfirmArea').classList.add('hidden');
+        document.getElementById('clientSubmitBtn').classList.remove('hidden');
+        document.getElementById('clientSubmitBtn').style.display = '';
+        document.querySelectorAll('#clientForm input, #clientForm textarea').forEach(el => el.disabled = false);
         if (isEditMode) {
-            document.getElementById('deleteConfirmArea').classList.add('hidden');
-            document.getElementById('clientSubmitBtn').classList.remove('hidden');
-            document.getElementById('clientSubmitBtn').style.display = '';
             document.getElementById('clientModalTitle').textContent = 'Edit Client';
             document.getElementById('clientModalSubtitle').textContent = 'Modify customer profile details';
             document.getElementById('clientSubmitText').textContent = 'Save Changes';
@@ -419,8 +524,22 @@
         }
     }
 
+    // Guards the destructive confirm against a second click while the first request is still in
+    // flight. Without it a double-click sent two DELETEs for the same record: the first succeeded
+    // and the second failed, and the loser's response overwrote the success toast ~20ms later - so
+    // a delete that had worked was reported to the user as a failure.
+    let clientDeleteInFlight = false;
+
     async function confirmDelete() {
-        if (!currentClientId) return;
+        if (!currentClientId || clientDeleteInFlight) return;
+        clientDeleteInFlight = true;
+        const confirmBtn = document.getElementById('confirmClientDeleteBtn');
+        const originalConfirmText = confirmBtn ? confirmBtn.innerHTML : '';
+        if (confirmBtn) {
+            confirmBtn.disabled = true;
+            confirmBtn.classList.add('opacity-75', 'cursor-not-allowed');
+            confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Deleting...';
+        }
         try {
             const response = await fetch(`/api/clients/${currentClientId}`, { method: 'DELETE' });
             if (!response.ok) throw new Error('Failed to delete');
@@ -430,6 +549,13 @@
         } catch (err) {
             console.error(err);
             showToast('Failed to delete client', 'error');
+        } finally {
+            clientDeleteInFlight = false;
+            if (confirmBtn) {
+                confirmBtn.disabled = false;
+                confirmBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                confirmBtn.innerHTML = originalConfirmText;
+            }
         }
     }
 
@@ -468,15 +594,32 @@
                 fetchClients(true);
                 showToast(isEditMode ? 'Client updated successfully' : 'Client created successfully', 'success');
                 e.target.reset();
+                // The button must be restored on the success path too. It is shared by the
+                // create, edit and delete modes, and the spinner markup written above replaces
+                // its children - which removes the #clientSubmitText node that every later
+                // open of this modal writes to. Leaving it that way meant one save killed the
+                // whole page: + ADD CLIENT did nothing at all, and the edit and delete icons
+                // threw "Cannot set properties of null" and reported "Failed to load client
+                // data" even though their request had returned 200.
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
             } else {
                 const err = await response.json();
                 showToast(err.error || 'Operation failed', 'error');
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = originalText;
             }
         } catch (err) {
             console.error(err);
             showToast('Operation failed', 'error');
+        } finally {
+            // Restore on every outcome, success included. The spinner markup written above
+            // replaced this button's contents, destroying <span id="clientSubmitText"> with it,
+            // and the original markup was only restored on the two failure paths. After one
+            // SUCCESSFUL create or update this page was therefore finished: the span was gone
+            // for the rest of the session, so every later open of the modal - and the next edit
+            // or delete - wrote to a node that no longer existed and threw "Cannot set
+            // properties of null" while showing a misleading "Failed to load client data", even
+            // though the GET had returned 200 with valid JSON. Restoring in finally covers every
+            // path, so a second mutation no longer needs a reload.
             submitBtn.disabled = false;
             submitBtn.innerHTML = originalText;
         }
@@ -489,6 +632,14 @@
         const toastIcon = document.getElementById('toastIcon');
         const toastMsg = document.getElementById('toastMessage');
         const toastProgress = document.getElementById('toastProgress');
+
+        // Finding 75: capture the arrival state BEFORE the class list is rebuilt below, which
+        // wipes toast-enter/toast-exit. Read afterwards, the toast-exit half of this test could
+        // never be true, so a toast handed over mid-exit would snap back from wherever the exit
+        // animation had carried it instead of sliding in cleanly.
+        const wasHidden = toast.classList.contains('hidden');
+        const wasExiting = toastInner.classList.contains('toast-exit');
+        const atRest = !wasHidden && !wasExiting;
 
         toastMsg.textContent = message;
 
@@ -503,26 +654,38 @@
             toastIcon.className = 'fas fa-exclamation-circle text-rose-500 text-sm shrink-0';
         }
 
-        // Reset and animate
+        // Finding 73: only _hideTimeout was cleared, never the inner 300ms timer that adds
+        // 'hidden'. A toast raised inside the previous one's exit window was therefore hidden
+        // ~150ms into its own 3500ms dwell - a real error notification simply vanished.
+        clearTimeout(toast._hideTimeout);
+        clearTimeout(toast._exitTimeout);
+
         toast.classList.remove('hidden');
         toastProgress.style.width = '100%';
         toastProgress.classList.remove('toast-progress');
-        toastInner.classList.remove('toast-enter', 'toast-exit');
+        toastInner.classList.remove('toast-exit');
 
         // Force reflow
         void toastProgress.offsetWidth;
-        void toastInner.offsetWidth;
 
-        toastInner.classList.add('toast-enter');
+        // Finding 75: replay the entry animation only when the toast is actually arriving. It
+        // used to be replayed unconditionally, throwing a toast that was already at rest back
+        // off the right edge of the viewport to slide in again.
+        if (!atRest) {
+            toastInner.classList.remove('toast-enter');
+            void toastInner.offsetWidth;
+            toastInner.classList.add('toast-enter');
+        }
         toastProgress.classList.add('toast-progress');
 
-        clearTimeout(toast._hideTimeout);
         toast._hideTimeout = setTimeout(() => {
             toastInner.classList.remove('toast-enter');
             toastInner.classList.add('toast-exit');
-            setTimeout(() => {
+            toast._exitTimeout = setTimeout(() => {
                 toast.classList.add('hidden');
+                toastInner.classList.remove('toast-exit');
                 toastProgress.classList.remove('toast-progress');
+                toast._exitTimeout = null;
             }, 300);
         }, 3500);
     }

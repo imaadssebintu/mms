@@ -15,13 +15,22 @@
         </div>
         <div class="flex items-center gap-2">
             <div class="relative group w-full md:w-72">
+                <!-- The focus accent is the brand indigo, not rose: rose is this system's error
+                     and destructive hue (the error panel below and the row delete control both
+                     use it), and after the accent rule and primary button were brought onto the
+                     brand gradient this input was the only thing on the page still answering in
+                     the old colour. The ring alpha is raised from 5% so the focused state is
+                     actually perceivable - the author outline is transparent, which left the
+                     border as the only cue. -->
                 <i
-                    class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] group-focus-within:text-rose-500 transition-colors"></i>
-                <!-- maxlength matches the 200-byte search bound the API enforces, so an over-long
-                     term is stopped at the input instead of returning 400 and painting the error panel. -->
+                    class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] group-focus-within:text-indigo-500 transition-colors"></i>
+                <!-- maxlength matches the 200-character search bound the API enforces, so an over-long
+                     term is stopped at the input instead of returning 400 and painting the error panel.
+                     Both sides count characters: the API bounds runes, not bytes, so multibyte terms
+                     this box accepts are never rejected as a service failure. -->
                 <input type="text" id="expenseSearchInput" placeholder="Filter by category or details..."
                     maxlength="200"
-                    class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 placeholder:text-slate-400 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/5 transition-all outline-none shadow-sm">
+                    class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-colors outline-none shadow-sm">
             </div>
             <button onclick="openExpenseModal()"
                 class="px-4 py-2 premium-gradient text-white text-[9px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center gap-2 whitespace-nowrap">
@@ -33,42 +42,55 @@
     <!-- Stats Bar -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center text-sm"><i
+            <div class="w-9 h-9 shrink-0 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center text-sm"><i
                     class="fas fa-money-bill-transfer"></i></div>
-            <div>
+            <div class="min-w-0">
                 <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-tight">MTD Spend</p>
-                <p class="text-xs font-black text-slate-900 leading-none" id="stat-mtd-spend">--</p>
+                <p class="text-xs font-black text-slate-900 leading-none truncate" id="stat-mtd-spend">--</p>
             </div>
         </div>
         <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center text-sm"><i
+            <div class="w-9 h-9 shrink-0 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center text-sm"><i
                     class="fas fa-screwdriver-wrench"></i></div>
-            <div>
+            <div class="min-w-0">
                 <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-tight">Maintenance</p>
-                <p class="text-xs font-black text-slate-900 leading-none" id="stat-maintenance">--</p>
+                <p class="text-xs font-black text-slate-900 leading-none truncate" id="stat-maintenance">--</p>
             </div>
         </div>
         <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-500 flex items-center justify-center text-sm"><i
+            <div class="w-9 h-9 shrink-0 rounded-xl bg-indigo-50 text-indigo-500 flex items-center justify-center text-sm"><i
                     class="fas fa-gears"></i></div>
-            <div>
+            <div class="min-w-0">
                 <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-tight">Operations</p>
-                <p class="text-xs font-black text-slate-900 leading-none" id="stat-ops">--</p>
+                <p class="text-xs font-black text-slate-900 leading-none truncate" id="stat-ops">--</p>
             </div>
         </div>
         <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-slate-50 text-slate-500 flex items-center justify-center text-sm"><i
+            <div class="w-9 h-9 shrink-0 rounded-xl bg-slate-50 text-slate-500 flex items-center justify-center text-sm"><i
                     class="fas fa-receipt"></i></div>
-            <div>
+            <div class="min-w-0">
                 <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-tight">Transactions</p>
-                <p class="text-xs font-black text-slate-900 leading-none" id="stat-count">--</p>
+                <p class="text-xs font-black text-slate-900 leading-none truncate" id="stat-count">--</p>
             </div>
         </div>
     </div>
 
     <!-- Expenses Table Section -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden min-h-[400px]">
-        <div class="overflow-x-auto">
+        <!-- The table scrolls horizontally at narrow widths with no hint that it does.
+             .table-scroll (declared once in the shell) paints edge shadows only while there is
+             content to scroll to - which works even where the browser draws 0px-wide overlay
+             scrollbars - gives the scroller a visible horizontal scrollbar, and pins the actions
+             column (actions-sticky, below) to its right edge, because between 1024px and roughly
+             1200px the sidebar docks while the window is still narrow and the table overflows by
+             ~170px, which put the edit and delete buttons off-screen with nothing on screen to
+             suggest the table could be scrolled at all. -->
+        <!-- Announces the outcome of every ledger request to assistive technology, which
+             otherwise had no signal at all: rows, an empty state and the error panel were all
+             swapped in silently. tabindex="-1" lets the recovery path put keyboard focus back on
+             the data after the error panel - and the Retry button inside it - is removed. -->
+        <div id="expensesStatus" class="sr-only" role="status" aria-live="polite"></div>
+        <div id="expensesTableScroll" tabindex="-1" class="overflow-x-auto table-scroll focus:outline-none">
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-white border-b border-slate-100">
@@ -84,7 +106,7 @@
                         <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-32">Amount
                         </th>
                         <th
-                            class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right w-20">
+                            class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right w-20 actions-sticky">
                             Actions</th>
                     </tr>
                 </thead>
@@ -93,33 +115,14 @@
                 </tbody>
             </table>
 
-            <!-- Skeleton Loading State -->
-            <div id="loadingIndicator" class="hidden">
-                <table class="w-full text-left border-collapse">
-                    <tbody class="divide-y divide-slate-50">
-                        <tr class="animate-pulse">
-                            <td class="px-5 py-6 w-24">
-                                <div class="h-3 bg-slate-100 rounded-lg w-16"></div>
-                                <div class="h-2 bg-slate-50 rounded-lg w-12 mt-2"></div>
-                            </td>
-                            <td class="px-5 py-6 w-28">
-                                <div class="h-4 bg-slate-100 rounded-full w-20"></div>
-                            </td>
-                            <td class="px-5 py-6">
-                                <div class="h-3 bg-slate-100 rounded-lg w-48"></div>
-                            </td>
-                            <td class="px-5 py-6 w-28">
-                                <div class="h-3 bg-slate-100 rounded-lg w-20"></div>
-                            </td>
-                            <td class="px-5 py-6 w-32">
-                                <div class="h-3 bg-slate-100 rounded-lg w-24"></div>
-                            </td>
-                            <td class="px-5 py-6 w-20 text-right">
-                                <div class="h-7 w-7 bg-slate-100 rounded-lg ml-auto"></div>
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
+            <!-- Finding 13: this used to be a SECOND <table> alongside the real one, with its own
+                 independent auto layout, so its bars lined up with none of the six real columns
+                 (Description +22px, Actions -34px) and the row stood 76px against the real 53px.
+                 Placeholder rows are now real <tr> elements injected into the real tbody (see
+                 showSkeletonRows); this element is only the "loading more" strip for page 2+. -->
+            <div id="loadingIndicator" class="hidden py-4 flex items-center justify-center gap-2">
+                <i class="fas fa-circle-notch fa-spin text-[10px] text-indigo-400"></i>
+                <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Loading more</span>
             </div>
 
             <div id="noDataMessage" class="hidden py-16 text-center animate-zoom-in">
@@ -158,59 +161,84 @@
 
 <!-- Record Expense Modal -->
 <div id="expenseModal"
-    class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[9999] hidden flex items-center justify-center p-4 transition-all duration-300 opacity-0">
+    class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[100] hidden flex items-center justify-center p-4 transition-all duration-300 opacity-0">
     <div
         class="bg-white rounded-2xl w-full max-w-lg max-h-[90vh] shadow-2xl overflow-hidden flex flex-col transform scale-95 transition-all duration-300">
         <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/30">
             <div class="flex flex-col gap-0.5">
-                <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Record Expenditure</h3>
-                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Authorized financial
+                <!-- These two carried no id, so the scripts reached for them with
+                     `.px-6.py-5.border-b h3|span` - a selector that also matches the asset-selector
+                     modal's header and only worked by document order. Stable ids instead. -->
+                <h3 id="expenseModalTitle" class="text-sm font-black text-slate-900 uppercase tracking-widest">Record Expenditure</h3>
+                <span id="expenseModalSubtitle" class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Authorized financial
                     outflow registration</span>
             </div>
             <button onclick="closeExpenseModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
                 <i class="fas fa-times"></i>
             </button>
         </div>
-        <div class="p-6 flex-1 overflow-y-auto sidebar-scrollbar">
+        <div class="px-6 pt-6 flex-1 overflow-y-auto sidebar-scrollbar">
             <form id="expenseForm" class="space-y-5">
                 <div class="grid grid-cols-2 gap-4">
                     <div class="space-y-1 col-span-2 sm:col-span-1">
                         <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Transaction Date
                             *</label>
                         <input type="date" name="date" required
-                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
+                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                     </div>
                     <div class="space-y-1 col-span-2 sm:col-span-1">
                         <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Budget Category
                             *</label>
                         <select name="category" required
-                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all bg-white">
+                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all bg-white">
                             <option value="Maintenance">Maintenance</option>
                             <option value="Fuel">Fuel</option>
                             <option value="Insurance">Insurance</option>
                             <option value="Marketing">Marketing</option>
                             <option value="Salary">Salary</option>
                             <option value="General">General Operations</option>
+                            <!-- A record whose category is empty is legitimate: the column is nullable and
+                                 the list reads it back as an empty string. With no option carrying that
+                                 value the edit form fell back to "General", so merely opening such a
+                                 record and saving it silently reclassified it as General Operations. This
+                                 option holds the empty value, so the form shows what is actually stored
+                                 and saving round-trips it unchanged. It is deliberately last and hidden:
+                                 last so a form reset still selects Maintenance for a new record (and so
+                                 it is not a placeholder label option, which is what would make the
+                                 required rule reject the stored value the operator did not choose), and
+                                 hidden so an empty category can never be picked for a new record - the
+                                 only way to hold it is to already have it. Assigning a real category
+                                 stays available in the list, as the operator's explicit decision. -->
+                            <option value="" hidden>Unclassified</option>
                         </select>
                     </div>
                     <div class="space-y-1 col-span-2">
                         <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Financial
                             Description *</label>
                         <textarea name="description" required rows="3" placeholder="Detail the expenditure purpose..."
-                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all resize-none"></textarea>
+                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all resize-none"></textarea>
                     </div>
                     <div class="space-y-1 col-span-2 sm:col-span-1">
                         <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Outflow Amount (UGX)
                             *</label>
-                        <input type="number" name="amount" required placeholder="0"
-                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
+                        <!-- step, min and max mirror the amount column, numeric(15,2), and the rule the
+                             API enforces. Without a step the control's implicit step of 1 rejected every
+                             amount carrying cents, so an existing record could not be saved without
+                             altering its value; without a max the browser happily submitted a value beyond
+                             the column's range, which the database refused; and an expense is an outflow of
+                             money, so zero and negative figures - previously accepted in silence and
+                             rendered as "Ush 0" / "Ush -500" rows - are refused by the control as well as
+                             by the endpoint. -->
+                        <input type="number" name="amount" required placeholder="0" step="0.01" min="0.01"
+                            max="9999999999999.99"
+                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                     </div>
                     <div class="space-y-1 col-span-2 sm:col-span-1">
                         <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Asset / Relation
                             (Optional)</label>
                         <div class="relative group cursor-pointer" onclick="openAssetSelector()">
                             <input type="text" id="selectedAssetDisplay" readonly placeholder="Select Vehicle or Client"
-                                class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none cursor-pointer bg-white transition-all">
+                                class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none cursor-pointer bg-white transition-all">
                             <i
                                 class="fas fa-chevron-right absolute right-3 top-1/2 -translate-y-1/2 text-[10px] text-slate-300 group-hover:text-slate-500 transition-colors"></i>
                         </div>
@@ -219,33 +247,38 @@
                     </div>
                 </div>
 
-                <div id="expenseDeleteConfirmArea" class="hidden pt-3 border-t border-red-100">
-                    <p class="text-[10px] font-bold text-rose-600 uppercase tracking-widest mb-3">
-                        <i class="fas fa-exclamation-triangle mr-1"></i> Are you sure? This cannot be undone.
-                    </p>
+                <!-- Finding 33 (same root cause as the vehicles modal): the action row sat at the
+                     natural end of a scrolling body, so on a short viewport DISCARD and FINALIZE -
+                     and the delete confirmation that replaces them - opened below the fold. Finding
+                     11: the primary action was a flat slate-900 rather than the brand primitive. -->
+                <div class="sticky bottom-0 -mx-6 px-6 py-4 bg-white border-t border-slate-100">
+                    <div id="expenseDeleteConfirmArea" class="hidden mb-3">
+                        <p class="text-[10px] font-bold text-rose-600 uppercase tracking-widest mb-3">
+                            <i class="fas fa-exclamation-triangle mr-1"></i> Are you sure? This cannot be undone.
+                        </p>
+                        <div class="flex items-center gap-3">
+                            <button type="button" onclick="cancelExpenseDelete()"
+                                class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all active:scale-95">
+                                Cancel
+                            </button>
+                            <button type="button" id="confirmExpenseDeleteBtn" onclick="confirmExpenseDelete()"
+                                class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-700 uppercase transition-all active:scale-95 flex items-center justify-center gap-2">
+                                <i class="fas fa-trash"></i>
+                                Delete Expense
+                            </button>
+                        </div>
+                    </div>
                     <div class="flex items-center gap-3">
-                        <button type="button" onclick="cancelExpenseDelete()"
-                            class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">
-                            Cancel
+                        <button type="button" onclick="closeExpenseModal()"
+                            class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all active:scale-95">
+                            Discard
                         </button>
-                        <button type="button" onclick="confirmExpenseDelete()"
-                            class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-rose-600 hover:bg-rose-700 uppercase transition-all flex items-center justify-center gap-2">
-                            <i class="fas fa-trash"></i>
-                            Delete Expense
+                        <button type="submit"
+                            class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white premium-gradient hover:opacity-90 uppercase shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2">
+                            <i class="fas fa-plus"></i>
+                            Finalize Transaction
                         </button>
                     </div>
-                </div>
-
-                <div class="flex items-center gap-3 pt-2">
-                    <button type="button" onclick="closeExpenseModal()"
-                        class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">
-                        Discard
-                    </button>
-                    <button type="submit"
-                        class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-slate-900 hover:bg-slate-800 uppercase shadow-lg transition-all flex items-center justify-center gap-2">
-                        <i class="fas fa-plus"></i>
-                        Finalize Transaction
-                    </button>
                 </div>
             </form>
         </div>
@@ -254,7 +287,7 @@
 
 <!-- Asset Selection Modal -->
 <div id="assetSelectorModal"
-    class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[10000] hidden flex items-center justify-center p-4 transition-all duration-300 opacity-0">
+    class="fixed inset-0 bg-slate-900/40 backdrop-blur-sm z-[110] hidden flex items-center justify-center p-4 transition-all duration-300 opacity-0">
     <div
         class="bg-white rounded-2xl w-full max-w-md max-h-[80vh] shadow-2xl overflow-hidden flex flex-col transform scale-95 transition-all duration-300">
         <div class="px-6 py-4 border-b border-slate-100 flex flex-col gap-3 bg-slate-50/30">
@@ -276,7 +309,7 @@
             <div class="relative group">
                 <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-300 text-[10px]"></i>
                 <input type="text" id="assetSearchInput" placeholder="Filter Selection..."
-                    class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold placeholder:text-slate-300 focus:bg-white focus:border-indigo-500 outline-none transition-all">
+                    class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold placeholder:text-slate-300 focus:bg-white focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
             </div>
         </div>
         <div class="flex-1 overflow-y-auto sidebar-scrollbar p-2" id="assetListContainer">
@@ -299,15 +332,148 @@
     // the ledger was never re-queried and the search path never reached the stat refresh.
     let debounce;
 
+    // Every stored value this page paints reaches the DOM through innerHTML, so any text a
+    // user can save was parsed as markup rather than shown as text: a description holding
+    // <img src=x onerror=...> executed on every unfiltered visit of this page, same-origin
+    // with the session cookie and with no interaction at all. "<b>bold</b>" was consumed as
+    // markup and a <script> tag was silently swallowed instead of being displayed as the text
+    // the user actually typed. The API stores category and description verbatim, and the asset
+    // badge additionally carries a vehicle plate and a client name that are authored on other
+    // pages, so three separate stored values landed in this one sink. Encode the five
+    // characters that can end an attribute or open a tag before interpolating any stored value
+    // below - which also protects the title attributes added there; layout, classes and markup
+    // are authored here and are interpolated as before.
+    function escapeHtml(value) {
+        return String(value === null || value === undefined ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    // Finding 13: placeholder rows are real <tr> elements in the real tbody so they inherit the
+    // table's own column widths. The 28px shell is the measured height of this table's tallest
+    // cell content - the 28px action buttons - so the row keeps its 53px height when the data
+    // replaces the placeholder.
+    // The table lays out with `table-layout: auto`, so a placeholder built from full-width
+    // bars carries no intrinsic width and every column collapses to the narrower width
+    // declared on its <th>. The columns then jumped as much as 124px sideways the moment the
+    // real rows arrived. Each placeholder cell therefore mirrors the SHAPE of the real cell it
+    // stands in for - the date pill's width, the chip's max-width cap, and in particular the
+    // two 28px action squares - so the placeholder demands the same widths the data will.
+    const SKELETON_CELLS = [
+        // Timeline: the date pill, whose content is a fixed-format "Aug 15, 2026".
+        '<div class="h-7 flex items-center"><div class="h-[23.5px] w-[78px] rounded-lg bg-slate-100"></div></div>',
+        // Classification: the category chip.
+        '<div class="h-7 flex items-center"><div class="h-[22px] w-[88px] rounded-full bg-slate-100"></div></div>',
+        // Description: the one fluid column, so it absorbs the remaining width as it does live.
+        '<div class="h-7 flex items-center"><div class="h-4 w-full rounded bg-slate-100"></div></div>',
+        // Asset / Relation: the entity chip at its own max-width cap.
+        '<div class="h-7 flex items-center"><div class="h-[19.5px] w-[7rem] lg:w-[10rem] rounded-md bg-slate-100"></div></div>',
+        // Amount.
+        '<div class="h-7 flex items-center"><div class="h-4 w-[88px] rounded bg-slate-100"></div></div>',
+        // Actions: two 28px squares with the same gap, so this column reserves its real width.
+        '<div class="h-7 flex items-center justify-end gap-1.5"><div class="w-7 h-7 rounded-lg bg-slate-100"></div><div class="w-7 h-7 rounded-lg bg-slate-100"></div></div>'
+    ];
+
+    function showSkeletonRows(tbody, columns, rows) {
+        clearSkeletonRows(tbody);
+        let html = '';
+        for (let r = 0; r < rows; r++) {
+            html += '<tr data-skeleton="1" class="animate-pulse' + (r ? ' opacity-60' : '') + '">';
+            for (let c = 0; c < columns; c++) {
+                const align = c === columns - 1 ? ' text-right' : '';
+                html += '<td class="px-5 py-3' + align + '">' + (SKELETON_CELLS[c] || SKELETON_CELLS[2]) + '</td>';
+            }
+            html += '</tr>';
+        }
+        tbody.insertAdjacentHTML('beforeend', html);
+    }
+
+    // Finding 43: the value truncates inside its tile at narrow widths, so the full figure
+    // has to stay reachable as a tooltip. Every tile is written through here so none can be
+    // updated without also getting its title.
+    function setStat(id, text) {
+        const el = document.getElementById(id);
+        el.textContent = text;
+        el.title = text;
+    }
+
+    function clearSkeletonRows(tbody) {
+        tbody.querySelectorAll('tr[data-skeleton]').forEach(function (row) { row.remove(); });
+    }
+
+    // Findings 76/78: the open and close halves of the modal transition each schedule work -
+    // a requestAnimationFrame to add the open classes, and a 300ms timeout to re-hide the
+    // element once the exit transition has played. Neither was tracked, so reopening a modal
+    // mid-close let the stale timeout hide it again a moment later, and closing one mid-open
+    // let the stale frame re-apply the open classes over the close. Both handles are now held
+    // on the element and cancelled by whichever half runs next.
+    function openModalShell(m) {
+        clearTimeout(m._closeTimer);
+        m._closeTimer = null;
+        m.classList.remove('hidden');
+        // Re-assert the closed visual state before the frame that opens it, so a modal
+        // reopened part-way through its own close still plays the entry transition from the
+        // start instead of appearing instantly at its final position.
+        m.classList.remove('opacity-100');
+        const card = m.children[0];
+        card.classList.remove('scale-100', 'translate-y-0');
+        card.classList.add('scale-95', 'translate-y-4');
+        void card.offsetWidth;
+        cancelAnimationFrame(m._openRaf);
+        m._openRaf = requestAnimationFrame(function () {
+            m._openRaf = null;
+            m.classList.add('opacity-100');
+            card.classList.remove('scale-95', 'translate-y-4');
+            card.classList.add('scale-100', 'translate-y-0');
+        });
+    }
+
+    function closeModalShell(m) {
+        // Cancel a pending open frame FIRST, or it re-applies the open classes after this
+        // close has cleared them and leaves the wrapper stuck at opacity-100 over a hidden
+        // modal - the orphaned open-state styling reported on the sibling pages.
+        cancelAnimationFrame(m._openRaf);
+        m._openRaf = null;
+        m.classList.remove('opacity-100');
+        const card = m.children[0];
+        card.classList.remove('scale-100', 'translate-y-0');
+        card.classList.add('scale-95', 'translate-y-4');
+        clearTimeout(m._closeTimer);
+        m._closeTimer = setTimeout(function () {
+            m._closeTimer = null;
+            m.classList.add('hidden');
+        }, 300);
+    }
+
     const tableBody = document.getElementById('expensesTableBody');
     const loadingIndicator = document.getElementById('loadingIndicator');
     const loadMoreTrigger = document.getElementById('loadMoreTrigger');
     const noDataMessage = document.getElementById('noDataMessage');
     const errorMessage = document.getElementById('errorMessage');
     const searchInput = document.getElementById('expenseSearchInput');
+    const statusRegion = document.getElementById('expensesStatus');
+    const tableScroll = document.getElementById('expensesTableScroll');
+
+    // The four stat tiles ship showing "--" and must return to that when a request fails, so a
+    // failure cannot be read as a set of current figures.
+    const statTileIds = ['stat-mtd-spend', 'stat-maintenance', 'stat-ops', 'stat-count'];
+
+    function resetExpenseStats() {
+        statTileIds.forEach(function (id) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = '--';
+        });
+    }
 
     async function fetchExpenses(reset = false) {
         if (loading || (!hasMore && !reset)) return;
+        // Retrying from the error panel removes the focused Retry button from the document, so
+        // remember that this request began from the failure state and give focus somewhere
+        // meaningful once it succeeds.
+        const recoveringFromError = reset && !errorMessage.classList.contains('hidden');
         if (reset) {
             page = 1;
             hasMore = true;
@@ -320,7 +486,12 @@
         }
 
         loading = true;
-        if (page === 1) loadingIndicator.classList.remove('hidden');
+        // Finding 13: the first page shows placeholder ROWS inside the real table, so the
+        // placeholder inherits the real column widths and row height; later pages show the
+        // "Loading more" strip beneath the table instead, because the rows already on screen
+        // must not be replaced by placeholders while the next page is fetched.
+        if (page === 1) { showSkeletonRows(tableBody, 6, 2); }
+        else { loadingIndicator.classList.remove('hidden'); }
 
         try {
             const response = await fetch(`/api/expenses?page=${page}&search=${encodeURIComponent(searchTerm)}`);
@@ -329,9 +500,13 @@
 
             // Stats Update
             if (page === 1 && data.total !== undefined) {
-                document.getElementById('stat-count').textContent = data.total;
+                // Written through the same helper as the other three tiles so it also gains
+                // the full-text title attribute that makes a truncated figure readable.
+                setStat('stat-count', String(data.total));
                 refreshExpenseStats();
             }
+
+            clearSkeletonRows(tableBody);
 
             if (data.expenses && data.expenses.length > 0) {
                 data.expenses.forEach(expense => {
@@ -347,16 +522,23 @@
                         'General': 'bg-slate-50 text-slate-600 border-slate-100'
                     };
                     const catClass = categoryColors[expense.category] || categoryColors['General'];
+                    // A row whose category is NULL or empty - the schema permits both - used to
+                    // paint an empty 22x20 pill with no text in it. Such a row is a general
+                    // overhead, which is exactly what the "General" option on this page means,
+                    // so label it that way instead of rendering a blank chip.
+                    const catLabel = expense.category || 'General';
 
                     // Asset Badge Logic
                     let assetHtml = '<span class="text-[9px] font-black text-slate-300 uppercase italic">General</span>';
                     if (expense.car_id && expense.car_plate) {
-                        assetHtml = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-600 border border-indigo-100 text-[9px] font-black uppercase tracking-tight">
-                                        <i class="fas fa-car-side text-[8px]"></i> ${expense.car_plate}
+                        // Without whitespace-nowrap and a cap the chip stacked one word
+                        // per line and ballooned the row from 53px to as much as 180px.
+                        assetHtml = `<span title="${escapeHtml(expense.car_plate)}" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-600 border border-indigo-100 text-[9px] font-black uppercase tracking-tight whitespace-nowrap max-w-[7rem] lg:max-w-[10rem]">
+                                        <i class="fas fa-car-side text-[8px] shrink-0"></i> <span class="truncate">${escapeHtml(expense.car_plate)}</span>
                                      </span>`;
                     } else if (expense.client_id && expense.client_name) {
-                        assetHtml = `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-600 border border-emerald-100 text-[9px] font-black uppercase tracking-tight">
-                                        <i class="fas fa-user text-[8px]"></i> ${expense.client_name}
+                        assetHtml = `<span title="${escapeHtml(expense.client_name)}" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-600 border border-emerald-100 text-[9px] font-black uppercase tracking-tight whitespace-nowrap max-w-[7rem] lg:max-w-[10rem]">
+                                        <i class="fas fa-user text-[8px] shrink-0"></i> <span class="truncate">${escapeHtml(expense.client_name)}</span>
                                      </span>`;
                     }
 
@@ -367,21 +549,21 @@
                             </span>
                         </td>
                         <td class="px-5 py-3">
-                            <span class="px-2.5 py-1 rounded-full text-[8px] font-black uppercase tracking-tight border ${catClass}">${expense.category}</span>
+                            <span class="inline-block whitespace-nowrap px-2.5 py-1 rounded-full text-[8px] font-black uppercase tracking-tight border ${catClass}">${escapeHtml(catLabel)}</span>
                         </td>
                         <td class="px-5 py-3">
-                            <span class="text-[10px] font-black text-slate-700 uppercase tracking-wide truncate block max-w-xs">${expense.description}</span>
+                            <span title="${escapeHtml(expense.description)}" class="text-[10px] font-black text-slate-700 uppercase tracking-wide truncate block max-w-[12rem] lg:max-w-[20rem] xl:max-w-[28rem] 2xl:max-w-[40rem]">${escapeHtml(expense.description)}</span>
                         </td>
                         <td class="px-5 py-3">${assetHtml}</td>
                         <td class="px-5 py-3">
-                            <span class="text-[10px] font-black text-rose-600 tracking-tight">Ush ${expense.amount.toLocaleString()}</span>
+                            <span title="Ush ${escapeHtml(Number(expense.amount || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }))}" class="text-[10px] font-black text-rose-600 tracking-tight whitespace-nowrap">Ush ${Number(expense.amount || 0).toLocaleString(undefined, { maximumFractionDigits: 0 })}</span>
                         </td>
-                        <td class="px-5 py-3 text-right">
+                        <td class="px-5 py-3 text-right actions-sticky">
                             <div class="flex justify-end gap-1.5">
-                                <button onclick="editExpense('${expense.id}')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-500 rounded-lg transition-all shadow-sm">
+                                <button onclick="editExpense('${expense.id}')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-500 rounded-lg transition-all shadow-sm active:scale-95">
                                     <i class="fas fa-edit text-[9px]"></i>
                                 </button>
-                                <button onclick="deleteExpense('${expense.id}')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-500 rounded-lg transition-all shadow-sm">
+                                <button onclick="deleteExpense('${expense.id}')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-500 rounded-lg transition-all shadow-sm active:scale-95">
                                     <i class="fas fa-trash text-[9px]"></i>
                                 </button>
                             </div>
@@ -391,9 +573,17 @@
                 });
                 page++;
                 hasMore = data.has_more;
+                if (recoveringFromError) {
+                    statusRegion.textContent = data.total + (data.total === 1 ? ' expense loaded' : ' expenses loaded');
+                    tableScroll.focus();
+                } else {
+                    statusRegion.textContent = data.total + (data.total === 1 ? ' expense loaded' : ' expenses loaded');
+                }
             } else if (page === 1) {
                 noDataMessage.classList.remove('hidden');
                 hasMore = false;
+                statusRegion.textContent = 'No expenses found';
+                if (recoveringFromError) tableScroll.focus();
             } else {
                 hasMore = false;
             }
@@ -411,10 +601,20 @@
                 tableBody.innerHTML = '';
                 noDataMessage.classList.add('hidden');
                 errorMessage.classList.remove('hidden');
+                // The tiles hold figures from the last successful load. Leaving them beside a
+                // hard "could not load" panel presented stale money as current, so they go back
+                // to the "--" they ship with - which is what a first load during an outage
+                // already showed.
+                resetExpenseStats();
+                statusRegion.textContent = 'Could not load expenses';
             }
             showToast('Could not load expenses. Please retry.', 'error');
         }
-        finally { loading = false; loadingIndicator.classList.add('hidden'); }
+        finally {
+            loading = false;
+            clearSkeletonRows(tableBody);
+            loadingIndicator.classList.add('hidden');
+        }
     }
 
     // The three monetary stat tiles were wrong or empty: "MTD Spend" was summed from the
@@ -429,8 +629,18 @@
         const first = new Date(now.getFullYear(), now.getMonth(), 1);
         const pad = (n) => String(n).padStart(2, '0');
         const fmt = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        // The report bounds the period with `e.date <= $to` against a TIMESTAMP column, so a
+        // date-only upper bound is read as that day's MIDNIGHT: any expense carrying a time
+        // of day today fell outside the window, and the three tiles under-reported by exactly
+        // the current day. That is not a rare shape - an expense recorded without an explicit
+        // date is stored at the moment of recording - so the figures a user checks right
+        // after recording were the ones most likely to be wrong. Ask for the last instant of
+        // today instead, at the microsecond resolution the column stores, so month-to-date
+        // genuinely ends now. The lower bound needs no such treatment: midnight on the first
+        // of the month is exactly where the period should start.
+        const endOfDay = (d) => fmt(d) + 'T23:59:59.999999';
         try {
-            const res = await fetch('/api/reports/expenses?from=' + fmt(first) + '&to=' + fmt(now));
+            const res = await fetch('/api/reports/expenses?from=' + fmt(first) + '&to=' + endOfDay(now));
             // A non-OK response leaves the tiles holding their previous values, so it must not
             // pass silently: report the status the same way the catch below reports a thrown
             // error, so a failing report endpoint stays diagnosable instead of invisible.
@@ -438,12 +648,15 @@
             const r = await res.json();
             const byCat = {};
             (r.by_category || []).forEach(c => { byCat[c.category] = c.total || 0; });
-            const money = (v) => 'Ush ' + (v || 0).toLocaleString();
-            document.getElementById('stat-mtd-spend').textContent = money(r.total_spend);
-            document.getElementById('stat-maintenance').textContent = money(byCat['Maintenance']);
+            // Finding 42: one currency precision everywhere on this page. AAP 0.4.3 fixes the
+            // convention as "Ush <amount> with no fraction digits", so the tiles and the amount
+            // column now agree instead of mixing Ush 7,500.5 with Ush 12,345.
+            const money = (v) => 'Ush ' + Number(v || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
+            setStat('stat-mtd-spend', money(r.total_spend));
+            setStat('stat-maintenance', money(byCat['Maintenance']));
             // The report groups NULL categories into 'General', which is this page's own
             // "General Operations" option - so 'General' is the Operations tile's total.
-            document.getElementById('stat-ops').textContent = money(byCat['General']);
+            setStat('stat-ops', money(byCat['General']));
         } catch (e) { console.error('Stats refresh failed:', e); }
     }
 
@@ -462,22 +675,12 @@
     }
 
     async function openAssetSelector() {
-        assetModal.classList.remove('hidden');
-        requestAnimationFrame(() => {
-            assetModal.classList.add('opacity-100');
-            const card = assetModal.children[0];
-            card.classList.remove('scale-95', 'translate-y-4');
-            card.classList.add('scale-100', 'translate-y-0');
-        });
+        openModalShell(assetModal);
         fetchSelectionItems();
     }
 
     function closeAssetSelector() {
-        assetModal.classList.remove('opacity-100');
-        const card = assetModal.children[0];
-        card.classList.remove('scale-100', 'translate-y-0');
-        card.classList.add('scale-95', 'translate-y-4');
-        setTimeout(() => assetModal.classList.add('hidden'), 300);
+        closeModalShell(assetModal);
     }
 
     async function fetchSelectionItems(term = "") {
@@ -510,10 +713,10 @@
 
                     if (activeAssetTab === 'vehicles') {
                         div.innerHTML = `<div class="w-8 h-8 rounded-lg bg-white border border-slate-100 text-indigo-500 flex items-center justify-center text-[10px] group-hover:border-indigo-200 shadow-sm"><i class="fas fa-car-side"></i></div>
-                                        <div class="flex flex-col"><span class="text-[11px] font-black text-slate-900 uppercase">${item.number_plate}</span><span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">${item.make} ${item.model}</span></div>`;
+                                        <div class="flex flex-col"><span class="text-[11px] font-black text-slate-900 uppercase">${escapeHtml(item.number_plate)}</span><span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">${escapeHtml(item.make)} ${escapeHtml(item.model)}</span></div>`;
                     } else {
                         div.innerHTML = `<div class="w-8 h-8 rounded-lg bg-white border border-slate-100 text-emerald-500 flex items-center justify-center text-[10px] group-hover:border-emerald-200 shadow-sm"><i class="fas fa-user"></i></div>
-                                        <div class="flex flex-col"><span class="text-[11px] font-black text-slate-900 uppercase">${item.name}</span><span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">${item.phone || 'No Contact'}</span></div>`;
+                                        <div class="flex flex-col"><span class="text-[11px] font-black text-slate-900 uppercase">${escapeHtml(item.name)}</span><span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">${escapeHtml(item.phone || 'No Contact')}</span></div>`;
                     }
                     div.onclick = () => selectItem(item);
                     assetListContainer.appendChild(div);
@@ -588,9 +791,36 @@
                 body: JSON.stringify(data)
             });
             if (res.ok) { closeExpenseModal(); fetchExpenses(true); e.target.reset(); showToast(isExpenseEditMode ? 'Expense updated' : 'Expense recorded', 'success'); }
-            else { showToast('Operation failed', 'error'); submitBtn.disabled = false; submitBtn.innerHTML = originalText; }
-        } catch (err) { console.error(err); showToast('Operation failed', 'error'); submitBtn.disabled = false; submitBtn.innerHTML = originalText; }
+            else { showToast('Operation failed', 'error'); }
+        } catch (err) { console.error(err); showToast('Operation failed', 'error'); }
+        finally {
+            // Restore the button on EVERY outcome, success included. Only the two failure
+            // branches used to restore it, so a successful save left the button disabled and
+            // showing the spinner markup - and nothing else restored it either, because the
+            // re-enable loop in openExpenseModal covers input/textarea/select only, not the
+            // button. The modal stayed usable but the next submit - the edit that follows a
+            // create, for instance - was inert, with the button reporting full opacity and
+            // accepting pointer events, so nothing on screen explained why.
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = originalText;
+        }
     });
+
+    // Restores the modal form to a fully interactive state, or locks it for the read-only
+    // delete confirmation. Two separate defects came from the absence of a single place that
+    // owns this: the submit button is disabled while a save is in flight and nothing ever
+    // re-enabled it, because the re-enable selector below matches inputs, textareas and
+    // selects but not buttons - so after one successful save the button stayed disabled for
+    // the life of the page with its label and styling restored, giving no clue that it was
+    // dead, and only a reload allowed a second record. And cancelling a delete restored the
+    // submit button but left all seven fields disabled, so the next edit opened an
+    // uneditable form. Every path that opens or re-purposes this modal now calls this.
+    function setExpenseFormEnabled(enabled) {
+        document.querySelectorAll('#expenseForm input, #expenseForm textarea, #expenseForm select')
+            .forEach(el => el.disabled = !enabled);
+        const submitBtn = document.querySelector('#expenseForm button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = !enabled;
+    }
 
     function deleteExpense(id) {
         isExpenseEditMode = false;
@@ -598,7 +828,11 @@
         currentExpenseId = id;
         fetch('/api/expenses/' + id).then(function(r) { if (!r.ok) throw new Error(); return r.json(); }).then(function(expense) {
             document.querySelector('[name="date"]').value = expense.date ? expense.date.slice(0, 10) : '';
-            document.querySelector('[name="category"]').value = expense.category || '';
+            // Finding 40: the fallback has to be the select's own option VALUE ("General",
+            // labelled "General Operations"). The empty string matched no option, so the
+            // delete confirmation showed a blank category for the very record whose edit
+            // modal showed "General Operations".
+            document.querySelector('[name="category"]').value = expense.category || 'General';
             document.querySelector('[name="description"]').value = expense.description || '';
             document.querySelector('[name="amount"]').value = expense.amount || 0;
             if (expense.car_id) {
@@ -610,36 +844,95 @@
             } else {
                 document.getElementById('selectedAssetDisplay').value = 'General Expense / No Asset';
             }
-            document.querySelector('.px-6.py-5.border-b h3').textContent = 'Delete Expense';
-            document.querySelector('.px-6.py-5.border-b span').textContent = 'Warning - irreversible action';
+            // The previous selector ('.px-6.py-5.border-b h3') matched the asset-selector
+            // modal's header as well and only ever resolved correctly by document order.
+            document.getElementById('expenseModalTitle').textContent = 'Delete Expense';
+            document.getElementById('expenseModalSubtitle').textContent = 'Warning - irreversible action';
             document.querySelector('#expenseForm button[type="submit"]').style.display = 'none';
             document.getElementById('expenseDeleteConfirmArea').classList.remove('hidden');
-            document.querySelectorAll('#expenseForm input, #expenseForm textarea, #expenseForm select').forEach(el => el.disabled = true);
-            document.getElementById('expenseModal').classList.remove('hidden');
-            requestAnimationFrame(() => {
-                document.getElementById('expenseModal').classList.add('opacity-100');
-                const card = document.getElementById('expenseModal').children[0];
-                card.classList.remove('scale-95', 'translate-y-4');
-                card.classList.add('scale-100', 'translate-y-0');
-            });
+            setExpenseFormEnabled(false);
+            // Re-arm the confirmation control every time the confirmation is revealed.
+            // confirmExpenseDelete() disables it to make itself single-shot, and this modal and
+            // its buttons are one static element reused for every record, so arming it here -
+            // rather than only on the paths that fail - is what keeps the guard scoped to a
+            // single confirmation instead of to the whole page load.
+            const confirmDeleteBtn = document.getElementById('confirmExpenseDeleteBtn');
+            if (confirmDeleteBtn) confirmDeleteBtn.disabled = false;
+            openModalShell(document.getElementById('expenseModal'));
         }).catch(function(err) { console.error(err); showToast('Failed to load expense', 'error'); });
     }
 
     function cancelExpenseDelete() {
         isExpenseDeleteMode = false;
+        // The delete presentation is undone for BOTH exits, above the edit-mode branch and
+        // never inside it. Leaving the confirmation strip visible and the submit button
+        // hidden on the closing path was orphaned state that the next open inherited, and
+        // leaving the fields disabled was worse than cosmetic: FormData omits disabled
+        // controls, so the next save would have sent an empty body and blanked the record.
+        const submitBtn = document.querySelector('#expenseForm button[type="submit"]');
         document.getElementById('expenseDeleteConfirmArea').classList.add('hidden');
-        document.querySelector('#expenseForm button[type="submit"]').style.display = '';
-        document.querySelector('#expenseForm button[type="submit"]').innerHTML = '<i class="fas fa-check"></i> Save Changes';
-        if (!isExpenseEditMode) { closeExpenseModal(); }
+        submitBtn.style.display = '';
+        // deleteExpense() locked every field for the read-only confirmation; hand the form back
+        // so the record can be edited instead of abandoned. The helper releases the fields and
+        // the submit button together.
+        setExpenseFormEnabled(true);
+        if (isExpenseEditMode) {
+            // Cancelling a delete that was reached from the edit modal returns to the edit
+            // copy, not to the create copy.
+            document.getElementById('expenseModalTitle').textContent = 'Edit Expenditure';
+            document.getElementById('expenseModalSubtitle').textContent = 'Modify financial outflow record';
+            submitBtn.innerHTML = '<i class="fas fa-check"></i> Save Changes';
+        } else {
+            closeExpenseModal();
+        }
     }
 
+    // Guards the destructive confirm against a second click while the first request is still
+    // in flight. Without it a double-click sent two DELETEs for the same record: the first
+    // succeeded, the second answered "not found", and the loser's response won the toast - so a
+    // delete that had worked was reported to the user as a failure.
+    let expenseDeleteInFlight = false;
+
     async function confirmExpenseDelete() {
-        if (!currentExpenseId) return;
+        if (!currentExpenseId || expenseDeleteInFlight) return;
+        expenseDeleteInFlight = true;
+        // Take the id and stand the control down BEFORE the first await. Nothing here used to
+        // do that, so a second click landing within the round trip sent a second DELETE for
+        // the same record: the first succeeded and the second could not find the row, and its
+        // failure toast overwrote the success one on the single shared toast element. The
+        // operator was told a destructive action had failed moments after it succeeded - an
+        // invitation to retry it. Every statement here is synchronous, so a re-entrant call
+        // returns at the guard above and no second request is ever issued.
+        const id = currentExpenseId;
+        currentExpenseId = null;
+        const confirmBtn = document.getElementById('confirmExpenseDeleteBtn');
+        const originalConfirmText = confirmBtn ? confirmBtn.innerHTML : '';
+        if (confirmBtn) {
+            confirmBtn.disabled = true;
+            confirmBtn.classList.add('opacity-75', 'cursor-not-allowed');
+            confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Deleting...';
+        }
         try {
-            const res = await fetch('/api/expenses/' + currentExpenseId, { method: 'DELETE' });
+            const res = await fetch('/api/expenses/' + id, { method: 'DELETE' });
             if (res.ok) { closeExpenseModal(); fetchExpenses(true); showToast('Expense deleted', 'success'); }
-            else { showToast('Failed to delete', 'error'); }
-        } catch (err) { console.error(err); showToast('Failed to delete', 'error'); }
+            else {
+                showToast('Failed to delete', 'error');
+                // A genuine failure leaves the record in place, so hand the id back and let the
+                // operator try again from the still-open modal.
+                currentExpenseId = id;
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Failed to delete', 'error');
+            currentExpenseId = id;
+        } finally {
+            expenseDeleteInFlight = false;
+            if (confirmBtn) {
+                confirmBtn.disabled = false;
+                confirmBtn.classList.remove('opacity-75', 'cursor-not-allowed');
+                confirmBtn.innerHTML = originalConfirmText;
+            }
+        }
     }
 
     function openExpenseModal() {
@@ -648,22 +941,20 @@
         currentExpenseId = null;
         document.getElementById('expenseForm').reset();
         document.getElementById('expenseDeleteConfirmArea').classList.add('hidden');
-        document.querySelector('#expenseForm button[type="submit"]').style.display = '';
-        document.querySelectorAll('#expenseForm input, #expenseForm textarea, #expenseForm select').forEach(el => el.disabled = false);
-        document.querySelector('.px-6.py-5.border-b h3').textContent = 'Record Expenditure';
-        document.querySelector('.px-6.py-5.border-b span').textContent = 'Authorized financial outflow registration';
+        const openSubmitBtn = document.querySelector('#expenseForm button[type="submit"]');
+        openSubmitBtn.style.display = '';
+        // The delete flow disables the form's fields and the submit handler disables the button
+        // itself, so both have to be released here or the modal opens ready to accept input it
+        // cannot submit. The helper is the single writer for that state.
+        setExpenseFormEnabled(true);
+        document.getElementById('expenseModalTitle').textContent = 'Record Expenditure';
+        document.getElementById('expenseModalSubtitle').textContent = 'Authorized financial outflow registration';
         document.querySelector('#expenseForm button[type="submit"]').innerHTML = '<i class="fas fa-plus"></i> Finalize Transaction';
         document.getElementById('selectedAssetId').value = '';
         document.getElementById('selectedClientId').value = '';
         document.getElementById('selectedAssetDisplay').value = '';
 
-        document.getElementById('expenseModal').classList.remove('hidden');
-        requestAnimationFrame(() => {
-            document.getElementById('expenseModal').classList.add('opacity-100');
-            const card = document.getElementById('expenseModal').children[0];
-            card.classList.remove('scale-95', 'translate-y-4');
-            card.classList.add('scale-100', 'translate-y-0');
-        });
+        openModalShell(document.getElementById('expenseModal'));
         document.querySelector('[name="date"]').valueAsDate = new Date();
     }
 
@@ -677,33 +968,42 @@
             currentExpenseId = id;
 
             document.querySelector('[name="date"]').value = expense.date ? expense.date.slice(0, 10) : '';
-            document.querySelector('[name="category"]').value = expense.category || 'General';
+            // Bind the stored category verbatim. Falling back to 'General' here meant opening a
+            // record whose category is empty and saving it rewrote the category to "General
+            // Operations" without telling anyone; the hidden empty option in the select holds
+            // the stored value instead, so it is shown as "Unclassified" and saved back as it
+            // was found unless the operator picks a category themselves.
+            document.querySelector('[name="category"]').value = expense.category || '';
             document.querySelector('[name="description"]').value = expense.description || '';
             document.querySelector('[name="amount"]').value = expense.amount || 0;
+            // The submit button stays disabled after a save, and the fields stay disabled after a
+            // delete was cancelled; both are handed back here so an edit always opens editable.
+            setExpenseFormEnabled(true);
 
             if (expense.car_id) {
                 document.getElementById('selectedAssetId').value = expense.car_id;
                 document.getElementById('selectedAssetDisplay').value = (expense.car_plate || 'Vehicle') + ' (Vehicle)';
-                document.getElementById('selectedAssetDisplay').className = 'w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none cursor-pointer bg-white transition-all text-indigo-600 font-black';
+                document.getElementById('selectedAssetDisplay').className = 'w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none cursor-pointer bg-white transition-all text-indigo-600 font-black';
             } else if (expense.client_id) {
                 document.getElementById('selectedClientId').value = expense.client_id;
                 document.getElementById('selectedAssetDisplay').value = (expense.client_name || 'Client') + ' (Client)';
-                document.getElementById('selectedAssetDisplay').className = 'w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none cursor-pointer bg-white transition-all text-emerald-600 font-black';
+                document.getElementById('selectedAssetDisplay').className = 'w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none cursor-pointer bg-white transition-all text-emerald-600 font-black';
             } else {
                 document.getElementById('selectedAssetDisplay').value = 'General Expense / No Asset';
-            }                document.querySelector('.px-6.py-5.border-b h3').textContent = 'Edit Expenditure';
-            document.querySelector('.px-6.py-5.border-b span').textContent = 'Modify financial outflow record';
+            }
+
+            document.getElementById('expenseModalTitle').textContent = 'Edit Expenditure';
+            document.getElementById('expenseModalSubtitle').textContent = 'Modify financial outflow record';
+            // Re-enable every control before presenting the edit form. Opening the delete
+            // confirmation disables them all, and without this an edit reached straight from
+            // a cancelled delete would submit through FormData - which omits disabled
+            // controls - and PUT an empty body over the record.
+            document.querySelectorAll('#expenseForm input, #expenseForm textarea, #expenseForm select').forEach(el => el.disabled = false);
             document.querySelector('#expenseForm button[type="submit"]').innerHTML = '<i class="fas fa-check"></i> Save Changes';
             document.getElementById('expenseDeleteConfirmArea').classList.add('hidden');
             document.querySelector('#expenseForm button[type="submit"]').style.display = '';
 
-            document.getElementById('expenseModal').classList.remove('hidden');
-            requestAnimationFrame(() => {
-                document.getElementById('expenseModal').classList.add('opacity-100');
-                const card = document.getElementById('expenseModal').children[0];
-                card.classList.remove('scale-95', 'translate-y-4');
-                card.classList.add('scale-100', 'translate-y-0');
-            });
+            openModalShell(document.getElementById('expenseModal'));
         } catch (err) {
             console.error(err);
             showToast('Failed to load expense data', 'error');
@@ -711,11 +1011,7 @@
     }
 
     function closeExpenseModal() {
-        document.getElementById('expenseModal').classList.remove('opacity-100');
-        const card = document.getElementById('expenseModal').children[0];
-        card.classList.remove('scale-100', 'translate-y-0');
-        card.classList.add('scale-95', 'translate-y-4');
-        setTimeout(() => document.getElementById('expenseModal').classList.add('hidden'), 300);
+        closeModalShell(document.getElementById('expenseModal'));
     }
 
     function showToast(msg, type) {
@@ -724,6 +1020,22 @@
         const ic = document.getElementById('toastIcon');
         const tm = document.getElementById('toastMessage');
         const tp = document.getElementById('toastProgress');
+
+        // Findings 73/75: read the live state BEFORE the className rebuild below wipes it.
+        // Deriving "is a toast already resting on screen" afterwards made the toast-exit test
+        // dead code, so a toast raised while another was resting replayed the entry animation
+        // and threw the visible panel back off-screen before sliding in again.
+        const wasHidden = t.classList.contains('hidden');
+        const wasExiting = ti.classList.contains('toast-exit');
+        const atRest = !wasHidden && !wasExiting;
+
+        // Both timers belong to the outgoing toast and both have to go, not just the first.
+        // The untracked inner timeout was still pending after a handover and re-hid the
+        // incoming toast 300ms later.
+        clearTimeout(t._hideTimeout);
+        clearTimeout(t._exitTimeout);
+        t._hideTimeout = null;
+        t._exitTimeout = null;
 
         tm.textContent = msg;
         ti.className = 'px-5 py-3 rounded-xl shadow-2xl border flex items-center gap-3 min-w-[280px] overflow-hidden relative';
@@ -743,14 +1055,16 @@
         void tp.offsetWidth;
         void ti.offsetWidth;
 
-        ti.classList.add('toast-enter');
+        // Replay the entry animation only when the panel is not already sitting at rest.
+        if (!atRest) { ti.classList.add('toast-enter'); }
         tp.classList.add('toast-progress');
 
-        clearTimeout(t._hideTimeout);
         t._hideTimeout = setTimeout(() => {
+            t._hideTimeout = null;
             ti.classList.remove('toast-enter');
             ti.classList.add('toast-exit');
-            setTimeout(() => {
+            t._exitTimeout = setTimeout(() => {
+                t._exitTimeout = null;
                 t.classList.add('hidden');
                 tp.classList.remove('toast-progress');
             }, 300);
@@ -761,7 +1075,10 @@
 </script>
 
 <!-- Toast Notification -->
-<div id="toast" class="fixed top-6 right-6 z-[200] hidden">
+<!-- The toast must sit above every modal on this page (the record/edit modal is z-[9999] and
+     the asset selector z-[10000]): at z-[200] a failure raised while a modal was open was
+     composited beneath the modal's own backdrop-blur scrim, leaving the only feedback illegible. -->
+<div id="toast" class="fixed top-20 right-6 z-[10001] hidden">
     <div id="toastInner" class="px-5 py-3 rounded-xl shadow-2xl border flex items-center gap-3 min-w-[280px] overflow-hidden relative">
         <i id="toastIcon" class="fas fa-check-circle text-sm shrink-0"></i>
         <span id="toastMessage" class="text-[11px] font-black uppercase tracking-widest flex-1"></span>

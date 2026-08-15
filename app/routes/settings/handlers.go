@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"log"
 	"mms/app/config"
 	"mms/app/database"
 	"mms/app/services"
@@ -50,12 +51,19 @@ func UpdateProfileAPI(c *fiber.Ctx) error {
 	}
 
 	if err := database.UpdateUserProfile(config.GetDB(), userID, updates); err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Failed to update profile: " + err.Error()})
+		// Log the underlying driver error with request context instead of returning it to
+		// the caller. The previous response embedded err.Error() verbatim, which published
+		// database internals — table and column names, SQLSTATE text and parameter counts —
+		// to anyone who could reach the endpoint, while leaving no server-side record to
+		// diagnose from.
+		log.Printf("[SETTINGS] UpdateUserProfile failed (user_id=%q fields=%d): %v", userID, len(updates), err)
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to update profile"})
 	}
 
 	// Refetch the updated user
 	user, err := database.GetUserByID(config.GetDB(), userID)
 	if err != nil {
+		log.Printf("[SETTINGS] GetUserByID after profile update failed (user_id=%q): %v", userID, err)
 		return c.Status(500).JSON(fiber.Map{"error": "Profile updated but failed to fetch fresh data"})
 	}
 

@@ -6,23 +6,33 @@
                 <span class="w-1 h-6 premium-gradient rounded-full"></span>
                 Analytics & Reports
             </h2>
-            <div class="flex items-center gap-2 mt-0.5">
+            <div class="flex flex-wrap items-center gap-x-2 gap-y-1 mt-0.5">
                 <span class="text-slate-400 text-[9px] font-bold uppercase tracking-wider">SYSTEM NODE:
                     BUSINESS_INTELLIGENCE</span>
-                <span class="w-1 h-1 rounded-full bg-slate-300"></span>
-                <span class="text-indigo-600 text-[9px] font-bold uppercase tracking-wider">LIVE METRICS</span>
+                <span class="inline-flex items-center gap-2 whitespace-nowrap">
+                    <span class="w-1 h-1 rounded-full bg-slate-300"></span>
+                    <span class="text-indigo-600 text-[9px] font-bold uppercase tracking-wider">LIVE METRICS</span>
+                </span>
             </div>
         </div>
-        <div class="flex items-center gap-3">
-            <!-- Date Range Filter -->
-            <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-sm">
+        <!-- flex-wrap: this row was fixed at ~520px of content and never wrapped, so below about
+             520px of available width the export control sat entirely outside the viewport - 0px of
+             it visible, unclickable, with no page-level scrollbar or fade to reveal it - and the one
+             pixel column that WAS reachable belonged to the clipped clear-filter button, so an edge
+             tap silently wiped the user's date range. -->
+        <div class="flex flex-wrap items-center justify-end gap-3 w-full md:w-auto">
+            <!-- Date Range Filter. `no-print` because a control is not part of an exported
+                 report; see the shell's @media print block. The inputs previously declared
+                 border-0 outline-none focus:ring-0, which left a keyboard user with no
+                 indication of where focus was. -->
+            <div class="no-print flex flex-wrap items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-1.5 shadow-sm w-full sm:w-auto focus-within:border-indigo-500 focus-within:ring-2 focus-within:ring-indigo-500/20 transition-all">
                 <i class="fas fa-calendar text-[9px] text-slate-400"></i>
-                <input type="date" id="dateFrom"
-                    class="text-[9px] font-bold text-slate-600 uppercase tracking-wider border-0 p-0 outline-none focus:ring-0 bg-transparent w-[110px]"
+                <input type="date" id="dateFrom" aria-label="Report range start date"
+                    class="text-[9px] font-bold text-slate-600 uppercase tracking-wider border border-transparent px-1 py-0.5 rounded outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:bg-indigo-50/40 bg-transparent transition-all w-[110px]"
                     placeholder="From">
                 <span class="text-slate-300 text-[8px]">—</span>
-                <input type="date" id="dateTo"
-                    class="text-[9px] font-bold text-slate-600 uppercase tracking-wider border-0 p-0 outline-none focus:ring-0 bg-transparent w-[110px]"
+                <input type="date" id="dateTo" aria-label="Report range end date"
+                    class="text-[9px] font-bold text-slate-600 uppercase tracking-wider border border-transparent px-1 py-0.5 rounded outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 focus:bg-indigo-50/40 bg-transparent transition-all w-[110px]"
                     placeholder="To">
                 <button onclick="applyDateFilter()"
                     class="px-2.5 py-1 bg-indigo-500 hover:bg-indigo-600 text-white text-[8px] font-black uppercase tracking-widest rounded-lg transition-all active:scale-95">
@@ -33,8 +43,13 @@
                     <i class="fas fa-times"></i>
                 </button>
             </div>
-            <button
-                class="px-4 py-2 premium-gradient text-white text-[9px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center gap-2 whitespace-nowrap">
+            <!-- This button carried no onclick and no listener: it looked like the primary action on
+                 the page and did nothing at all. It now downloads the report currently on screen as
+                 a CSV built from the payload the page already holds - no new endpoint, no new
+                 dependency - and it stays disabled, visibly so, until a report has been rendered. -->
+            <button type="button" id="exportReportBtn" onclick="exportFullReport()" disabled
+                title="Generate a report first"
+                class="no-print px-4 py-2 premium-gradient text-white text-[9px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center justify-center gap-2 whitespace-nowrap w-full sm:w-auto">
                 <i class="fas fa-download text-[8px]"></i> <span>Export Full Report</span>
             </button>
         </div>
@@ -52,47 +67,48 @@
     <!-- Overview Cards -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <!-- Sales Report -->
-        <div onclick="generateReport('sales')" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col hover:shadow-md transition-all cursor-pointer group hover:border-emerald-200">
+        <div onclick="generateReport('sales')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); generateReport('sales'); }" role="button" tabindex="0" aria-label="Generate the Sales Performance report" class="no-print bg-white p-5 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40  border border-slate-200 shadow-sm flex flex-col hover:shadow-md transition-all cursor-pointer group hover:border-emerald-200">
             <div class="flex items-center justify-between mb-4">
                 <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-500 flex items-center justify-center text-lg group-hover:scale-110 transition-transform"><i class="fas fa-chart-line"></i></div>
                 <span class="px-2.5 py-1 rounded-full text-[8px] font-black uppercase tracking-tight border bg-emerald-50 text-emerald-600 border-emerald-100">Monthly</span>
             </div>
             <h3 class="text-xs font-black text-slate-900 uppercase tracking-widest mb-1 group-hover:text-emerald-600 transition-colors">Sales Performance</h3>
             <p class="text-[10px] font-bold text-slate-400 leading-tight mb-4">View comprehensive data on vehicle sales, revenue trends, and profit margins over time.</p>
-            <button class="mt-auto px-4 py-2 bg-slate-50 group-hover:bg-emerald-50 group-hover:text-emerald-700 text-slate-600 text-[9px] font-black uppercase tracking-widest rounded-lg transition-all border border-slate-200 group-hover:border-emerald-200 w-full text-left flex items-center justify-between">
+            <button type="button" class="mt-auto px-4 py-2 bg-slate-50 group-hover:bg-emerald-50 group-hover:text-emerald-700 text-slate-600 text-[9px] font-black uppercase tracking-widest rounded-lg transition-all active:scale-95 border border-slate-200 group-hover:border-emerald-200 w-full text-left flex items-center justify-between">
                 Generate Report <i class="fas fa-chevron-right text-[8px] text-slate-400 group-hover:text-emerald-500"></i>
             </button>
         </div>
 
         <!-- Expense Report -->
-        <div onclick="generateReport('expenses')" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col hover:shadow-md transition-all cursor-pointer group hover:border-rose-200">
+        <div onclick="generateReport('expenses')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); generateReport('expenses'); }" role="button" tabindex="0" aria-label="Generate the Expenditure Analysis report" class="no-print bg-white p-5 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40  border border-slate-200 shadow-sm flex flex-col hover:shadow-md transition-all cursor-pointer group hover:border-rose-200">
             <div class="flex items-center justify-between mb-4">
                 <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center text-lg group-hover:scale-110 transition-transform"><i class="fas fa-chart-pie"></i></div>
                 <span class="px-2.5 py-1 rounded-full text-[8px] font-black uppercase tracking-tight border bg-slate-50 text-slate-600 border-slate-100">YTD</span>
             </div>
             <h3 class="text-xs font-black text-slate-900 uppercase tracking-widest mb-1 group-hover:text-rose-600 transition-colors">Expenditure Analysis</h3>
             <p class="text-[10px] font-bold text-slate-400 leading-tight mb-4">Analyze operational costs, maintenance expenses, and overheads across your vehicles.</p>
-            <button class="mt-auto px-4 py-2 bg-slate-50 group-hover:bg-rose-50 group-hover:text-rose-700 text-slate-600 text-[9px] font-black uppercase tracking-widest rounded-lg transition-all border border-slate-200 group-hover:border-rose-200 w-full text-left flex items-center justify-between">
+            <button type="button" class="mt-auto px-4 py-2 bg-slate-50 group-hover:bg-rose-50 group-hover:text-rose-700 text-slate-600 text-[9px] font-black uppercase tracking-widest rounded-lg transition-all active:scale-95 border border-slate-200 group-hover:border-rose-200 w-full text-left flex items-center justify-between">
                 Generate Report <i class="fas fa-chevron-right text-[8px] text-slate-400 group-hover:text-rose-500"></i>
             </button>
         </div>
 
         <!-- Vehicles Report -->
-        <div onclick="generateReport('fleet')" class="bg-white p-5 rounded-2xl border border-slate-200 shadow-sm flex flex-col hover:shadow-md transition-all cursor-pointer group hover:border-indigo-200">
+        <div onclick="generateReport('fleet')" onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); generateReport('fleet'); }" role="button" tabindex="0" aria-label="Generate the Vehicle Valuation report" class="no-print bg-white p-5 rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40  border border-slate-200 shadow-sm flex flex-col hover:shadow-md transition-all cursor-pointer group hover:border-indigo-200">
             <div class="flex items-center justify-between mb-4">
                 <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-500 flex items-center justify-center text-lg group-hover:scale-110 transition-transform"><i class="fas fa-car"></i></div>
                 <span class="px-2.5 py-1 rounded-full text-[8px] font-black uppercase tracking-tight border bg-indigo-50 text-indigo-600 border-indigo-100">Live</span>
             </div>
             <h3 class="text-xs font-black text-slate-900 uppercase tracking-widest mb-1 group-hover:text-indigo-600 transition-colors">Vehicle Valuation</h3>
             <p class="text-[10px] font-bold text-slate-400 leading-tight mb-4">Current asset valuation, turnover rates, and inventory age analysis.</p>
-            <button class="mt-auto px-4 py-2 bg-slate-50 group-hover:bg-indigo-50 group-hover:text-indigo-700 text-slate-600 text-[9px] font-black uppercase tracking-widest rounded-lg transition-all border border-slate-200 group-hover:border-indigo-200 w-full text-left flex items-center justify-between">
+            <button type="button" class="mt-auto px-4 py-2 bg-slate-50 group-hover:bg-indigo-50 group-hover:text-indigo-700 text-slate-600 text-[9px] font-black uppercase tracking-widest rounded-lg transition-all active:scale-95 border border-slate-200 group-hover:border-indigo-200 w-full text-left flex items-center justify-between">
                 Generate Report <i class="fas fa-chevron-right text-[8px] text-slate-400 group-hover:text-indigo-500"></i>
             </button>
         </div>
     </div>
     
     <!-- Report Content Area -->
-    <div id="reportContainer" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden min-h-[300px] flex items-center justify-center mt-6 transition-all duration-500">
+    <div id="reportContainer" tabindex="-1"
+        class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden min-h-[300px] flex items-center justify-center mt-6 transition-all duration-500 focus:outline-none">
         <!-- Default State -->
         <div id="defaultReportState" class="text-center p-10 animate-zoom-in">
             <div class="w-16 h-16 bg-slate-50 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-slate-100 shadow-sm">
@@ -104,6 +120,9 @@
     </div>
 </div><script>
     let lastReportType = null;
+    // The payload behind the report currently on screen, kept so the export control has something
+    // real to write and so a failed refresh can be told apart from a first failed load.
+    let lastReportData = null;
 
     // User-facing name for each report module. A report type doubles as its API route key, so
     // the type itself must never reach the screen: this system says "Vehicles" everywhere it
@@ -113,6 +132,17 @@
 
     function rerunLastReport() {
         if (lastReportType) generateReport(lastReportType);
+    }
+
+    // The button cannot export what does not exist yet, so it stays disabled - and visibly so,
+    // through the shell's disabled vocabulary - until a report has been rendered.
+    function setExportEnabled(enabled) {
+        const btn = document.getElementById('exportReportBtn');
+        if (!btn) return;
+        btn.disabled = !enabled;
+        btn.title = enabled
+            ? 'Export the ' + (REPORT_LABELS[lastReportType] || lastReportType) + ' report'
+            : 'Generate a report first';
     }
 
     function getDateParams() {
@@ -144,6 +174,18 @@
     }
 
     function applyDateFilter() {
+        const from = document.getElementById('dateFrom').value;
+        const to = document.getElementById('dateTo').value;
+        // An end date before the start date can only ever return nothing, and the page used to
+        // accept it silently and present that empty result as fact. Refuse it here, where the user
+        // can see why, rather than issuing a request that cannot succeed.
+        if (from && to && from > to) {
+            const label = document.getElementById('activeFilterLabel');
+            document.getElementById('activeFilterBar').classList.remove('hidden');
+            document.getElementById('clearDateBtn').classList.remove('hidden');
+            label.textContent = 'End date is before start date — adjust the range';
+            return;
+        }
         updateFilterUI();
         rerunLastReport();
     }
@@ -155,11 +197,96 @@
         rerunLastReport();
     }
 
+    // The sales and expense reports paint stored text - vehicle make, model and plate, the
+    // buyer's name, and the expense category - into an HTML string that is assigned through
+    // innerHTML, so a value holding <img src=x onerror=...> was parsed as markup instead of
+    // shown as text. Encode the five characters that can end an attribute or open a tag
+    // before interpolating any stored value; the numeric aggregates are computed server-side
+    // and are interpolated as before.
+    function escapeHtml(value) {
+        return String(value === null || value === undefined ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    // Writes the report currently on screen to a CSV file. EXPORT FULL REPORT had no onclick
+    // attribute, no property, no listener and no handler anywhere in any script - clicking it
+    // produced not one network request - while the brand gradient made it the most prominent
+    // control on the page. This
+    // builds the file from the payload the page already fetched, so no endpoint and no dependency
+    // is involved. Every field is quoted and internal quotes are doubled, which is what keeps a
+    // description containing a comma from splitting into two columns.
+    function exportFullReport() {
+        if (!lastReportType || !lastReportData) {
+            const label = document.getElementById('activeFilterLabel');
+            document.getElementById('activeFilterBar').classList.remove('hidden');
+            label.textContent = 'Generate a report first, then export it';
+            return;
+        }
+
+        const cell = (value) => '"' + String(value === null || value === undefined ? '' : value).replace(/"/g, '""') + '"';
+        const line = (values) => values.map(cell).join(',');
+        const data = lastReportData;
+        const from = document.getElementById('dateFrom').value || 'all';
+        const to = document.getElementById('dateTo').value || 'all';
+        const rows = [
+            line(['MMS Motors', (REPORT_LABELS[lastReportType] || lastReportType) + ' report']),
+            line(['Generated', new Date().toISOString()]),
+            line(['Range from', from]),
+            line(['Range to', to]),
+            ['']
+        ];
+
+        if (lastReportType === 'sales') {
+            rows.push(line(['Total revenue', data.total_revenue || 0]));
+            rows.push(line(['Vehicles sold', data.total_sold || 0]));
+            rows.push('');
+            rows.push(line(['Make', 'Model', 'Year', 'Number plate', 'Sold date', 'Price', 'Client']));
+            (data.recent_sales || []).forEach(function (sale) {
+                rows.push(line([sale.make, sale.model, sale.year, sale.number_plate, sale.sold_date, sale.price, sale.client_name]));
+            });
+        } else if (lastReportType === 'expenses') {
+            rows.push(line(['Total spend', data.total_spend || 0]));
+            rows.push(line(['Expense count', data.total_count || 0]));
+            rows.push('');
+            rows.push(line(['Category', 'Total', 'Entries', 'Share %']));
+            (data.by_category || []).forEach(function (category) {
+                rows.push(line([category.category, category.total, category.count, category.percentage]));
+            });
+        } else {
+            rows.push(line(['Total vehicles', data.total_cars || 0]));
+            rows.push(line(['Available', data.available_cars || 0]));
+            rows.push(line(['Sold', data.sold_cars || 0]));
+            rows.push(line(['Sold in period', data.sold_in_period || 0]));
+            rows.push(line(['Total valuation', data.total_valuation || 0]));
+            rows.push(line(['Average margin %', data.avg_margin || 0]));
+        }
+
+        const blob = new Blob([rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'mms-' + lastReportType + '-report-' + from + '-to-' + to + '.csv';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        // Release the object URL once the download has been handed to the browser.
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+
     async function generateReport(type) {
         lastReportType = type;
         updateFilterUI();
+        setExportEnabled(false);
 
         const container = document.getElementById('reportContainer');
+        // A refresh that fails must not take the report already on screen with it, so the current
+        // markup is kept until the new payload has actually arrived.
+        const previousHtml = container.innerHTML;
+        const hadReport = lastReportData !== null;
 
         // Show loading state
         container.innerHTML = `
@@ -178,18 +305,43 @@
                 throw new Error('Failed to fetch report data');
             }
             const data = await response.json();
+            lastReportData = data;
 
             setTimeout(() => {
                 renderReportUI(type, data, container);
+                setExportEnabled(true);
+                // Finding 62: roughly 500px of new content used to appear with no focusable
+                // descendant, so the next Tab jumped straight past all of it to the document
+                // body. Moving focus to the container - which is programmatically focusable
+                // only, so it adds no tab stop - makes the traversal continue from the report.
+                container.focus({ preventScroll: true });
             }, 400);
         } catch (err) {
+            if (hadReport) {
+                // Put the previous report back and explain the failure above it, so a filter change
+                // that cannot reach the server leaves the operator with the figures they already
+                // had instead of an empty panel.
+                container.innerHTML = previousHtml;
+                const host = container.firstElementChild || container;
+                const notice = document.createElement('div');
+                notice.className = 'mx-6 mt-6 px-4 py-3 rounded-xl bg-rose-50 border border-rose-100 flex items-center justify-between gap-3';
+                notice.innerHTML = `
+                    <span class="text-[10px] font-black text-rose-600 uppercase tracking-widest">
+                        <i class="fas fa-exclamation-triangle mr-1"></i> Could not refresh — showing the previous result
+                    </span>
+                    <button onclick="generateReport('${type}')" class="px-3 py-1.5 bg-white border border-rose-200 text-rose-600 text-[9px] font-black uppercase tracking-widest rounded-lg hover:bg-rose-50 transition-all">
+                        <i class="fas fa-redo mr-1"></i> Retry
+                    </button>`;
+                host.insertBefore(notice, host.firstChild);
+                return;
+            }
             container.innerHTML = `
                 <div class="flex flex-col items-center justify-center w-full min-h-[300px] text-center p-10">
                     <div class="w-16 h-16 bg-rose-50 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-rose-100">
                         <i class="fas fa-exclamation-triangle text-xl text-rose-400"></i>
                     </div>
                     <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Failed to Load Report</h3>
-                    <p class="text-[10px] font-bold text-rose-400 uppercase tracking-widest mt-1">${err.message}</p>
+                    <p class="text-[10px] font-bold text-rose-400 uppercase tracking-widest mt-1">${escapeHtml(err.message)}</p>
                     <button onclick="generateReport('${type}')" class="mt-4 px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 text-[9px] font-black uppercase tracking-widest rounded-lg transition-all">
                         <i class="fas fa-redo mr-1"></i> Retry
                     </button>
@@ -202,6 +354,50 @@
         return 'Ush ' + Number(amount).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
 
+    // Finding 58: the Valuation tile printed "1397.1M" - no currency unit at all, and 1.397
+    // BILLION abbreviated into millions - twelve pixels from a badge reading the exact figure.
+    // A compact figure now always carries its unit and its magnitude, and the exact amount stays
+    // reachable through the title attribute.
+    function formatCompactCurrency(amount) {
+        const n = Number(amount) || 0;
+        const sign = n < 0 ? '-' : '';
+        const abs = Math.abs(n);
+        if (abs >= 1e9) return sign + 'Ush ' + (abs / 1e9).toFixed(2) + 'B';
+        if (abs >= 1e6) return sign + 'Ush ' + (abs / 1e6).toFixed(1) + 'M';
+        if (abs >= 1e3) return sign + 'Ush ' + Math.round(abs / 1e3) + 'K';
+        return formatCurrency(n);
+    }
+
+    // Findings 55/56/57: the six category colours are declared once so the donut, the bars and
+    // the legend cannot disagree about which colour means which category.
+    const CATEGORY_PALETTE = [
+        { bar: 'bg-rose-500', hex: '#f43f5e' },
+        { bar: 'bg-amber-500', hex: '#f59e0b' },
+        { bar: 'bg-indigo-500', hex: '#6366f1' },
+        { bar: 'bg-emerald-500', hex: '#10b981' },
+        { bar: 'bg-purple-500', hex: '#a855f7' },
+        { bar: 'bg-cyan-500', hex: '#06b6d4' }
+    ];
+
+    // Finding 55: the ring was a single div whose four borders were tinted, so it showed a fixed
+    // 50/25/25 split across three hues no matter what the data said - against six real
+    // categories at 99.7/0.10/0.096/0.033/0.032/0.018 percent, with not one segment labelled.
+    // A conic-gradient draws the true proportions from the same numbers the bars use.
+    function buildDonutStyle(categories) {
+        if (!categories.length) return 'background: #e2e8f0;';
+        let cursor = 0;
+        const stops = [];
+        categories.forEach(function (cat, i) {
+            const share = Math.max(0, Number(cat.percentage) || 0);
+            const from = cursor;
+            cursor = Math.min(100, cursor + share);
+            stops.push(CATEGORY_PALETTE[i % CATEGORY_PALETTE.length].hex + ' ' + from.toFixed(4) + '% ' + cursor.toFixed(4) + '%');
+        });
+        // Any residual arc is unattributed spend rather than a category, so it stays neutral.
+        if (cursor < 100) stops.push('#e2e8f0 ' + cursor.toFixed(4) + '% 100%');
+        return 'background: conic-gradient(from -90deg, ' + stops.join(', ') + ');';
+    }
+
     function formatDate(dateStr) {
         if (!dateStr) return 'N/A';
         const d = new Date(dateStr);
@@ -210,27 +406,27 @@
 
     function renderReportUI(type, data, container) {
         const qs = getDateParams();
-        const filterTag = qs ? `<span class="text-[9px] text-indigo-500 font-bold ml-2">(Filtered: ${document.getElementById('activeFilterLabel').textContent})</span>` : '';
+        const filterTag = qs ? `<span class="text-[9px] text-indigo-500 font-bold ml-2">(Filtered: ${escapeHtml(document.getElementById('activeFilterLabel').textContent)})</span>` : '';
 
         if (type === 'sales') {
             const sales = data.recent_sales || [];
             const salesRows = sales.length > 0 ? sales.map(s => `
                 <div class="flex justify-between items-center text-xs py-2 border-b border-slate-50 last:border-b-0">
                     <div>
-                        <span class="font-bold text-slate-700">${s.make || ''} ${s.model || ''} ${s.year || ''}</span>
-                        <span class="text-[9px] text-slate-400 ml-2">${s.number_plate || ''}</span>
+                        <span class="font-bold text-slate-700">${escapeHtml(s.make || '')} ${escapeHtml(s.model || '')} ${escapeHtml(s.year || '')}</span>
+                        <span class="text-[9px] text-slate-400 ml-2">${escapeHtml(s.number_plate || '')}</span>
                         <span class="text-[9px] text-slate-300 ml-1 block md:inline">${formatDate(s.sold_date)}</span>
                     </div>
                     <div class="text-right">
                         <span class="font-black text-emerald-600">${formatCurrency(s.price)}</span>
-                        <span class="text-[9px] text-slate-400 block">${s.client_name || 'Unknown'}</span>
+                        <span class="text-[9px] text-slate-400 block">${escapeHtml(s.client_name || 'Unknown')}</span>
                     </div>
                 </div>
             `).join('') : `<div class="text-center py-6 text-slate-400 text-[10px] font-bold uppercase tracking-widest">No sales recorded yet</div>`;
 
             container.innerHTML = `
                 <div class="w-full p-6 animate-fade-in">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
                         <div>
                             <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
                                 <i class="fas fa-chart-line text-emerald-500"></i> Sales Performance Report
@@ -238,9 +434,9 @@
                             </h3>
                             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Generated: ${new Date().toLocaleDateString()}</p>
                         </div>
-                        <div class="flex gap-2">
-                            <span class="px-3 py-1 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-lg text-[10px] font-black uppercase tracking-wider">Total: ${formatCurrency(data.total_revenue)}</span>
-                            <span class="px-3 py-1 bg-slate-50 text-slate-600 border border-slate-100 rounded-lg text-[10px] font-black uppercase tracking-wider">${data.total_sold || 0} Sold</span>
+                        <div class="flex flex-wrap gap-2 sm:justify-end">
+                            <span class="px-3 py-1 bg-emerald-50 text-emerald-600 border border-emerald-100 rounded-lg text-[10px] font-black uppercase tracking-wider whitespace-nowrap">Total: ${formatCurrency(data.total_revenue)}</span>
+                            <span class="px-3 py-1 bg-slate-50 text-slate-600 border border-slate-100 rounded-lg text-[10px] font-black uppercase tracking-wider whitespace-nowrap">${data.total_sold || 0} Sold</span>
                         </div>
                     </div>
                     
@@ -261,26 +457,41 @@
             `;
         } else if (type === 'expenses') {
             const categories = data.by_category || [];
-            const categoryColors = ['bg-rose-500', 'bg-amber-500', 'bg-indigo-500', 'bg-emerald-500', 'bg-purple-500', 'bg-cyan-500'];
-            const categoryRows = categories.length > 0 ? categories.map((cat, i) => `
-                <div>
-                    <div class="flex justify-between text-[10px] font-black uppercase mb-1">
-                        <span class="text-slate-600">${cat.category || 'General'}</span>
-                        <span class="text-rose-500">${Number(cat.percentage || 0).toFixed(1)}%</span>
+            // Finding 57: every row states its own numbers on hover, because the figures below
+            // the bar are 9px and the bar itself may be a sliver.
+            const catTip = (cat) => `${escapeHtml(cat.category || 'General')}: ${formatCurrency(cat.total)} across ${cat.count || 0} ${(cat.count === 1 ? 'entry' : 'entries')} (${Number(cat.percentage || 0).toFixed(2)}% of spend)`;
+            const categoryRows = categories.length > 0 ? categories.map((cat, i) => {
+                const pct = Math.max(0, Math.min(Number(cat.percentage) || 0, 100));
+                // Finding 56: five of six bars rendered between 0.05 and 0.73 CSS pixels on a
+                // 706px track, and the 0.05px bar was literally un-hoverable. A percentage floor
+                // would misrepresent the proportion, so the floor is expressed in pixels: the
+                // bar stays true to the data above 3px and is merely visible below it.
+                const swatch = CATEGORY_PALETTE[i % CATEGORY_PALETTE.length];
+                // A share too small to read as a percentage is shown to more precision instead
+                // of collapsing to "0.0%".
+                const pctLabel = (pct > 0 && pct < 0.05) ? Number(pct).toFixed(3) : Number(pct).toFixed(1);
+                return `
+                <div title="${catTip(cat)}">
+                    <div class="flex justify-between items-center gap-2 text-[10px] font-black uppercase mb-1">
+                        <span class="flex items-center gap-1.5 min-w-0">
+                            <span class="w-2 h-2 rounded-sm shrink-0" style="background:${swatch.hex}"></span>
+                            <span class="text-slate-600 truncate">${escapeHtml(cat.category || 'General')}</span>
+                        </span>
+                        <span class="text-rose-500 whitespace-nowrap">${pctLabel}%</span>
                     </div>
                     <div class="w-full bg-slate-200 rounded-full h-1.5">
-                        <div class="${categoryColors[i % categoryColors.length]} h-1.5 rounded-full transition-all duration-700" style="width: ${Math.min(cat.percentage || 0, 100)}%"></div>
+                        <div class="${swatch.bar} h-1.5 rounded-full transition-all duration-700" style="width: max(3px, ${pct}%)"></div>
                     </div>
-                    <div class="flex justify-between text-[9px] text-slate-400 mt-0.5">
-                        <span>${formatCurrency(cat.total)}</span>
-                        <span>${cat.count || 0} entries</span>
+                    <div class="flex justify-between gap-2 text-[9px] text-slate-400 mt-0.5">
+                        <span class="truncate">${formatCurrency(cat.total)}</span>
+                        <span class="whitespace-nowrap">${cat.count || 0} entries</span>
                     </div>
                 </div>
-            `).join('') : `<div class="text-center py-6 text-slate-400 text-[10px] font-bold uppercase tracking-widest">No expenses recorded yet</div>`;
+            `;}).join('') : `<div class="text-center py-6 text-slate-400 text-[10px] font-bold uppercase tracking-widest">No expenses recorded yet</div>`;
 
             container.innerHTML = `
                 <div class="w-full p-6 animate-fade-in">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
                         <div>
                             <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
                                 <i class="fas fa-chart-pie text-rose-500"></i> Expenditure Analysis
@@ -288,23 +499,37 @@
                             </h3>
                             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Generated: ${new Date().toLocaleDateString()}</p>
                         </div>
-                        <div class="flex gap-2">
-                            <span class="px-3 py-1 bg-rose-50 text-rose-600 border border-rose-100 rounded-lg text-[10px] font-black uppercase tracking-wider">Spend: ${formatCurrency(data.total_spend)}</span>
-                            <span class="px-3 py-1 bg-slate-50 text-slate-600 border border-slate-100 rounded-lg text-[10px] font-black uppercase tracking-wider">${data.total_count || 0} Expenses</span>
+                        <div class="flex flex-wrap gap-2 sm:justify-end">
+                            <span class="px-3 py-1 bg-rose-50 text-rose-600 border border-rose-100 rounded-lg text-[10px] font-black uppercase tracking-wider whitespace-nowrap">Spend: ${formatCurrency(data.total_spend)}</span>
+                            <span class="px-3 py-1 bg-slate-50 text-slate-600 border border-slate-100 rounded-lg text-[10px] font-black uppercase tracking-wider whitespace-nowrap">${data.total_count || 0} Expenses</span>
                         </div>
                     </div>
                     
                     <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-                        <div class="col-span-1 p-4 border border-slate-100 rounded-xl bg-slate-50/50 flex flex-col justify-center items-center h-48">
-                            <div class="relative w-24 h-24 rounded-full ${categories.length >= 3 ?
-                                'border-8 border-rose-500 border-r-amber-400 border-b-indigo-400' :
-                                categories.length === 2 ? 'border-8 border-rose-500 border-r-amber-400' :
-                                'border-8 border-rose-500'} 
-                                flex items-center justify-center mb-3 shadow-inner">
-                                <i class="fas fa-wallet text-rose-400 text-xl"></i>
+                        <div class="col-span-1 p-4 border border-slate-100 rounded-xl bg-slate-50/50 flex flex-col justify-center items-center">
+                            <div class="relative w-24 h-24 rounded-full mb-3 shadow-inner shrink-0"
+                                style="${buildDonutStyle(categories)}"
+                                title="${categories.map(c => (c.category || 'General') + ' ' + Number(c.percentage || 0).toFixed(2) + '%').join(' | ') || 'No expenses recorded'}">
+                                <div class="absolute inset-[18px] bg-white rounded-full flex items-center justify-center">
+                                    <i class="fas fa-wallet text-slate-300 text-lg"></i>
+                                </div>
                             </div>
                             <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Cost Distribution</h4>
                             <p class="text-[9px] text-slate-400 mt-1">${categories.length} categories</p>
+                            <!-- Finding 55: not one segment was labelled. A slice worth 0.02% of
+                                 spend can never be read off the arc, so the legend is what makes
+                                 the distribution legible - the arc only shows its shape. -->
+                            <div class="w-full mt-3 space-y-1">
+                                ${categories.map((cat, i) => `
+                                    <div class="flex items-center justify-between gap-2 text-[9px] font-bold" title="${catTip(cat)}">
+                                        <span class="flex items-center gap-1.5 min-w-0">
+                                            <span class="w-2 h-2 rounded-sm shrink-0" style="background:${CATEGORY_PALETTE[i % CATEGORY_PALETTE.length].hex}"></span>
+                                            <span class="text-slate-500 uppercase truncate">${escapeHtml(cat.category || 'General')}</span>
+                                        </span>
+                                        <span class="text-slate-400 whitespace-nowrap">${(Number(cat.percentage || 0) > 0 && Number(cat.percentage) < 0.05) ? Number(cat.percentage).toFixed(3) : Number(cat.percentage || 0).toFixed(1)}%</span>
+                                    </div>
+                                `).join('')}
+                            </div>
                         </div>
                         <div class="col-span-2 p-4 border border-slate-100 rounded-xl bg-slate-50/50">
                             <h4 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 border-b border-slate-200 pb-2">Spend by Category</h4>
@@ -321,7 +546,7 @@
 
             container.innerHTML = `
                 <div class="w-full p-6 animate-fade-in">
-                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
                         <div>
                             <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest flex items-center gap-2">
                                 <i class="fas fa-car text-indigo-500"></i> Vehicle Valuation Report
@@ -329,28 +554,28 @@
                             </h3>
                             <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Generated: ${new Date().toLocaleDateString()}</p>
                         </div>
-                        <div class="flex gap-2">
-                            <span class="px-3 py-1 bg-indigo-50 text-indigo-600 border border-indigo-100 rounded-lg text-[10px] font-black uppercase tracking-wider">Assets: ${formatCurrency(valuation)}</span>
-                            <span class="px-3 py-1 bg-slate-50 text-slate-600 border border-slate-100 rounded-lg text-[10px] font-black uppercase tracking-wider">${data.total_cars || 0} Total</span>
+                        <div class="flex flex-wrap gap-2 sm:justify-end">
+                            <span class="px-3 py-1 bg-indigo-50 text-indigo-600 border border-indigo-100 rounded-lg text-[10px] font-black uppercase tracking-wider whitespace-nowrap">Assets: ${formatCurrency(valuation)}</span>
+                            <span class="px-3 py-1 bg-slate-50 text-slate-600 border border-slate-100 rounded-lg text-[10px] font-black uppercase tracking-wider whitespace-nowrap">${data.total_cars || 0} Total</span>
                         </div>
                     </div>
                     
                     <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
                         <div class="p-4 border border-slate-100 rounded-xl bg-indigo-50/30 text-center group hover:bg-indigo-50 transition-colors">
                             <h4 class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Available</h4>
-                            <p class="text-lg font-black text-indigo-600 group-hover:scale-110 transition-transform">${data.available_cars || 0}</p>
+                            <p class="text-lg font-black text-indigo-600 group-hover:scale-110 transition-transform" title="${`${data.available_cars || 0} of ${data.total_cars || 0} vehicles available`}">${data.available_cars || 0}</p>
                         </div>
                         <div class="p-4 border border-slate-100 rounded-xl bg-amber-50/30 text-center group hover:bg-amber-50 transition-colors">
                             <h4 class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Sold</h4>
-                            <p class="text-lg font-black text-amber-500 group-hover:scale-110 transition-transform">${data.sold_cars || 0}</p>
+                            <p class="text-lg font-black text-amber-500 group-hover:scale-110 transition-transform" title="${`${data.sold_cars || 0} of ${data.total_cars || 0} vehicles sold`}">${data.sold_cars || 0}</p>
                         </div>
                         <div class="p-4 border border-slate-100 rounded-xl bg-emerald-50/30 text-center group hover:bg-emerald-50 transition-colors">
                             <h4 class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Valuation</h4>
-                            <p class="text-lg font-black text-emerald-600 group-hover:scale-110 transition-transform">${valuation >= 1000000 ? (valuation / 1000000).toFixed(1) + 'M' : valuation >= 1000 ? (valuation / 1000).toFixed(0) + 'K' : valuation}</p>
+                            <p class="text-lg font-black text-emerald-600 group-hover:scale-110 transition-transform truncate" title="${formatCurrency(valuation)}">${formatCompactCurrency(valuation)}</p>
                         </div>
                         <div class="p-4 border border-slate-100 rounded-xl bg-purple-50/30 text-center group hover:bg-purple-50 transition-colors">
                             <h4 class="text-[9px] font-black text-slate-400 uppercase tracking-widest mb-1">Avg Margin</h4>
-                            <p class="text-lg font-black text-purple-600 group-hover:scale-110 transition-transform">${avgMargin}%</p>
+                            <p class="text-lg font-black text-purple-600 group-hover:scale-110 transition-transform" title="${`Average margin ${avgMargin}% across ${data.total_cars || 0} vehicles`}">${avgMargin}%</p>
                         </div>
                     </div>
                     
