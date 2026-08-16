@@ -31,7 +31,24 @@
     </div>
 
     <!-- Stats Cards -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-4">
+    <!--
+        The four-across arrangement starts at xl rather than lg.
+
+        Between 1024 and 1279 the sidebar is docked and this row was already four-across, which
+        left each tile 176px wide and each money figure a 106px box. Measured in that box: NET
+        EARNINGS overflowed by 40px and TOTAL RECEIVABLES by 48px, so both were cut off by their
+        own `truncate` ("Ush 45,5…", "Ush 245,…"), and TOTAL VALUATION - which wraps rather than
+        clips, because clipping a money figure is worse - broke across THREE lines and dragged the
+        whole row 39px taller. Three of the four headline figures were unreadable.
+
+        Stepping the type down was measured and rejected: no size in the scale fits, because the
+        valuation still overflows 106px at text-xs and needs roughly 11px. Holding the tiles
+        two-across for this one band instead gives each figure a 298px box, where all four fit on
+        one line at their full size with 130px+ to spare and the labels stop wrapping too. It is
+        the arrangement this same row already uses below lg, so no new layout is introduced - the
+        four-across treatment simply waits for the width that can carry it, which is xl.
+    -->
+    <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4 mb-4">
         <!--
             Each KPI tile carried cursor-pointer and the richest hover treatment in the app while
             being an inert <div> - the strongest false affordance in the system. They are now real
@@ -100,8 +117,13 @@
                 <div class="min-w-0 flex-1">
                     <p class="text-[8px] md:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Net
                         Earnings</p>
+                    <!-- Steps down on a phone for the same reason the valuation beside it does: at
+                         375 each figure gets a 108px box, and at the 16px base this ran 130px and
+                         was cut to "Ush 45,50…" - the digits that carry the meaning were the ones
+                         removed. The 12px base measures 98px and fits, and sm restores 16px, so no
+                         width above 640 is affected. -->
                     <p id="total-profit"
-                        class="text-base md:text-lg font-black text-slate-900 leading-tight truncate"><span
+                        class="text-xs sm:text-base md:text-lg font-black text-slate-900 leading-tight truncate"><span
                             class="inline-block h-4 w-20 rounded bg-slate-100 animate-pulse align-middle"></span></p>
                 </div>
                 <div
@@ -121,8 +143,10 @@
                 <div class="min-w-0 flex-1">
                     <p class="text-[8px] md:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Total
                         Receivables</p>
+                    <!-- Same phone step-down as Net Earnings above: at the 16px base this figure ran
+                         137px in a 108px box and rendered as "Ush 245,75…". -->
                     <p id="total-debt"
-                        class="text-base md:text-lg font-black text-slate-900 leading-tight truncate"><span
+                        class="text-xs sm:text-base md:text-lg font-black text-slate-900 leading-tight truncate"><span
                             class="inline-block h-4 w-20 rounded bg-slate-100 animate-pulse align-middle"></span></p>
                     <div id="overdueBadge" class="hidden flex items-center gap-1 mt-1">
                         <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
@@ -274,6 +298,26 @@
     // "Ush 1,802,749,550.48" - three characters wider than the tile could ever show.
     function formatMoney(value) {
         return 'Ush ' + Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    // The same figure, but never rounded past what is owed.
+    //
+    // formatMoney above drops the fraction deliberately, because a KPI tile is a fixed-width
+    // surface and a valuation with cents on it was three characters wider than the tile could
+    // show. That trade is wrong for a receivable balance: dropping the fraction ROUNDS it, so a
+    // debt of 12,500,000.50 was listed here as "Ush 12,500,001" - half a unit MORE than the
+    // client owes - and this table sits beside the receivables ledger, which now prints the exact
+    // figure. Two surfaces stating different amounts for the same debt is the problem worth
+    // avoiding; the cents are shown only when the figure has them, so nothing changes for the
+    // whole-unit balances that make up almost every row. The cent total is rounded before the
+    // remainder test because the float read back from numeric(15,2) carries a representation
+    // error.
+    function formatMoneyExact(value) {
+        const n = Number(value || 0);
+        const hasCents = Math.round(n * 100) % 100 !== 0;
+        return 'Ush ' + n.toLocaleString('en-US', hasCents
+            ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+            : { minimumFractionDigits: 0, maximumFractionDigits: 0 });
     }
 
     // Write a KPI value and keep the exact figure available on hover, so an ellipsised tile is
@@ -553,7 +597,7 @@
                             </div>
                         </td>
                         <td class="px-5 py-3">
-                            <span class="text-[10px] font-black ${balanceClass} tracking-tight whitespace-nowrap">${formatMoney(debt.remaining_balance)}</span>
+                            <span title="${escapeHtml(formatMoneyExact(debt.remaining_balance))}" class="text-[10px] font-black ${balanceClass} tracking-tight whitespace-nowrap">${formatMoneyExact(debt.remaining_balance)}</span>
                         </td>
                         <td class="px-5 py-3">
                             <div class="flex flex-wrap items-center gap-x-2 gap-y-1">

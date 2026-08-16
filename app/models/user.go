@@ -18,14 +18,20 @@ type User struct {
 	// GetUserByEmail/GetUserByID, read by CheckPasswordHash and HashPassword, and never
 	// parsed from a request body — LoginAPI and the settings handlers decode into their own
 	// request structs, so no code path binds JSON into this type.
-	Password       string    `json:"-"`
-	FirstName      string    `json:"first_name"`
-	LastName       string    `json:"last_name"`
-	EmailConfirmed bool      `json:"email_confirmed"`
-	CompanyName    string    `json:"company_name"`
-	Location       string    `json:"location"`
-	Phone1         string    `json:"phone1"`
-	Phone2         string    `json:"phone2"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
+	Password       string `json:"-"`
+	FirstName      string `json:"first_name"`
+	LastName       string `json:"last_name"`
+	EmailConfirmed bool   `json:"email_confirmed"`
+	CompanyName    string `json:"company_name"`
+	Location       string `json:"location"`
+	Phone1         string `json:"phone1"`
+	Phone2         string `json:"phone2"`
+	// TokenVersion mirrors users.token_version. Every session token carries the value that was
+	// current when it was issued, and AuthMiddleware compares the two, so incrementing the
+	// column revokes every token issued before the increment — which is what gives signing out
+	// and changing a password the power to end other sessions. It is an internal counter and
+	// carries no meaning for a client, so it stays out of JSON in both directions.
+	TokenVersion int       `json:"-"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 }

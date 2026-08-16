@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"html/template"
 	"log"
+	"math"
 	"mms/app/database"
 	"time"
 )
@@ -44,7 +45,7 @@ func SendOverdueStatements(db *sql.DB) (string, error) {
 
 		client := debts[0] // All debts share the same client info
 		if client.ClientEmail == "" {
-			log.Printf("[STATEMENT] Skipping client %s (%s) — no email address", client.ClientName, clientID)
+			log.Printf("[STATEMENT] Skipping client %q (%s) — no email address", client.ClientName, clientID)
 			continue
 		}
 
@@ -195,21 +196,38 @@ func renderStatementHTML(data interface{}) (string, error) {
 	return buf.String(), nil
 }
 
-// formatNumStatement formats a float64 with thousand separators.
+// formatNumStatement formats a float64 with thousand separators, stating cents when the amount has
+// any.
+//
+// This truncated to int(n), so a statement sent to a client UNDERSTATED what was owed: a balance
+// of 12,500,000.50 was billed as "12,500,000", and the same truncation could drop a whole unit
+// when a numeric(15,2) value arrived from the driver as 8.9999999999. Amounts owed in a document
+// a client is asked to pay against have to be exact. Whole amounts are unaffected.
 func formatNumStatement(n float64) string {
 	if n == 0 {
 		return "0"
 	}
-	intPart := int(n)
-	s := fmt.Sprintf("%d", intPart)
-	result := ""
+	cents := int64(math.Round(n * 100))
+	sign := ""
+	if cents < 0 {
+		sign = "-"
+		cents = -cents
+	}
+	units := cents / 100
+	frac := cents % 100
+
+	s := fmt.Sprintf("%d", units)
+	grouped := ""
 	for i, c := range s {
 		if i > 0 && (len(s)-i)%3 == 0 {
-			result += ","
+			grouped += ","
 		}
-		result += string(c)
+		grouped += string(c)
 	}
-	return result
+	if frac == 0 {
+		return sign + grouped
+	}
+	return fmt.Sprintf("%s%s.%02d", sign, grouped, frac)
 }
 
 // safeFileName replaces spaces and special characters for filename safety.

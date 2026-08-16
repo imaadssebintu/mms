@@ -1,12 +1,19 @@
 package services
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"mms/app/config"
 	"mms/app/database"
 	"time"
 )
+
+// ErrClientHasNoEmail reports that a reminder cannot be sent because the client record
+// carries no email address. It is the only caller-visible outcome on the manual-reminder
+// path that is not a driver or SMTP failure, so it is identifiable and the HTTP handler
+// reports it as a request problem with this wording rather than as a server fault.
+var ErrClientHasNoEmail = errors.New("client has no email address")
 
 // Default reminder config values used when no user preferences are set
 type ReminderConfig struct {
@@ -105,7 +112,12 @@ func SendManualDebtReminder(debtID string) (string, error) {
 	}
 
 	if reminder.ClientEmail == "" {
-		return "", fmt.Errorf("client has no email address")
+		// Identifiable, because this is the one failure on this path that is neither a server
+		// fault nor a driver error: the receivable is fine and the request was well formed,
+		// the client record simply has no address to send to. The HTTP handler answers it in
+		// the 4xx range with this exact wording, which is actionable and discloses nothing;
+		// every other failure here wraps a driver or SMTP error and must stay generic.
+		return "", ErrClientHasNoEmail
 	}
 
 	companyName := getCompanyName()

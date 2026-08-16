@@ -115,6 +115,16 @@ func RunMigrations(db *sql.DB) error {
 		"ALTER TABLE debts ADD COLUMN IF NOT EXISTS last_reminder_sent_at TIMESTAMP WITH TIME ZONE",
 		"ALTER TABLE debts ADD COLUMN IF NOT EXISTS reminder_count INTEGER DEFAULT 0",
 		"ALTER TABLE debts ADD COLUMN IF NOT EXISTS last_overdue_reminder_sent_at TIMESTAMP WITH TIME ZONE",
+
+		// Session revocation counter. Session tokens are self-contained and were therefore
+		// impossible to withdraw: signing out only cleared the browser's copy of the cookie and
+		// resetting a password left every previously issued token working for the rest of its
+		// 24-hour life, so a leaked token could not be invalidated by anything the account
+		// owner could do. Each token now carries the value this column held when it was issued
+		// and AuthMiddleware compares the two, so a single increment retires every outstanding
+		// token for that user. Existing rows default to 0, which is also the value an
+		// already-issued token decodes to, so adding the column logs nobody out.
+		"ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER DEFAULT 0",
 	}
 
 	for _, q := range alterQueries {

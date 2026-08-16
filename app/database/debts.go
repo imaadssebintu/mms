@@ -2,7 +2,9 @@ package database
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
+	"math"
 	"mms/app/models"
 	"time"
 )
@@ -135,6 +137,35 @@ func DeleteDebt(db *sql.DB, id string) error {
 	return nil
 }
 
+// Sentinel errors describing the three ways a payment can be the CALLER's fault rather than
+// a server fault. RecordDebtPayment used to report all of them with fmt.Errorf, and the HTTP
+// handler had no way to tell them apart from a driver failure, so it answered HTTP 500 with
+// the error text in the body: an overpayment was reported as though the server had broken,
+// and the response leaked internal wording. Returning identifiable errors lets the handler
+// map each one to the status it deserves while keeping its message curated.
+var (
+	ErrDebtNotFound          = errors.New("debt not found")
+	ErrPaymentNotPositive    = errors.New("payment amount must be greater than zero")
+	ErrPaymentExceedsBalance = errors.New("payment amount exceeds the remaining balance")
+)
+
+// centsPerUnit is the scale of the money columns: numeric(15,2) holds two decimal places, so
+// one currency unit is one hundred cents.
+const centsPerUnit = 100
+
+// toCents converts a currency figure to whole cents, rounding to the nearest cent.
+//
+// This is the same rounding PostgreSQL applies when it stores a value into numeric(15,2), so
+// the integer this returns is exactly what the column holds. Rounding rather than truncating
+// matters: a balance of 0.07 arrives from the driver as 0.070000000000000006 and a balance of
+// 8.20 as 8.199999999999999, so truncating 8.199999999999999*100 would yield 819 cents and
+// lose a cent from a figure the database considers exact. The largest value the column can
+// hold is 9999999999999.99, i.e. 999999999999999 cents, which is three orders of magnitude
+// inside int64's range, so no overflow is reachable.
+func toCents(v float64) int64 {
+	return int64(math.Round(v * centsPerUnit))
+}
+
 func RecordDebtPayment(db *sql.DB, debtID string, paymentAmount float64) error {
 	tx, err := db.Begin()
 	if err != nil {
@@ -148,24 +179,51 @@ func RecordDebtPayment(db *sql.DB, debtID string, paymentAmount float64) error {
 	err = tx.QueryRow(`SELECT remaining_balance, car_id, client_id FROM debts WHERE id = $1 FOR UPDATE`, debtID).
 		Scan(&currentBalance, &carID, &clientID)
 	if err != nil {
-		if err == sql.ErrNoRows {
-			return fmt.Errorf("debt not found")
+		if errors.Is(err, sql.ErrNoRows) {
+			return ErrDebtNotFound
 		}
 		return err
 	}
 
-	if paymentAmount <= 0 {
-		return fmt.Errorf("payment amount must be greater than 0")
+	// Settle in whole cents rather than in floating-point currency.
+	//
+	// remaining_balance is numeric(15,2) and is scanned into a float64, so a decimal figure
+	// that binary floating point cannot represent exactly - which includes most amounts
+	// ending in anything but .00, .25, .50 or .75 - arrives with a tiny error attached. Two
+	// consequences followed from doing the arithmetic in that form:
+	//
+	//   - `newBalance == 0` is an exact comparison against a value that accumulates error
+	//     across successive payments. Paying a 0.30 balance as 0.10 then 0.20 leaves
+	//     -2.8e-17, not 0, so the receivable was left in "partial" while the column - which
+	//     rounds to two places - stored 0.00. The row then read as fully paid everywhere the
+	//     balance is displayed, while every status comparison still treated it as
+	//     outstanding: it kept its debtor count, kept appearing in the overdue selection and
+	//     could never be closed, because no payment above zero was still accepted.
+	//   - `paymentAmount > currentBalance` could reject the exact settling payment for the
+	//     same reason, which is how a fractional balance became impossible to clear.
+	//
+	// Converting both sides to int64 cents once removes the error entirely: the comparison,
+	// the subtraction and the zero test are all exact, and the value written back is derived
+	// from the cent total rather than from an accumulating float.
+	balanceCents := toCents(currentBalance)
+	paymentCents := toCents(paymentAmount)
+
+	if paymentCents <= 0 {
+		return ErrPaymentNotPositive
 	}
-	if paymentAmount > currentBalance {
-		return fmt.Errorf("payment amount (%.2f) exceeds remaining balance (%.2f)", paymentAmount, currentBalance)
+	if paymentCents > balanceCents {
+		return fmt.Errorf("%w: payment %.2f exceeds balance %.2f", ErrPaymentExceedsBalance, paymentAmount, currentBalance)
 	}
 
-	newBalance := currentBalance - paymentAmount
+	newBalanceCents := balanceCents - paymentCents
+	newBalance := float64(newBalanceCents) / centsPerUnit
 	newStatus := "partial"
-	if newBalance == 0 {
+	if newBalanceCents == 0 {
 		newStatus = "paid"
 	}
+	// Record the transaction for the cent-exact amount actually applied to the balance, so
+	// the payment history always sums to the difference the receivable moved by.
+	paymentAmount = float64(paymentCents) / centsPerUnit
 
 	// 2. Update debt balance & status
 	_, err = tx.Exec(`UPDATE debts SET remaining_balance = $1, status = $2, updated_at = NOW() WHERE id = $3`,

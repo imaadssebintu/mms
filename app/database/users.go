@@ -29,13 +29,13 @@ func GetUserByEmail(db *sql.DB, email string) (*models.User, error) {
 	query := `SELECT id, email, password, COALESCE(first_name, '') as first_name, COALESCE(last_name, '') as last_name,
 			  COALESCE(email_confirmed, false) as email_confirmed, COALESCE(company_name, '') as company_name,
 			  COALESCE(location, '') as location, COALESCE(phone1, '') as phone1, COALESCE(phone2, '') as phone2,
-			  created_at, updated_at 
+			  COALESCE(token_version, 0) as token_version, created_at, updated_at 
 			  FROM users WHERE email = $1`
 
 	err := db.QueryRow(query, email).Scan(
 		&user.ID, &user.Email, &user.Password, &user.FirstName, &user.LastName,
 		&user.EmailConfirmed, &user.CompanyName, &user.Location, &user.Phone1, &user.Phone2,
-		&user.CreatedAt, &user.UpdatedAt,
+		&user.TokenVersion, &user.CreatedAt, &user.UpdatedAt,
 	)
 
 	if err != nil {
@@ -48,6 +48,24 @@ func UpdateUserPassword(db *sql.DB, userID string, newHash string) error {
 	query := "UPDATE users SET password = $1, updated_at = NOW() WHERE id = $2"
 	_, err := db.Exec(query, newHash, userID)
 	return err
+}
+
+// IncrementUserTokenVersion bumps users.token_version and returns the new value.
+//
+// Every session token carries the version that was current when it was issued, so a single
+// increment invalidates all of them at once. That is the mechanism behind sign-out and
+// password rotation actually ending other sessions: before it existed a token stayed usable
+// for its full 24-hour life whatever the account owner did, so a leaked cookie could not be
+// revoked by any means the application offered. RETURNING hands back the new value so a
+// caller that wants to keep the current session alive can mint a replacement token with it.
+func IncrementUserTokenVersion(db *sql.DB, userID string) (int, error) {
+	var version int
+	query := `UPDATE users SET token_version = COALESCE(token_version, 0) + 1, updated_at = NOW()
+			  WHERE id = $1 RETURNING token_version`
+	if err := db.QueryRow(query, userID).Scan(&version); err != nil {
+		return 0, err
+	}
+	return version, nil
 }
 
 func CreatePasswordResetToken(db *sql.DB, email, token string) error {
@@ -147,13 +165,13 @@ func GetUserByID(db *sql.DB, userID string) (*models.User, error) {
 	query := `SELECT id, email, password, COALESCE(first_name, '') as first_name, COALESCE(last_name, '') as last_name,
 			  COALESCE(email_confirmed, false) as email_confirmed, COALESCE(company_name, '') as company_name,
 			  COALESCE(location, '') as location, COALESCE(phone1, '') as phone1, COALESCE(phone2, '') as phone2,
-			  created_at, updated_at 
+			  COALESCE(token_version, 0) as token_version, created_at, updated_at 
 			  FROM users WHERE id = $1`
 
 	err := db.QueryRow(query, userID).Scan(
 		&user.ID, &user.Email, &user.Password, &user.FirstName, &user.LastName,
 		&user.EmailConfirmed, &user.CompanyName, &user.Location, &user.Phone1, &user.Phone2,
-		&user.CreatedAt, &user.UpdatedAt,
+		&user.TokenVersion, &user.CreatedAt, &user.UpdatedAt,
 	)
 
 	if err != nil {

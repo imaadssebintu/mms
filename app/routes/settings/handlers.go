@@ -7,8 +7,10 @@ import (
 	"log"
 	"mms/app/config"
 	"mms/app/database"
+	"mms/app/routes/auth"
 	"mms/app/services"
 	"regexp"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/gofiber/fiber/v2"
@@ -46,6 +48,15 @@ import (
 // expenses handlers: the diagnostic line is the signal that something is wrong with the
 // SERVER, and a client sending an unacceptable value must not be able to fill the log
 // with it.
+//
+// The driver's message is written with %q rather than %v, and that is not cosmetic. A pq error
+// quotes the offending value back verbatim — `pq: invalid input syntax for type uuid:
+// "<value>" (22P02)` — so a value carrying a carriage return and newline split this single
+// event into several physical log lines, and anything after the break was indistinguishable
+// from a genuine entry: a caller could write `[SETTINGS] ...` lines of their own choosing into
+// the log this application is diagnosed from. Quoting escapes CR, LF and every other control
+// character, so one event is always exactly one line. The same treatment is applied to every
+// log site in this file and in the request-facing handlers of the other route packages.
 func settingsFailure(c *fiber.Ctx, op, detail string, err error, callerMessage, serverMessage string) error {
 	var pqErr *pq.Error
 	if errors.As(err, &pqErr) {
@@ -54,7 +65,7 @@ func settingsFailure(c *fiber.Ctx, op, detail string, err error, callerMessage, 
 			return c.Status(400).JSON(fiber.Map{"error": callerMessage})
 		}
 	}
-	log.Printf("[SETTINGS] %s failed (%s): %v", op, detail, err)
+	log.Printf("[SETTINGS] %s failed (%s): %q", op, detail, err.Error())
 	return c.Status(500).JSON(fiber.Map{"error": serverMessage})
 }
 
@@ -108,31 +119,52 @@ func UpdateProfileAPI(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
 	}
 
+	// Surrounding whitespace is stripped before a value is judged present or written. A field
+	// holding only spaces passed the "is it empty" test below, so it was saved and then
+	// displayed as blank - a name that reads as missing everywhere in the interface while the
+	// save reported success. An empty field continues to mean "leave this one alone" rather
+	// than "clear it", which is the behaviour the form has always had and the only safe reading
+	// of a partial submission.
+	firstName := strings.TrimSpace(req.FirstName)
+	lastName := strings.TrimSpace(req.LastName)
+	email := strings.TrimSpace(req.Email)
+	phone1 := strings.TrimSpace(req.Phone1)
+	companyName := strings.TrimSpace(req.CompanyName)
+
 	// The address is validated before anything is written, because it is the only field
 	// here that is later used as an SMTP recipient and header value. A malformed address
 	// was accepted and persisted, and one containing CR or LF was persisted with the line
 	// break intact.
-	if req.Email != "" {
-		if utf8.RuneCountInString(req.Email) > maxEmailLen || !emailPattern.MatchString(req.Email) {
+	if email != "" {
+		if utf8.RuneCountInString(email) > maxEmailLen || !emailPattern.MatchString(email) {
 			return c.Status(400).JSON(fiber.Map{"error": "Enter a valid email address"})
 		}
 	}
 
 	updates := make(map[string]interface{})
-	if req.FirstName != "" {
-		updates["first_name"] = req.FirstName
+	if firstName != "" {
+		updates["first_name"] = firstName
 	}
-	if req.LastName != "" {
-		updates["last_name"] = req.LastName
+	if lastName != "" {
+		updates["last_name"] = lastName
 	}
-	if req.Email != "" {
-		updates["email"] = req.Email
+	if email != "" {
+		updates["email"] = email
 	}
-	if req.Phone1 != "" {
-		updates["phone1"] = req.Phone1
+	if phone1 != "" {
+		updates["phone1"] = phone1
 	}
-	if req.CompanyName != "" {
-		updates["company_name"] = req.CompanyName
+	if companyName != "" {
+		updates["company_name"] = companyName
+	}
+
+	// A submission carrying nothing to save is a caller error, not a success. Every field being
+	// absent produced an empty update map, which UpdateUserProfile correctly treats as a no-op
+	// and reports no error for - so this handler answered 200 "Profile updated successfully"
+	// and the interface raised its success toast while the database was never touched. The user
+	// was told their details had been saved when they had not been.
+	if len(updates) == 0 {
+		return c.Status(400).JSON(fiber.Map{"error": "Enter at least one detail to update"})
 	}
 
 	if err := database.UpdateUserProfile(config.GetDB(), userID, updates); err != nil {
@@ -152,7 +184,7 @@ func UpdateProfileAPI(c *fiber.Ctx) error {
 	// Refetch the updated user
 	user, err := database.GetUserByID(config.GetDB(), userID)
 	if err != nil {
-		log.Printf("[SETTINGS] GetUserByID after profile update failed (user_id=%q): %v", userID, err)
+		log.Printf("[SETTINGS] GetUserByID after profile update failed (user_id=%q): %q", userID, err.Error())
 		return c.Status(500).JSON(fiber.Map{"error": "Profile updated but failed to fetch fresh data"})
 	}
 
@@ -184,8 +216,13 @@ func UpdatePasswordAPI(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "New passwords do not match"})
 	}
 
-	if len(req.NewPassword) < 6 {
-		return c.Status(400).JSON(fiber.Map{"error": "New password must be at least 6 characters"})
+	// One policy for both places a password can be set. Six characters with no other
+	// requirement was the weaker of the two rules this application applied, and the reset
+	// endpoint applied none at all; sharing auth.ValidatePasswordPolicy means the rule cannot
+	// drift apart again, and it also rejects a value longer than bcrypt's 72-byte input limit
+	// rather than silently ignoring the tail.
+	if msg := auth.ValidatePasswordPolicy(req.NewPassword); msg != "" {
+		return c.Status(400).JSON(fiber.Map{"error": msg})
 	}
 
 	// Verify current password
@@ -201,7 +238,7 @@ func UpdatePasswordAPI(c *fiber.Ctx) error {
 		// Fiber's access line, which is the same blindness that made the original /expenses
 		// failure impossible to diagnose. The password itself is never logged — only the
 		// error and the user the request was made for.
-		log.Printf("[SETTINGS] HashPassword failed (user_id=%q): %v", userID, err)
+		log.Printf("[SETTINGS] HashPassword failed (user_id=%q): %q", userID, err.Error())
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to hash password"})
 	}
 
@@ -210,6 +247,26 @@ func UpdatePasswordAPI(c *fiber.Ctx) error {
 		return settingsFailure(c, "UpdateUserPassword", fmt.Sprintf("user_id=%q", userID), err,
 			"That password could not be saved. Choose a different one and try again.",
 			"Failed to update password")
+	}
+
+	// Changing a password has to end every OTHER session, which is exactly what a person doing
+	// it expects: before this, tokens issued with the old credential stayed valid for the rest
+	// of their 24-hour life, so changing the password did nothing to an intruder who already
+	// held one. Retiring the account's token generation invalidates them all — including the
+	// one this request arrived with — so a replacement is minted immediately for the caller,
+	// which keeps the person who made the change signed in on this device only.
+	version, err := database.IncrementUserTokenVersion(config.GetDB(), userID)
+	if err != nil {
+		log.Printf("[SETTINGS] failed to revoke existing sessions after password change (user_id=%q): %q", userID, err.Error())
+		return c.JSON(fiber.Map{"message": "Password updated successfully"})
+	}
+
+	if user, err := database.GetUserByID(config.GetDB(), userID); err != nil {
+		log.Printf("[SETTINGS] GetUserByID after password change failed (user_id=%q): %q", userID, err.Error())
+	} else if token, err := auth.GenerateJWT(user.ID, user.Email, user.FirstName, user.LastName, []string{"admin"}, version); err != nil {
+		log.Printf("[SETTINGS] failed to issue a replacement session token after password change (user_id=%q): %q", userID, err.Error())
+	} else {
+		auth.SetSessionCookie(c, token)
 	}
 
 	return c.JSON(fiber.Map{"message": "Password updated successfully"})
@@ -223,7 +280,7 @@ func GetPreferencesAPI(c *fiber.Ctx) error {
 		// This read failed silently before: the panel fell back to its defaults and the
 		// server recorded nothing, so a database outage was indistinguishable from a user
 		// who had never saved a preference.
-		log.Printf("[SETTINGS] GetUserPreferences failed (user_id=%q): %v", userID, err)
+		log.Printf("[SETTINGS] GetUserPreferences failed (user_id=%q): %q", userID, err.Error())
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to fetch preferences"})
 	}
 
@@ -333,7 +390,7 @@ func RefreshUserAPI(c *fiber.Ctx) error {
 		// the request carried a session for a user id that no row owns, which is precisely
 		// the anomaly the log should show. The id comes from a signed token rather than from
 		// the query string, so it is not a value a caller can vary freely.
-		log.Printf("[SETTINGS] GetUserByID failed (user_id=%q): %v", userID, err)
+		log.Printf("[SETTINGS] GetUserByID failed (user_id=%q): %q", userID, err.Error())
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to fetch user data"})
 	}
 

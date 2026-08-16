@@ -138,6 +138,28 @@
                     successfully settled</p>
             </div>
 
+            <!-- A failed load used to leave this page completely silent: the catch below wrote one
+                 line to the console, the skeleton rows were cleared, and what remained was an empty
+                 table with four "--" tiles. That is indistinguishable from a ledger in which every
+                 receivable has been settled - the state the panel above describes - so the operator
+                 had no way to tell "nothing is owed" from "the server is failing", and no way to
+                 retry short of reloading the page. This panel is the same anatomy, radii, type scale
+                 and rose error hue as the one the expenses ledger already uses, so the two pages
+                 report a failure the same way. -->
+            <div id="debtsErrorMessage" class="hidden py-16 text-center animate-zoom-in">
+                <div
+                    class="w-16 h-16 bg-rose-50 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-rose-100 shadow-sm">
+                    <i class="fas fa-triangle-exclamation text-xl text-rose-400"></i>
+                </div>
+                <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Could Not Load Receivables</h3>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">The receivables service
+                    did not respond correctly</p>
+                <button onclick="fetchDebts(true)"
+                    class="mt-6 px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-[10px] font-black text-slate-600 uppercase tracking-widest hover:bg-slate-50 active:scale-95 transition-all">
+                    Retry
+                </button>
+            </div>
+
             <div id="loadMoreTrigger" class="h-4"></div>
         </div>
     </div>
@@ -240,8 +262,16 @@
                         class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">
                         Cancel
                     </button>
+                    <!-- The primary action of this modal is the same kind of action as "Finalize
+                         Transaction" on the expense ledger, "Finalize Registration" on the vehicles
+                         page and "Save Client" on the clients page, and all three of those carry the
+                         shell's .premium-gradient brand primitive. This one was painted flat
+                         slate-900, so the one page where money is committed to a receivable looked
+                         like it belonged to a different product, and it was also missing the
+                         active:scale-95 press feedback the other three give. Same primitive, same
+                         hover and press behaviour, nothing else changed. -->
                     <button type="submit" id="debtSubmitBtn"
-                        class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-slate-900 hover:bg-slate-800 uppercase shadow-lg transition-all flex items-center justify-center gap-2">
+                        class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white premium-gradient hover:opacity-90 uppercase shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2">
                         <i class="fas fa-plus"></i>
                         <span id="debtSubmitText">Create Debt</span>
                     </button>
@@ -327,7 +357,17 @@
                     <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Payment Amount (UGX) *</label>
                     <div class="relative">
                         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">Ush</span>
-                        <input type="number" id="paymentAmountInput" required min="1" placeholder="Enter amount"
+                        <!-- The balance column is numeric(15,2), so a receivable can legitimately
+                             carry cents, and this control has to be able to express them. With no
+                             step attribute the browser applies step="1" and refuses any value with a
+                             fraction: a balance of 12,500,000.50 could not be typed at all, and the
+                             native message pointed at the two nearest whole numbers, so the debt
+                             could never be cleared. min was 1 for the same reason and made a balance
+                             below one unit unpayable. max is set from the balance whenever the modal
+                             opens, so an overpayment is refused by the control rather than travelling
+                             to the server to be rejected there. -->
+                        <input type="number" id="paymentAmountInput" required min="0.01" step="0.01"
+                            placeholder="Enter amount"
                             class="w-full pl-10 pr-3 py-2.5 text-xs font-semibold border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                     </div>
                 </div>
@@ -468,6 +508,37 @@
     const loadMoreTrigger = document.getElementById('loadMoreTrigger');
     const noDataMessage = document.getElementById('noDataMessage');
     const noMatchMessage = document.getElementById('noMatchMessage');
+    const debtsErrorMessage = document.getElementById('debtsErrorMessage');
+
+    // Money for display, honest about cents.
+    //
+    // Every figure on this page was formatted with maximumFractionDigits: 0, which ROUNDS rather
+    // than truncates, so a balance of 12,500,000.50 was shown as "Ush 12,500,001" - half a unit
+    // MORE than was owed - and 555.55 as "Ush 556". An operator who typed the figure the row
+    // showed was then refused for overpaying, with the true amount visible nowhere but the
+    // tooltip. Cents are rendered only when the figure actually has them, so the ordinary
+    // whole-unit case reads exactly as it did before and no column has to grow for it. The test
+    // is made on the rounded cent total, because the float read back from numeric(15,2) carries
+    // a representation error that a direct remainder check would trip over.
+    function formatMoney(value) {
+        var n = Number(value || 0);
+        var hasCents = Math.round(n * 100) % 100 !== 0;
+        return n.toLocaleString(undefined, hasCents
+            ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+            : { maximumFractionDigits: 0 });
+    }
+
+    // Returns the three live tiles to their unknown state. They are written only from a
+    // successful page-1 response, so after a failure they kept whatever the last good load put
+    // there - or the literal "--" of a first load - beside an empty table, which reads as
+    // "there is nothing owed" rather than "this could not be read". The repayment-rate tile is
+    // a fixed presentational figure and is deliberately left alone.
+    function resetDebtStats() {
+        ['stat-debtor-count', 'stat-pending-amount', 'stat-overdue-count'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) { el.textContent = '--'; el.title = ''; }
+        });
+    }
     const searchInput = document.getElementById('debtSearchInput');
     const modal = document.getElementById('debtModal');
 
@@ -484,6 +555,7 @@
             page = 1; hasMore = true; tableBody.innerHTML = '';
             noDataMessage.classList.add('hidden');
             noMatchMessage.classList.add('hidden');
+            debtsErrorMessage.classList.add('hidden');
             loadedDebts = {};
         }
 
@@ -507,7 +579,7 @@
                 const totalPending = data.debts ? data.debts.reduce(function(sum, d) {
                     return sum + (d.status === 'paid' ? 0 : (d.remaining_balance || 0));
                 }, 0) : 0;
-                var pendingText = 'Ush ' + Number(totalPending || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
+                var pendingText = 'Ush ' + formatMoney(totalPending);
                 document.getElementById('stat-pending-amount').textContent = pendingText;
                 document.getElementById('stat-pending-amount').title = pendingText;
                 const overdueCount = data.debts ? data.debts.filter(function(d) {
@@ -551,7 +623,7 @@
                     const balanceClass = isSettled ? 'text-emerald-600' : 'text-rose-600';
                     const balanceText = isSettled && debt.remaining_balance <= 0
                         ? 'Cleared'
-                        : 'Ush ' + Number(debt.remaining_balance || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
+                        : 'Ush ' + formatMoney(debt.remaining_balance);
 
                     // Installment plan indicator
                     var planHtml = '';
@@ -627,7 +699,25 @@
             } else {
                 hasMore = false;
             }
-        } catch (error) { console.error('Ledger Sync Critical Failure:', error); }
+        } catch (error) {
+            // Report the failure instead of only logging it. Three things have to happen for the
+            // page to be honest and recoverable: hasMore has to go false, or the
+            // IntersectionObserver at the foot of the table keeps firing fetchDebts against an
+            // endpoint that is already failing and issues the same doomed request repeatedly; the
+            // error panel has to replace the empty table, because an empty table on this page
+            // means "everything is settled"; and the tiles have to stop showing figures, since a
+            // stale or "--" total beside an empty table reads as fact.
+            console.error('Ledger Sync Critical Failure:', error);
+            hasMore = false;
+            if (page === 1) {
+                tableBody.innerHTML = '';
+                noDataMessage.classList.add('hidden');
+                noMatchMessage.classList.add('hidden');
+                resetDebtStats();
+                debtsErrorMessage.classList.remove('hidden');
+            }
+            showToast('Could not load receivables. Please retry.', 'error');
+        }
         finally {
             loading = false;
             clearSkeletonRows(tableBody);
@@ -773,8 +863,18 @@
         currentPaymentDebtId = debtId;
         currentPaymentRemaining = remainingBalance;
         document.getElementById('paymentDebtId').value = debtId;
-        document.getElementById('paymentAmountInput').value = '';
-        document.getElementById('paymentRemainingDisplay').textContent = 'Ush ' + Number(remainingBalance || 0).toLocaleString(undefined, { maximumFractionDigits: 0 });
+        var input = document.getElementById('paymentAmountInput');
+        input.value = '';
+        // Bound the control by the actual balance, so the amount that would overpay the
+        // receivable cannot be submitted at all. Rounded to a whole number of cents because that
+        // is the precision the column stores; an unrounded float here would set a max the step
+        // rule can never satisfy.
+        input.max = (Math.round(Number(remainingBalance || 0) * 100) / 100).toFixed(2);
+        // Show the cents. This read maximumFractionDigits: 0, so a balance of 12,500,000.50 was
+        // displayed as "Ush 12,500,001" - rounded UP, above the true figure - and the operator
+        // typing what they saw was refused for overpaying by half a unit with no way to discover
+        // the real amount. Fixing both places means the figure shown is the figure that settles.
+        document.getElementById('paymentRemainingDisplay').textContent = 'Ush ' + Number(remainingBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
         openModalShell(paymentModal);
     }
@@ -783,10 +883,18 @@
         closeModalShell(paymentModal);
     }
 
+    // Fills the amount field with a share of the outstanding balance, computed to the cent.
+    //
+    // This used to be Math.floor(balance * percent / 100), which truncated to whole units: the
+    // 100% button - the one an operator uses to close a receivable - filled 12,500,000 for a
+    // balance of 12,500,000.50 and left half a unit owing, so the debt stayed "partial" no matter
+    // how many times it was pressed. Rounding to cents keeps every share expressible by the
+    // control's step, and 100% now yields exactly the stored balance, so the receivable settles.
     function quickPay(percent) {
-        var amount = Math.floor(currentPaymentRemaining * percent / 100);
-        if (amount <= 0) return;
-        document.getElementById('paymentAmountInput').value = amount;
+        var cents = Math.round(Number(currentPaymentRemaining || 0) * 100);
+        var shareCents = percent >= 100 ? cents : Math.round(cents * percent / 100);
+        if (shareCents <= 0) return;
+        document.getElementById('paymentAmountInput').value = (shareCents / 100).toFixed(2);
     }
 
     if (paymentForm) {
@@ -798,10 +906,22 @@
                 showToast('Please enter a valid payment amount', 'error');
                 return;
             }
-            if (amount > currentPaymentRemaining) {
+            // Compare in whole cents. Comparing the floats directly could reject the exact
+            // payment that settles the debt, because a decimal balance read back as a float
+            // carries a representation error - the very reason a fractional receivable could not
+            // be cleared - and it also let a sub-cent amount through to be silently rounded by
+            // the database. Both sides are rounded to the precision the column actually stores.
+            var amountCents = Math.round(amount * 100);
+            var remainingCents = Math.round(Number(currentPaymentRemaining || 0) * 100);
+            if (Math.abs(amount * 100 - amountCents) > 1e-9) {
+                showToast('Payment amount cannot be finer than one cent', 'error');
+                return;
+            }
+            if (amountCents > remainingCents) {
                 showToast('Payment amount exceeds remaining balance', 'error');
                 return;
             }
+            amount = amountCents / 100;
 
             var btn = document.getElementById('paymentSubmitBtn');
             var orig = btn.innerHTML;
@@ -958,7 +1078,7 @@
 
                 var list = document.getElementById('historyList');
                 var totalPaid = data.payments.reduce(function(sum, p) { return sum + p.amount; }, 0);
-                document.getElementById('historyTotalCount').textContent = 'Ush ' + totalPaid.toLocaleString() + ' (' + data.total + ' payment' + (data.total !== 1 ? 's' : '') + ')';
+                document.getElementById('historyTotalCount').textContent = 'Ush ' + formatMoney(totalPaid) + ' (' + data.total + ' payment' + (data.total !== 1 ? 's' : '') + ')';
 
                 data.payments.forEach(function(payment) {
                     var date = new Date(payment.date);
@@ -974,7 +1094,7 @@
                                 '<i class="fas fa-arrow-down"></i>' +
                             '</div>' +
                             '<div class="flex flex-col">' +
-                                '<span class="text-[11px] font-black text-slate-900">Ush ' + payment.amount.toLocaleString() + '</span>' +
+                                '<span class="text-[11px] font-black text-slate-900">Ush ' + formatMoney(payment.amount) + '</span>' +
                                 '<span class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">' + formattedDate + ' at ' + formattedTime + '</span>' +
                             '</div>' +
                         '</div>' +
@@ -1071,9 +1191,12 @@
     });
 
     // Text for a failed request. Only 4xx bodies carry curated, user-facing messages
-    // ("Payment amount must be greater than 0"); 5xx bodies embed the underlying Go or
-    // driver error, so those report the caller's fallback rather than internal detail. The
-    // body is parsed defensively because a gateway failure answers with HTML, not JSON.
+    // ("Payment amount exceeds the remaining balance"); a 5xx body reports the caller's
+    // fallback instead, because a server fault has nothing the operator can act on. The
+    // endpoints no longer put driver or Go error text in any response - that detail now goes
+    // to the server log alone - so this branch is defence in depth rather than the only thing
+    // keeping internals off the screen. The body is parsed defensively because a gateway
+    // failure answers with HTML, not JSON.
     async function failureMessage(res, fallback) {
         if (res.status >= 500) return fallback;
         var data = await res.json().catch(function() { return {}; });

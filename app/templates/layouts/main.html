@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{.Title}} - MMS Motors</title>
+    <!-- Inline icon, so the browser stops requesting /favicon.ico - a route this application
+         does not serve, which answered 404 on every page load and logged a console error with
+         it. The glyph is the brand mark: a white "M" on the premium indigo-to-purple gradient. -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id=%27g%27%20x1=%270%27%20y1=%270%27%20x2=%271%27%20y2=%271%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%236366f1%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%23a855f7%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2732%27%20height=%2732%27%20rx=%278%27%20fill=%27url(%23g)%27/%3E%3Ctext%20x=%2716%27%20y=%2722%27%20font-family=%27Inter,system-ui,sans-serif%27%20font-size=%2718%27%20font-weight=%27800%27%20fill=%27white%27%20text-anchor=%27middle%27%3EM%3C/text%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -61,6 +65,75 @@
                 .replace(/'/g, '&#39;');
         };
 
+        /*
+         * Expense-category colour tokens — the single definition for the whole system.
+         *
+         * Two surfaces colour the same categories and they disagreed. The expense ledger keyed a
+         * map by category NAME, so Fuel was always amber. The expense report indexed a
+         * six-entry palette POSITIONALLY by the category's rank in a totals-descending list, so
+         * the colour of a category moved whenever the amounts moved: changing the date range
+         * recoloured the chart, the same category was amber in one range and indigo in the next,
+         * the report and the ledger disagreed about every category at once, and a seventh
+         * category wrapped around to repeat the first one's colour. A chart legend is only
+         * readable if a colour means one thing, so the mapping has to be by name and it has to
+         * be shared.
+         *
+         * Each entry carries both representations of one hue: `chip` is the Tailwind trio the
+         * ledger's pill uses, `hex` is the literal the charts need for a conic-gradient stop and
+         * an inline bar fill. Keeping them together is what stops the two drifting apart again.
+         * The hues are the ones already in use on those two surfaces; Transport takes cyan, the
+         * one hue the report's palette declared and no category had claimed.
+         *
+         * This block sits in <head> for the same reason as the helpers around it: page templates
+         * call into it from scripts that run while the document is still parsing.
+         */
+        window.EXPENSE_CATEGORY_STYLES = {
+            'Maintenance': { chip: 'bg-rose-50 text-rose-600 border-rose-100', hex: '#f43f5e' },
+            'Fuel': { chip: 'bg-amber-50 text-amber-600 border-amber-100', hex: '#f59e0b' },
+            'Insurance': { chip: 'bg-indigo-50 text-indigo-600 border-indigo-100', hex: '#6366f1' },
+            'Marketing': { chip: 'bg-purple-50 text-purple-600 border-purple-100', hex: '#a855f7' },
+            'Salary': { chip: 'bg-emerald-50 text-emerald-600 border-emerald-100', hex: '#10b981' },
+            'Transport': { chip: 'bg-cyan-50 text-cyan-600 border-cyan-100', hex: '#06b6d4' },
+            'General': { chip: 'bg-slate-50 text-slate-600 border-slate-100', hex: '#64748b' }
+        };
+
+        /*
+         * Hues for a category that is not in the map above. The column is free text, so one can
+         * exist - imported data, or a category retired from the form but still on old records.
+         * The choice is derived from the NAME rather than from the row's position, so it is the
+         * same colour on every surface, in every date range, and does not shift when another
+         * category's total changes. No Tailwind class is involved: these are only ever applied
+         * as inline styles on chart swatches, and an unmapped category still takes the neutral
+         * chip, which is what the ledger already did and is legible because the pill is
+         * labelled with the category name.
+         */
+        window.EXPENSE_CATEGORY_FALLBACK_HEXES = ['#0ea5e9', '#d946ef', '#84cc16', '#f97316', '#14b8a6', '#8b5cf6'];
+
+        /**
+         * The colour token for a category name, with `General` standing in for a blank one.
+         *
+         * A blank category means general overhead everywhere in this system - the API folds an
+         * empty value onto General on write, and the report's grouping folds NULL and empty the
+         * same way - so it resolves to the same token here rather than being treated as unknown.
+         */
+        window.expenseCategoryStyle = function (name) {
+            var key = (name === null || name === undefined) ? '' : String(name).trim();
+            if (key === '') key = 'General';
+            var mapped = window.EXPENSE_CATEGORY_STYLES[key];
+            if (mapped) return mapped;
+            // Sum the code units for a stable index. Any deterministic function of the name
+            // would do; this one is short, needs no dependency, and spreads adjacent names.
+            var hash = 0;
+            for (var i = 0; i < key.length; i++) {
+                hash = (hash + key.charCodeAt(i) * (i + 1)) % 100000;
+            }
+            var hexes = window.EXPENSE_CATEGORY_FALLBACK_HEXES;
+            return {
+                chip: window.EXPENSE_CATEGORY_STYLES['General'].chip,
+                hex: hexes[hash % hexes.length]
+            };
+        };
+
         /**
          * Fetch /api/dashboard-stats at most once per page load.
          *
@@ -72,10 +145,24 @@
          */
         window.loadDashboardStats = function () {
             if (!window.__mmsDashboardStats) {
-                window.__mmsDashboardStats = fetch('/api/dashboard-stats').then(function (response) {
+                /*
+                 * Only a SUCCESS is cached. A rejected promise used to stay parked in this slot
+                 * for the rest of the page's life, so one failed request poisoned every later
+                 * caller: the sidebar's overdue badge could not come back after a transient
+                 * outage, however many times something asked for the figures, until a full
+                 * navigation replaced the page. Clearing the slot on failure means the next
+                 * caller issues a real request again, while a request already in flight is still
+                 * shared rather than duplicated. The identity check makes sure a stale failure
+                 * cannot evict a newer promise.
+                 */
+                const pending = fetch('/api/dashboard-stats').then(function (response) {
                     if (!response.ok) throw new Error('Failed to fetch dashboard stats: ' + response.status);
                     return response.json();
+                }).catch(function (err) {
+                    if (window.__mmsDashboardStats === pending) window.__mmsDashboardStats = null;
+                    throw err;
                 });
+                window.__mmsDashboardStats = pending;
             }
             return window.__mmsDashboardStats;
         };
@@ -89,12 +176,90 @@
         window.addEventListener('pageshow', function (event) {
             if (event.persisted) window.location.reload();
         });
+
+        /**
+         * Announce an expired session once, and give the operator a way back in.
+         *
+         * A session lasts 24 hours and can also be ended deliberately (signing out elsewhere, a
+         * password change), so it can expire with a half-filled form on screen. Nothing used to
+         * notice: every page treated the resulting 401 as an ordinary failure and showed its own
+         * generic wording - the expense modal, for instance, said "Operation failed" and stayed
+         * open, so the only thing to do was press Save again, which failed again for the same
+         * invisible reason. This panel names the real cause and offers the one action that fixes
+         * it. It deliberately does NOT navigate on its own: the page underneath may hold typed
+         * work, and throwing it away without asking would be worse than the silence it replaces.
+         */
+        window.notifySessionExpired = function () {
+            if (window.__mmsSessionExpired) return;
+            window.__mmsSessionExpired = true;
+
+            const backdrop = document.createElement('div');
+            backdrop.id = 'sessionExpiredOverlay';
+            backdrop.className = 'fixed inset-0 z-[10002] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4';
+            backdrop.setAttribute('role', 'alertdialog');
+            backdrop.setAttribute('aria-modal', 'true');
+            backdrop.setAttribute('aria-labelledby', 'sessionExpiredTitle');
+
+            const card = document.createElement('div');
+            card.className = 'glass-card w-full max-w-sm rounded-2xl p-6 text-center animate-zoom-in';
+            card.innerHTML =
+                '<div class="w-16 h-16 bg-rose-50 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-rose-100 shadow-sm">' +
+                '<i class="fas fa-triangle-exclamation text-xl text-rose-400"></i></div>' +
+                '<h3 id="sessionExpiredTitle" class="text-sm font-black text-slate-900 uppercase tracking-widest">Session Expired</h3>' +
+                '<p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Sign in again to continue. Unsaved changes on this page will not be submitted.</p>' +
+                '<a href="/auth/login" class="mt-6 inline-flex items-center justify-center gap-2 px-5 py-2.5 premium-gradient text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all">' +
+                '<i class="fas fa-right-to-bracket"></i> Sign In Again</a>';
+
+            backdrop.appendChild(card);
+            document.body.appendChild(backdrop);
+            const action = card.querySelector('a');
+            if (action) action.focus();
+        };
+
+        /*
+         * One place that recognises an expired session, for every request this application makes.
+         *
+         * Each page owns its own fetch calls and its own error wording, so a 401 was reported as
+         * whatever that page says when something goes wrong - never as "you are signed out" and
+         * never with a way to sign back in. Wrapping fetch here, in <head> and ahead of every
+         * page script, catches it wherever it happens while leaving the response untouched for
+         * the caller's existing handling. Only same-origin responses are inspected: a
+         * cross-origin status is not ours to interpret.
+         */
+        (function () {
+            const nativeFetch = window.fetch.bind(window);
+
+            function isSameOrigin(input) {
+                try {
+                    const raw = typeof input === 'string' ? input : (input && input.url) || '';
+                    return new URL(raw, window.location.href).origin === window.location.origin;
+                } catch (error) {
+                    return false;
+                }
+            }
+
+            window.fetch = function (input, init) {
+                return nativeFetch(input, init).then(function (response) {
+                    if (response.status === 401 && isSameOrigin(input)) {
+                        window.notifySessionExpired();
+                    }
+                    return response;
+                });
+            };
+        })();
     </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <!-- Subresource integrity on the icon stylesheet: it is fetched from a third-party CDN, so
+         without an integrity hash a compromised or substituted file would execute as CSS inside
+         an authenticated page. The hash pins the exact 6.5.0 build. The two other external
+         resources cannot be pinned this way - the Google Fonts stylesheet is generated per user
+         agent and the Tailwind Play CDN is a versionless script - and replacing them with a
+         built local bundle is out of scope for this fix. -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+        integrity="sha384-/o6I2CkkWC//PSjvWC/eYN7l3xM3tJm8ZzVkCOfp//W05QcE3mlGskpoHB6XqI+B" crossorigin="anonymous" referrerpolicy="no-referrer">
     <style>
         .glass-card {
             background: #ffffff;
@@ -692,27 +857,41 @@
             const searchInput = document.querySelector('input[placeholder="Search records..."]');
             searchInput?.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); console.log('Search:', this.value); } });
         }
-        async function initializeSidebarDebtBadge() {
+        /*
+         * Populate the sidebar's overdue-receivables badge, and stay callable afterwards.
+         *
+         * This ran exactly once per page load, so a page that recovered from a failed request in
+         * place - the expenses ledger retrying after an outage, for instance - was left beside a
+         * shell still reporting nothing overdue. Exposing it lets a page heal the shell without a
+         * navigation. It is written to be safely re-callable: the zero case now HIDES the badge
+         * instead of leaving a stale count behind, so a refresh after the last receivable is
+         * settled reports the truth.
+         */
+        window.refreshSidebarDebtBadge = async function () {
+            const badge = document.getElementById("sidebarOverdueBadge");
+            if (!badge) return;
             try {
                 // Shared single-flight request (declared in <head>): the dashboard needs the
                 // same payload for its KPI cards, and this badge used to duplicate the call on
                 // every dashboard load.
                 const data = await window.loadDashboardStats();
                 const count = data.overdue_debt_count || 0;
-                const badge = document.getElementById("sidebarOverdueBadge");
-                if (count > 0 && badge) {
+                if (count > 0) {
                     badge.textContent = count > 99 ? "99+" : count;
                     badge.classList.remove("hidden");
+                } else {
+                    badge.classList.add("hidden");
                 }
             } catch (e) {
-                // Silently fail — badge just won't show
+                // Leave the badge as it stands. The figure is unknown, not zero, so replacing it
+                // with a "0" state would assert something this request did not establish.
             }
-        }
+        };
         // Kick off after DOM ready
         if (document.readyState === "loading") {
-            document.addEventListener("DOMContentLoaded", initializeSidebarDebtBadge);
+            document.addEventListener("DOMContentLoaded", window.refreshSidebarDebtBadge);
         } else {
-            initializeSidebarDebtBadge();
+            window.refreshSidebarDebtBadge();
         }
     </script>
 </body>

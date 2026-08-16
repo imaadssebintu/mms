@@ -71,7 +71,26 @@
              with zero measurable thickness - gives this scroller a visible horizontal scrollbar,
              and pins the actions column (actions-sticky) to its right edge: in the band where the
              sidebar docks but the window is still narrow this table overflows, which pushed the
-             sell control out of reach with nothing on screen to suggest it could be scrolled. -->
+             sell control out of reach with nothing on screen to suggest it could be scrolled.
+
+             Pinning that column solved reachability but created an occlusion of its own, because a
+             pinned column is opaque and floats over whatever the horizontal scroll has not reached
+             yet. Measured at 1024: the six columns want 906px while the scroller offers only 750
+             (viewport minus the 224px docked sidebar, 48px of page padding and 2px of card
+             border), so STATUS ended up with a visible width of exactly ZERO - the word "STATUS"
+             and every SOLD ASSET / AVAILABLE pill were absent from the screen entirely - and 42%
+             of VALUATION sat under the pinned layer with its figures sliced mid-digit. It read as
+             though the table simply had no status column.
+
+             Five of the six columns were already at their minimum content width, so the only
+             column with anything to give is this elastic one. Its model text is capped per
+             breakpoint (see the span below) and now stays at 9rem until the xl breakpoint, which
+             brings the table's total inside the scroller for every width from 768 up: nothing is
+             occluded, and the horizontal scroll those widths used to need is gone. The full model
+             name remains available in the cell's title, and the make is printed beneath it. Below
+             768 a six-column table cannot fit any viewport at any cap, so it scrolls there - which
+             is what the scroll affordances above exist for. The caps at xl and 2xl are set so the
+             same invariant holds if a longer model name than today's ever arrives. -->
         <div class="overflow-x-auto table-scroll">
             <table class="w-full text-left border-collapse">
                 <thead>
@@ -618,7 +637,7 @@
                         </td>
                         <td class="px-5 py-3">
                             <div class="flex flex-col min-w-0">
-                                <span title="${escapeHtml(car.model)}" class="text-[10px] font-black text-slate-700 uppercase tracking-wide truncate max-w-[10rem] sm:max-w-[14rem] lg:max-w-[22rem] xl:max-w-[30rem] 2xl:max-w-[44rem]">${escapeHtml(car.model)}</span>
+                                <span title="${escapeHtml(car.model)}" class="text-[10px] font-black text-slate-700 uppercase tracking-wide truncate max-w-[9rem] xl:max-w-[22rem] 2xl:max-w-[36rem]">${escapeHtml(car.model)}</span>
                                 <span title="${escapeHtml(car.make)}" class="text-[8px] font-bold text-slate-400 capitalize flex items-center gap-1.5 mt-0.5 min-w-0">
                                     <i class="fas fa-industry text-[8px] shrink-0"></i> <span class="truncate">${escapeHtml(car.make)}</span>
                                 </span>

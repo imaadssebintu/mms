@@ -127,8 +127,18 @@ func GetExpenseReport(db *sql.DB, from, to string) (*ExpenseReport, error) {
 		return nil, err
 	}
 
+	// NULLIF(category, '') before the COALESCE, so an EMPTY category folds onto General
+	// alongside a NULL one. COALESCE alone only substitutes for NULL, so a row whose
+	// category was stored as an empty string - which the column permits and the API used
+	// to accept - was grouped under '' and appeared in this report as an extra bucket with
+	// no name, while the General bucket lost that row's amount. The two figures an operator
+	// reads together, the ledger's General chip and this report's General row, therefore
+	// disagreed with nothing on screen to explain why. The write paths now normalise a
+	// blank category to General as well; this clause is what makes rows already stored
+	// that way report correctly, and TRIM guards the whitespace-only case the writes fold
+	// too so historical and new rows land in the same bucket.
 	categoryQuery := fmt.Sprintf(`
-		SELECT COALESCE(category, 'General') as cat, COALESCE(SUM(amount), 0) as total, COUNT(*) as cnt
+		SELECT COALESCE(NULLIF(TRIM(category), ''), 'General') as cat, COALESCE(SUM(amount), 0) as total, COUNT(*) as cnt
 		FROM expenses e
 		WHERE 1=1%s
 		GROUP BY cat

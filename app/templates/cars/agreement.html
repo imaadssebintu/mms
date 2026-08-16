@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sale Agreement - MMS Motors</title>
+    <!-- Inline icon, matching the shared shell. This document is deliberately rendered outside
+         the application shell, so it did not inherit the shell's icon and the browser fell back
+         to requesting /favicon.ico - a route this application does not serve, which answered 404
+         and logged a console error on every load of the contract. -->
+    <link rel="icon"
+        href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id=%27g%27%20x1=%270%27%20y1=%270%27%20x2=%271%27%20y2=%271%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%236366f1%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%23a855f7%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2732%27%20height=%2732%27%20rx=%278%27%20fill=%27url(%23g)%27/%3E%3Ctext%20x=%2716%27%20y=%2722%27%20font-family=%27Inter,system-ui,sans-serif%27%20font-size=%2718%27%20font-weight=%27800%27%20fill=%27white%27%20text-anchor=%27middle%27%3EM%3C/text%3E%3C/svg%3E">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
@@ -770,6 +776,18 @@
                         <span class="detail-label">Balance Financed</span>
                         <span class="detail-value amount" style="color:#6366f1;">Ush {{.BalanceFormatted}}</span>
                     </div>
+                    <!-- What is still owed against the schedule, stated separately from the amount
+                         financed. Only the financed figure appeared here, so a document handed over
+                         at any point after the sale said nothing about how much of it had been
+                         settled - while the instalment table below, which was printing live
+                         balances, silently disagreed with it. Naming both is what lets the two be
+                         read together. -->
+                    {{if .HasInstallments}}
+                    <div class="detail-row">
+                        <span class="detail-label">Outstanding Balance To Date</span>
+                        <span class="detail-value amount">Ush {{.TotalOutstandingFormatted}}</span>
+                    </div>
+                    {{end}}
                 </div>
             </div>
 
@@ -779,10 +797,19 @@
                 <div class="section-title">Installment Payment Plan</div>
                 <div class="table-wrap">
                 <table class="installment-table">
+                    <!-- Scheduled and outstanding are separate columns. The single "Amount"
+                         column was fed the live remaining balance, so this table was not the
+                         schedule it claimed to be: recording a payment rewrote the signed
+                         instalment amounts, the footer total drifted away from the Balance
+                         Financed stated above, and a fully settled sale printed a plan of zeros.
+                         Scheduled is the agreed amount (remaining balance plus everything already
+                         paid against that instalment) and always sums to the balance financed;
+                         outstanding is what is left on it today. -->
                     <thead>
                         <tr>
                             <th style="width:40px;">#</th>
-                            <th>Amount (UGX)</th>
+                            <th>Scheduled (UGX)</th>
+                            <th>Outstanding (UGX)</th>
                             <th style="text-align:right;">Due Date</th>
                         </tr>
                     </thead>
@@ -791,6 +818,7 @@
                         <tr>
                             <td style="color:#94a3b8;">{{addInt $i 1}}</td>
                             <td>Ush {{$inst.Amount}}</td>
+                            <td>Ush {{$inst.Outstanding}}</td>
                             <td>{{$inst.DueDate}}</td>
                         </tr>
                         {{end}}
@@ -798,8 +826,14 @@
                     <tfoot>
                         <tr>
                             <td></td>
-                            <td>Total Installments</td>
-                            <td>Ush {{.TotalInstallmentsFormatted}}</td>
+                            <td>Total Scheduled: Ush {{.TotalInstallmentsFormatted}}</td>
+                            <td>Total Outstanding: Ush {{.TotalOutstandingFormatted}}</td>
+                            <td style="text-align:right;">
+                                <!-- The schedule and the balance financed are computed from
+                                     different places, so the document states plainly whether they
+                                     agree instead of leaving the reader to add up the column. -->
+                                {{if .InstallmentsReconcile}}Reconciles with balance financed{{else}}Does not reconcile with balance financed{{end}}
+                            </td>
                         </tr>
                     </tfoot>
                 </table>

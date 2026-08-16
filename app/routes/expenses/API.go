@@ -95,7 +95,7 @@ func writeFailure(c *fiber.Ctx, op, id string, err error, message string) error 
 			return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
 		}
 	}
-	log.Printf("[EXPENSES] %s failed (id=%q): %v", op, id, err)
+	log.Printf("[EXPENSES] %s failed (id=%q): %q", op, id, err.Error())
 	return c.Status(500).JSON(fiber.Map{"error": message})
 }
 
@@ -125,6 +125,54 @@ func validText(value string, maxLen int) bool {
 	return len(value) <= maxLen && !strings.ContainsRune(value, 0) && utf8.ValidString(value)
 }
 
+// maxAmountScale is the number of fractional digits the amount column can hold: it is
+// numeric(15,2). PostgreSQL does not reject a value carrying more - it rounds it half-up
+// to fit - so a request was accepted, silently altered, and then echoed back to the caller
+// in its ORIGINAL form. 123.456789 was answered 201 with "amount":123.456789 while the
+// stored row held 123.46, and 0.0000001 was answered 201 with "amount":1e-07 while the
+// stored row held 0.00: a create that reported success for money the ledger does not
+// contain, and in the second case for an expense of nothing at all. Every total on the
+// page is computed from the stored column, so the response and the ledger disagreed from
+// the moment of the write with nothing to indicate it.
+const maxAmountScale = 2
+
+// amountScale reports how many digits follow the decimal point in v.
+//
+// strconv.FormatFloat with a precision of -1 produces the SHORTEST decimal string that
+// parses back to exactly v, which is the only representation that answers the question the
+// caller is really asking: "does this figure need more than two decimal places?" Formatting
+// to a fixed precision could not distinguish 123.45 from 123.450000001, and inspecting the
+// float arithmetically (v*100 == math.Trunc(v*100)) misreports ordinary two-decimal money
+// because 123.45*100 is 12344.999999999998 in binary floating point. The 'f' format never
+// emits an exponent, so a value as small as 1e-07 is rendered "0.0000001" and counted as
+// the seven decimals it is rather than being mistaken for none.
+func amountScale(v float64) int {
+	s := strconv.FormatFloat(v, 'f', -1, 64)
+	if i := strings.IndexByte(s, '.'); i >= 0 {
+		return len(s) - i - 1
+	}
+	return 0
+}
+
+// normalizeCategory folds a blank category onto the "General" bucket that every read path
+// already displays for it.
+//
+// The column is nullable and the API accepted an empty string, so three storage states -
+// NULL, "" and "General" - all meant "general overhead". The ledger table renders all
+// three as "General", but the expense report GROUPed on the raw column, so an empty string
+// formed its own nameless bucket: the report gained an unlabelled row and the General row
+// lost that expense's amount, which made two figures the operator reads side by side
+// disagree with no visible cause. Collapsing the state on the way IN is what stops the
+// divergence being recreated after the report's own grouping is corrected; a value that is
+// blank only because of surrounding whitespace is treated the same way, since it would
+// print as an empty chip exactly like "".
+func normalizeCategory(category string) string {
+	if strings.TrimSpace(category) == "" {
+		return "General"
+	}
+	return category
+}
+
 // validExpenseFields reports the first caller error in a write body, or "" when the body
 // is storable. Every check mirrors a constraint the database would otherwise enforce by
 // aborting the statement, so applying them here is what keeps a malformed request in the
@@ -135,6 +183,17 @@ func validExpenseFields(e *models.Expense) string {
 	}
 	if e.Amount < -maxAmount || e.Amount > maxAmount {
 		return "Amount out of range"
+	}
+	// Refuse a figure the column cannot hold exactly rather than storing a rounded one and
+	// reporting the original back. Rejecting is the right answer for money: the caller
+	// submitted a specific amount, and quietly recording a different one is a data-integrity
+	// fault that no later read can detect. This also removes the degenerate case where a
+	// positive amount rounded away to nothing - with at most two decimals, any value that
+	// passes the "greater than zero" rule the write handlers apply is at least 0.01, so a
+	// stored 0.00 can no longer be created from a non-zero request. The page's own amount
+	// input already carries step="0.01", so no interaction it permits is affected.
+	if amountScale(e.Amount) > maxAmountScale {
+		return "Amount must have at most 2 decimal places"
 	}
 	if !validText(e.Category, maxCategoryLen) {
 		return "Invalid category"
@@ -157,9 +216,25 @@ func CreateExpenseAPI(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
 	}
 
+	// A create carrying no date used to be given the server's current time. The date of an
+	// expense is a fact about the transaction, not about when the request happened to arrive,
+	// and substituting one for the other invented a value the caller never supplied: a body
+	// with "date" omitted entirely, and one with "date":null, were both answered 201 and
+	// filed against today. The row then sorts and reports under the wrong day - the ledger
+	// orders by date and the expense report groups by it - and nothing in the response says
+	// the date was not the one intended, because the substituted value is echoed back as
+	// though it had been sent. A missing date is a caller error; time.Time's zero value is
+	// what BodyParser leaves for both the absent key and an explicit null, so one check
+	// covers both. An empty or ill-formed date string never reaches here: encoding/json
+	// fails to unmarshal it into time.Time and BodyParser answers 400 above.
 	if expense.Date.IsZero() {
-		expense.Date = time.Now()
+		return c.Status(400).JSON(fiber.Map{"error": "Date is required"})
 	}
+
+	// Fold a blank category onto the General bucket that every read path already shows for
+	// it, so this endpoint cannot introduce the empty-string state that split the expense
+	// report into a labelled General row and an unnamed one.
+	expense.Category = normalizeCategory(expense.Category)
 
 	// An expense records money leaving the business, so zero and negative figures describe
 	// nothing this ledger can hold. They were accepted without comment and rendered as "Ush 0"
@@ -187,11 +262,29 @@ func CreateExpenseAPI(c *fiber.Ctx) error {
 		// blindness that made the reported /expenses failure impossible to diagnose.
 		// Record the driver error with the request context; the generic 500 body stays
 		// exactly as it was.
-		log.Printf("[EXPENSES] CreateExpense failed (category=%q amount=%v): %v", expense.Category, expense.Amount, err)
+		log.Printf("[EXPENSES] CreateExpense failed (category=%q amount=%v): %q", expense.Category, expense.Amount, err.Error())
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to create expense"})
 	}
 
-	return c.Status(201).JSON(expense)
+	// Answer with the stored record read back through the same joined projection the list and
+	// detail endpoints use, rather than with the request body plus the two columns the INSERT
+	// returned. The request body carries no car_plate or client_name - those live on cars and
+	// clients and are resolved by a join - so a create naming a vehicle came back with
+	// "car_id" populated and "car_plate":"", and a client with "client_name":"". A client that
+	// renders the create response directly therefore showed a relation-less row until it
+	// re-fetched the list, where the same record suddenly gained its plate. Re-reading makes
+	// the 201 body identical to what GET /api/expenses/:id returns for the same row, so every
+	// representation of the record agrees from the moment it exists.
+	//
+	// The write has already succeeded at this point, so a failed re-read must not be reported
+	// as a failed create: log it and fall back to the record as inserted, which is exactly
+	// what this endpoint used to return.
+	created, err := database.GetExpenseByID(config.GetDB(), expense.ID)
+	if err != nil {
+		log.Printf("[EXPENSES] re-read after CreateExpense failed (id=%q): %q", expense.ID, err.Error())
+		return c.Status(201).JSON(expense)
+	}
+	return c.Status(201).JSON(created)
 }
 
 func GetCarExpensesAPI(c *fiber.Ctx) error {
@@ -210,7 +303,7 @@ func GetCarExpensesAPI(c *fiber.Ctx) error {
 	if err != nil {
 		// Whatever is left here is a genuine server fault, so record the driver error
 		// rather than discarding it. The client-facing body is unchanged.
-		log.Printf("[EXPENSES] GetExpensesByCarID failed (car_id=%q): %v", carID, err)
+		log.Printf("[EXPENSES] GetExpensesByCarID failed (car_id=%q): %q", carID, err.Error())
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to fetch expenses"})
 	}
 	return c.JSON(expenses)
@@ -279,7 +372,7 @@ func GetExpensesAPI(c *fiber.Ctx) error {
 		// Log the underlying driver error before collapsing it into a generic 500.
 		// The original code discarded err, which is why this failure was only ever
 		// observable as a browser console message and never appeared in the logs.
-		log.Printf("[EXPENSES] GetAllExpenses failed (search=%q client_id=%q limit=%d offset=%d): %v", search, clientID, limit, offset, err)
+		log.Printf("[EXPENSES] GetAllExpenses failed (search=%q client_id=%q limit=%d offset=%d): %q", search, clientID, limit, offset, err.Error())
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to fetch expenses"})
 	}
 
@@ -301,7 +394,7 @@ func GetExpenseAPI(c *fiber.Ctx) error {
 		if !errors.Is(err, sql.ErrNoRows) {
 			// Only a missing row is a 404; a driver or connection failure is a server fault
 			// and must leave a trace rather than being reported as "not found".
-			log.Printf("[EXPENSES] GetExpenseByID failed (id=%q): %v", id, err)
+			log.Printf("[EXPENSES] GetExpenseByID failed (id=%q): %q", id, err.Error())
 			return c.Status(500).JSON(fiber.Map{"error": "Failed to fetch expense"})
 		}
 		return c.Status(404).JSON(fiber.Map{"error": "Expense not found"})
@@ -354,18 +447,35 @@ func UpdateExpenseAPI(c *fiber.Ctx) error {
 	expense := new(models.Expense)
 	if date, ok := data["date"]; ok {
 		dateStr, isString := date.(string)
-		// Accept both the bare 2006-01-02 form and any longer timestamp whose first
-		// ten characters carry the date, which is what the expenses page sends via
-		// new Date(...).toISOString(). Anything shorter cannot be sliced at all.
+		// Accept both the bare 2006-01-02 form and a full timestamp, which is what the
+		// expenses page sends. Anything shorter than the date form cannot be a date.
 		if !isString || len(dateStr) < 10 {
 			return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
 		}
+		// Parse the WHOLE value as an instant first, and only fall back to the date-only
+		// form when it is not one.
+		//
+		// This used to read time.Parse("2006-01-02", dateStr[:10]): the string was cut to
+		// its first ten characters and everything after the day was discarded, so an
+		// update always stored midnight. The create path does not - BodyParser decodes
+		// the same field straight into time.Time, which honours the full RFC 3339 value -
+		// so POSTing 2026-08-16T13:45:30Z stored 13:45:30 while PUTting the identical
+		// value stored 00:00:00. Editing any record therefore moved its timestamp
+		// backwards to midnight, silently, on a 200 response: a row created at noon and
+		// then edited for an unrelated field lost its time of day. The column is
+		// TIMESTAMP WITH TIME ZONE and holds the instant, so the two endpoints now agree
+		// on what the caller sent, and a caller that only knows the day can still send
+		// the bare date form.
+		//
 		// A parse failure must not fall through: database.UpdateExpense writes
 		// expense.Date unconditionally, so leaving it at Go's zero value silently
 		// overwrote the stored row with a year-1 timestamp and still answered 200.
-		parsed, err := time.Parse("2006-01-02", dateStr[:10])
-		if err != nil {
-			return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
+		parsed, perr := time.Parse(time.RFC3339, dateStr)
+		if perr != nil {
+			parsed, perr = time.Parse("2006-01-02", dateStr)
+			if perr != nil {
+				return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
+			}
 		}
 		expense.Date = parsed
 	}
@@ -388,7 +498,15 @@ func UpdateExpenseAPI(c *fiber.Ctx) error {
 		if !isString {
 			return c.Status(400).JSON(fiber.Map{"error": "Invalid request body"})
 		}
-		expense.Category = value
+		// Same folding as the create path: a blank category becomes the General bucket
+		// every read path already displays for it. An edit is the one way a stored empty
+		// string could still be written after the create path stopped accepting one - the
+		// page's category control holds that value for a record that already carries it -
+		// and leaving it writable would keep recreating the state that split the expense
+		// report into a labelled General row and an unnamed one. Nothing the operator sees
+		// changes: the ledger chip, the delete confirmation and the report all render this
+		// record as General both before and after the save.
+		expense.Category = normalizeCategory(value)
 	}
 	if desc, ok := data["description"]; ok {
 		value, isString := desc.(string)

@@ -105,6 +105,25 @@
                 <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">Try adjusting your search filters</p>
             </div>
 
+            <!-- A failed load used to leave nothing behind but a toast that vanished after 3.5
+                 seconds, so a client directory that could not be fetched looked exactly like a
+                 directory with no clients in it. This panel is the same anatomy, radii, type
+                 scale and error hue as the expense ledger's, and its Retry re-issues the request
+                 rather than requiring a reload. -->
+            <div id="clientsErrorMessage" class="hidden py-16 text-center animate-zoom-in">
+                <div
+                    class="w-16 h-16 bg-rose-50 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-rose-100 shadow-sm">
+                    <i class="fas fa-triangle-exclamation text-xl text-rose-400"></i>
+                </div>
+                <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Could Not Load Clients</h3>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">The client directory did not
+                    respond correctly</p>
+                <button onclick="fetchClients(true)"
+                    class="mt-6 px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-[10px] font-black text-slate-600 uppercase tracking-widest hover:bg-slate-50 transition-all">
+                    Retry
+                </button>
+            </div>
+
             <div id="loadMoreTrigger" class="h-4"></div>
         </div>
     </div>
@@ -165,9 +184,22 @@
                      whatever the viewport height. -->
                 <div class="sticky bottom-0 -mx-6 px-6 py-4 bg-white border-t border-slate-100 space-y-3">
                 <div id="deleteConfirmArea" class="hidden">
-                    <p class="text-[10px] font-bold text-rose-600 uppercase tracking-widest mb-3">
+                    <p id="clientDeleteWarning" class="text-[10px] font-bold text-rose-600 uppercase tracking-widest mb-3">
                         <i class="fas fa-exclamation-triangle mr-1"></i> Are you sure? This cannot be undone.
                     </p>
+                    <!-- Deleting a client CASCADES to that client's receivables, so a routine tidy-up
+                         of the contact list could write off money owed - and the confirmation above
+                         said nothing about it. When the server refuses the delete for that reason it
+                         answers 409 with the counts, which are itemised here, and the confirm button
+                         below becomes an explicit "delete the client and these receivables" action.
+                         Nothing is destroyed until that second, informed confirmation. -->
+                    <div id="clientDependentsWarning"
+                        class="hidden mb-3 p-3 rounded-xl bg-rose-50 border border-rose-100 text-left">
+                        <p class="text-[10px] font-black text-rose-600 uppercase tracking-widest mb-1">
+                            <i class="fas fa-triangle-exclamation mr-1"></i> Linked records
+                        </p>
+                        <ul id="clientDependentsList" class="text-[10px] font-bold text-slate-600 space-y-0.5"></ul>
+                    </div>
                     <div class="flex items-center gap-3">
                         <button type="button" onclick="cancelDelete()"
                             class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all active:scale-95">
@@ -257,8 +289,20 @@
     const loadingIndicator = document.getElementById('clientLoadingIndicator');
     const loadMoreTrigger = document.getElementById('loadMoreTrigger');
     const noClientsMessage = document.getElementById('noClientsMessage');
+    const clientsErrorMessage = document.getElementById('clientsErrorMessage');
     const searchInput = document.getElementById('clientSearchInput');
     const modal = document.getElementById('clientModal');
+
+    // The four stat tiles ship showing "--" and must return to that when a request fails: leaving
+    // the previous load's figures beside a hard "could not load" panel presents stale counts as
+    // current.
+    function resetClientStats() {
+        ['stat-total-clients', 'stat-with-contact', 'stat-with-address', 'stat-active-clients']
+            .forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) el.textContent = '--';
+            });
+    }
 
     // Client names, phone numbers, e-mail addresses and addresses are free text that any
     // operator can save, and the row below reaches the DOM through innerHTML, so an entry
@@ -268,7 +312,15 @@
     // characters that can end an attribute or open a tag before interpolating stored text.
     async function fetchClients(reset = false) {
         if (loading || (!hasMore && !reset)) return;
-        if (reset) { page = 1; hasMore = true; tableBody.innerHTML = ''; noClientsMessage.classList.add('hidden'); }
+        if (reset) {
+            page = 1;
+            hasMore = true;
+            tableBody.innerHTML = '';
+            noClientsMessage.classList.add('hidden');
+            // Clear a previous failure before re-requesting, so Retry starts from a clean slate
+            // instead of leaving the panel behind a successful reload.
+            clientsErrorMessage.classList.add('hidden');
+        }
 
         loading = true;
         // Finding 13: first load shows placeholder rows inside the real table so the columns and
@@ -363,7 +415,15 @@
             // re-requesting a failing endpoint while the table stayed silently blank.
             console.error('Clients load failed:', error);
             hasMore = false;
-            if (page === 1) showToast('Could not load clients. Please retry.', 'error');
+            // Only the first page paints the error state; a mid-scroll failure must not wipe the
+            // rows the operator is already reading.
+            if (page === 1) {
+                tableBody.innerHTML = '';
+                noClientsMessage.classList.add('hidden');
+                clientsErrorMessage.classList.remove('hidden');
+                resetClientStats();
+                showToast('Could not load clients. Please retry.', 'error');
+            }
         }
         finally { loading = false; clearSkeletonRows(tableBody); loadingIndicator.classList.add('hidden'); }
     }
@@ -487,6 +547,10 @@
             document.getElementById('clientAddressField').value = client.address || client.location || '';
             document.getElementById('clientNotesField').value = client.notes || '';
 
+            // Every open starts from the un-escalated confirmation: the itemised warning and the
+            // forced-delete arming belong to one specific record, not to the page.
+            resetClientDeleteEscalation();
+
             document.getElementById('clientModalTitle').textContent = 'Delete Client';
             document.getElementById('clientModalSubtitle').textContent = 'Warning \u2014 irreversible action';
             document.getElementById('clientSubmitText').textContent = 'Delete Client';
@@ -505,6 +569,7 @@
 
     function cancelDelete() {
         isDeleteMode = false;
+        resetClientDeleteEscalation();
         // Undo the whole delete presentation BEFORE deciding whether to stay open or close.
         // Doing it only in the isEditMode branch left a closed modal still carrying delete-mode
         // state - confirmation strip revealed, submit button hidden, fields disabled - which is
@@ -529,6 +594,54 @@
     // and the second failed, and the loser's response overwrote the success toast ~20ms later - so
     // a delete that had worked was reported to the user as a failure.
     let clientDeleteInFlight = false;
+    // Set only after the server has refused the delete and listed what stands in the way, so the
+    // destructive second request can never be the first thing a click sends.
+    let clientDeleteForced = false;
+    // The exact label escalateClientDelete() wrote, kept so the spinner restore below can put the
+    // ESCALATED wording back rather than the generic one. Without it the restore overwrote the
+    // count the operator needs to see ("Delete client and 1 receivable(s)" became "Delete client
+    // and receivable(s)") in the same task that painted it.
+    let clientForcedDeleteLabel = '';
+
+    function resetClientDeleteEscalation() {
+        clientDeleteForced = false;
+        clientForcedDeleteLabel = '';
+        const warning = document.getElementById('clientDependentsWarning');
+        const list = document.getElementById('clientDependentsList');
+        const heading = document.getElementById('clientDeleteWarning');
+        const confirmBtn = document.getElementById('confirmClientDeleteBtn');
+        if (warning) warning.classList.add('hidden');
+        if (list) list.innerHTML = '';
+        if (heading) heading.innerHTML = '<i class="fas fa-exclamation-triangle mr-1"></i> Are you sure? This cannot be undone.';
+        if (confirmBtn) confirmBtn.innerHTML = '<i class="fas fa-trash"></i> Delete Client';
+    }
+
+    // Presents what the delete would take with it and arms the forced request. The counts come
+    // straight from the refusal, so the operator is told the truth about this particular record
+    // rather than a general caution.
+    function escalateClientDelete(dependents) {
+        const d = dependents || {};
+        const debts = (d.active_debts || 0) + (d.settled_debts || 0);
+        const money = 'Ush ' + Number(d.outstanding_amount || 0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+        const items = [];
+        items.push('<li><i class="fas fa-circle text-[4px] align-middle mr-1.5 text-rose-400"></i>' +
+            escapeHtml(String(debts)) + ' receivable(s) will be <span class="text-rose-600 font-black">permanently deleted</span>' +
+            (d.active_debts ? ', ' + escapeHtml(String(d.active_debts)) + ' still outstanding (' + escapeHtml(money) + ')' : '') + '</li>');
+        if (d.cars) items.push('<li><i class="fas fa-circle text-[4px] align-middle mr-1.5 text-slate-300"></i>' +
+            escapeHtml(String(d.cars)) + ' vehicle record(s) will keep existing, unlinked from this client</li>');
+        if (d.expenses) items.push('<li><i class="fas fa-circle text-[4px] align-middle mr-1.5 text-slate-300"></i>' +
+            escapeHtml(String(d.expenses)) + ' expense(s) will keep existing, unlinked from this client</li>');
+        if (d.transactions) items.push('<li><i class="fas fa-circle text-[4px] align-middle mr-1.5 text-slate-300"></i>' +
+            escapeHtml(String(d.transactions)) + ' transaction(s) will keep existing, unlinked from this client</li>');
+
+        document.getElementById('clientDependentsList').innerHTML = items.join('');
+        document.getElementById('clientDependentsWarning').classList.remove('hidden');
+        document.getElementById('clientDeleteWarning').innerHTML =
+            '<i class="fas fa-exclamation-triangle mr-1"></i> This client has receivables. Deleting them cannot be undone.';
+        clientForcedDeleteLabel = '<i class="fas fa-trash"></i> Delete client and ' + escapeHtml(String(debts)) + ' receivable(s)';
+        document.getElementById('confirmClientDeleteBtn').innerHTML = clientForcedDeleteLabel;
+        clientDeleteForced = true;
+    }
 
     async function confirmDelete() {
         if (!currentClientId || clientDeleteInFlight) return;
@@ -541,7 +654,17 @@
             confirmBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Deleting...';
         }
         try {
-            const response = await fetch(`/api/clients/${currentClientId}`, { method: 'DELETE' });
+            const url = `/api/clients/${currentClientId}` + (clientDeleteForced ? '?force=true' : '');
+            const response = await fetch(url, { method: 'DELETE' });
+            // 409 is the server refusing to destroy receivables silently. It carries the counts,
+            // so the confirmation escalates into an itemised, explicit decision instead of the
+            // page reporting a generic failure for a deliberate safety measure.
+            if (response.status === 409) {
+                const body = await response.json().catch(() => ({}));
+                escalateClientDelete(body.dependents);
+                showToast('This client has receivables — review the warning', 'error');
+                return;
+            }
             if (!response.ok) throw new Error('Failed to delete');
             closeClientModal();
             fetchClients(true);
@@ -554,7 +677,12 @@
             if (confirmBtn) {
                 confirmBtn.disabled = false;
                 confirmBtn.classList.remove('opacity-75', 'cursor-not-allowed');
-                confirmBtn.innerHTML = originalConfirmText;
+                // The escalated label must survive the restore: after a 409 the button is the
+                // forced-delete action, and putting the old wording back would hide both that and
+                // the count of receivables it would destroy.
+                confirmBtn.innerHTML = clientDeleteForced && clientForcedDeleteLabel
+                    ? clientForcedDeleteLabel
+                    : originalConfirmText;
             }
         }
     }

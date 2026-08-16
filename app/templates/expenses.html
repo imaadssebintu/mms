@@ -196,26 +196,57 @@
                             <option value="Insurance">Insurance</option>
                             <option value="Marketing">Marketing</option>
                             <option value="Salary">Salary</option>
+                            <!-- Transport is a category the ledger can hold and the expense report
+                                 can group and colour, but that this control did not offer, so the
+                                 only way to file an expense under it was through the API. The
+                                 shared token map gives it cyan, distinct from every other
+                                 category, and offering it here is what makes that reachable from
+                                 the page. -->
+                            <option value="Transport">Transport</option>
                             <option value="General">General Operations</option>
                             <!-- A record whose category is empty is legitimate: the column is nullable and
                                  the list reads it back as an empty string. With no option carrying that
                                  value the edit form fell back to "General", so merely opening such a
                                  record and saving it silently reclassified it as General Operations. This
-                                 option holds the empty value, so the form shows what is actually stored
-                                 and saving round-trips it unchanged. It is deliberately last and hidden:
-                                 last so a form reset still selects Maintenance for a new record (and so
-                                 it is not a placeholder label option, which is what would make the
-                                 required rule reject the stored value the operator did not choose), and
-                                 hidden so an empty category can never be picked for a new record - the
-                                 only way to hold it is to already have it. Assigning a real category
-                                 stays available in the list, as the operator's explicit decision. -->
-                            <option value="" hidden>Unclassified</option>
+                                 option holds the empty value, so the form shows what is actually stored.
+                                 It is deliberately last and hidden: last so a form reset still selects
+                                 Maintenance for a new record (and so it is not a placeholder label
+                                 option, which is what would make the required rule reject the stored
+                                 value the operator did not choose), and hidden so an empty category can
+                                 never be picked for a new record - the only way to hold it is to already
+                                 have it. Assigning a real category stays available in the list, as the
+                                 operator's explicit decision.
+                                 The label says what saving does, because the endpoint now folds a blank
+                                 category onto General on the way in: an empty string and General were
+                                 indistinguishable in every read path - the ledger chip below renders
+                                 both as "General" - yet the expense report GROUPed on the raw column, so
+                                 keeping the empty string alive gave that report a second, unnamed bucket
+                                 and took the row's amount out of the General one. Nothing the operator
+                                 sees changes when such a record is saved; naming the outcome here is
+                                 what keeps the reclassification from being silent. -->
+                            <option value="" hidden>Unclassified (saves as General)</option>
                         </select>
                     </div>
                     <div class="space-y-1 col-span-2">
+                        <!-- The description column is TEXT and nullable, the API stores an empty
+                             value without complaint, and the ledger already reads a row that has
+                             none: the list renders it as a blank cell and this form loads it as an
+                             empty box. The control alone disagreed. Marking it required meant a
+                             record whose description is legitimately absent could not be saved at
+                             all - opening such a row to correct its AMOUNT, and changing nothing
+                             else, was blocked by the browser's own validation on a field the
+                             operator never touched, with the only explanation a native bubble
+                             pointing at an empty box. Nothing could be done from the page to
+                             resolve it, because supplying a description to satisfy the control
+                             would have altered a second field the operator did not intend to
+                             change. The asterisk goes with it: the field is optional in the
+                             schema, in the API and now in the form, so labelling it as mandatory
+                             was the same claim in a different place. Every other constraint the
+                             endpoint enforces - date, amount, category - is still marked and
+                             still required. -->
                         <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Financial
-                            Description *</label>
-                        <textarea name="description" required rows="3" placeholder="Detail the expenditure purpose..."
+                            Description</label>
+                        <textarea name="description" rows="3" placeholder="Detail the expenditure purpose..."
                             class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all resize-none"></textarea>
                     </div>
                     <div class="space-y-1 col-span-2 sm:col-span-1">
@@ -327,6 +358,16 @@
     let isExpenseEditMode = false;
     let isExpenseDeleteMode = false;
     let currentExpenseId = null;
+    // The full stored timestamp of the record currently open for editing, kept verbatim as the
+    // API returned it. The date control beside it is <input type="date">, which can only hold a
+    // day, so the time of day of the record being edited is not on screen and cannot be
+    // preserved by the form alone: submitting the control's value alone rewrote a record stored
+    // at 13:45 to midnight on the same day, discarding a part of the record the operator was
+    // never shown and did not ask to change. Holding the original instant here lets the submit
+    // handler put the time of day back on top of whichever day is showing, so editing an
+    // unrelated field leaves the timestamp exactly as it was found and moving the record to a
+    // different day keeps its time. Empty for a create, where there is no prior instant.
+    let editingExpenseIso = '';
     // Handle for the ledger search debounce. The search listener used this name without
     // declaring it, so every keystroke threw a ReferenceError before the timer was armed:
     // the ledger was never re-queried and the search path never reached the stat refresh.
@@ -468,6 +509,26 @@
         });
     }
 
+    /*
+     * Finish recovering from a failed load: put focus somewhere meaningful and heal the shell.
+     *
+     * Two things were wrong once a retry succeeded. Focus was moved with a plain focus() call on
+     * the table's scroll container, and focusing a scrollable element scrolls it into view - so
+     * the four stat tiles above it were pushed off the top of the screen and the operator landed
+     * mid-table with the figures they had just recovered out of sight. preventScroll keeps the
+     * focus move (which is what lets a keyboard or screen-reader user carry on after the Retry
+     * button disappears from the document) without the viewport jump.
+     *
+     * The other was the sidebar. Its overdue-receivables badge is populated once per page load
+     * from the same outage-affected endpoint, so the badge vanished with the failure and stayed
+     * gone until a full navigation, leaving the shell reporting no overdue receivables while the
+     * page beside it had visibly recovered. Refreshing it here repairs the shell in place.
+     */
+    function completeErrorRecovery() {
+        tableScroll.focus({ preventScroll: true });
+        if (typeof window.refreshSidebarDebtBadge === 'function') window.refreshSidebarDebtBadge();
+    }
+
     async function fetchExpenses(reset = false) {
         if (loading || (!hasMore && !reset)) return;
         // Retrying from the error panel removes the focused Retry button from the document, so
@@ -513,20 +574,23 @@
                     const row = document.createElement('tr');
                     row.className = "group hover:bg-slate-50/80 transition-all duration-200 border-b border-slate-50 last:border-0";
                     const date = new Date(expense.date);
-                    const categoryColors = {
-                        'Maintenance': 'bg-rose-50 text-rose-600 border-rose-100',
-                        'Fuel': 'bg-amber-50 text-amber-600 border-amber-100',
-                        'Insurance': 'bg-indigo-50 text-indigo-600 border-indigo-100',
-                        'Marketing': 'bg-purple-50 text-purple-600 border-purple-100',
-                        'Salary': 'bg-emerald-50 text-emerald-600 border-emerald-100',
-                        'General': 'bg-slate-50 text-slate-600 border-slate-100'
-                    };
-                    const catClass = categoryColors[expense.category] || categoryColors['General'];
+                    // The chip's hue comes from the shared token map in the shell, which the
+                    // expense report reads too. This page used to carry its own copy of the
+                    // mapping and the report indexed a different, positional palette, so the two
+                    // surfaces coloured the same category differently - and a category the copy
+                    // did not list (Transport) fell back to the neutral General style here while
+                    // the report gave it whichever hue its rank happened to land on. One
+                    // definition means a category has one colour everywhere it appears.
+                    const catClass = window.expenseCategoryStyle(expense.category).chip;
                     // A row whose category is NULL or empty - the schema permits both - used to
                     // paint an empty 22x20 pill with no text in it. Such a row is a general
                     // overhead, which is exactly what the "General" option on this page means,
-                    // so label it that way instead of rendering a blank chip.
-                    const catLabel = expense.category || 'General';
+                    // so label it that way instead of rendering a blank chip. The value is
+                    // trimmed first because a whitespace-only category is truthy: `|| 'General'`
+                    // alone kept it, so a row storing "   " still rendered an empty pill even
+                    // though the hue resolved to General and the expense report groups it there.
+                    // Trimming makes the label agree with both.
+                    const catLabel = (expense.category || '').trim() || 'General';
 
                     // Asset Badge Logic
                     let assetHtml = '<span class="text-[9px] font-black text-slate-300 uppercase italic">General</span>';
@@ -575,7 +639,7 @@
                 hasMore = data.has_more;
                 if (recoveringFromError) {
                     statusRegion.textContent = data.total + (data.total === 1 ? ' expense loaded' : ' expenses loaded');
-                    tableScroll.focus();
+                    completeErrorRecovery();
                 } else {
                     statusRegion.textContent = data.total + (data.total === 1 ? ' expense loaded' : ' expenses loaded');
                 }
@@ -583,7 +647,7 @@
                 noDataMessage.classList.remove('hidden');
                 hasMore = false;
                 statusRegion.textContent = 'No expenses found';
-                if (recoveringFromError) tableScroll.focus();
+                if (recoveringFromError) completeErrorRecovery();
             } else {
                 hasMore = false;
             }
@@ -683,6 +747,18 @@
         closeModalShell(assetModal);
     }
 
+    // "None / General" does not depend on any request, so it is written by its own function and
+    // rebuilt on the failure path too: an expense that belongs to no vehicle and no client must
+    // stay recordable even while the lookup endpoints are down.
+    function appendGeneralOption() {
+        const generalDiv = document.createElement('div');
+        generalDiv.className = "group p-3 hover:bg-slate-50 rounded-xl cursor-pointer border border-transparent hover:border-slate-100 transition-all mb-1 flex items-center gap-3";
+        generalDiv.innerHTML = `<div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center text-[10px]"><i class="fas fa-ellipsis-h"></i></div>
+                                    <div class="flex flex-col"><span class="text-[11px] font-black text-slate-900 uppercase">None / General</span><span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">Standard Business Overhead</span></div>`;
+        generalDiv.onclick = () => selectItem(null);
+        assetListContainer.appendChild(generalDiv);
+    }
+
     async function fetchSelectionItems(term = "") {
         assetListContainer.innerHTML = `<div class="p-8 text-center opacity-40"><i class="fas fa-circle-notch fa-spin text-lg mb-2"></i></div>`;
         const endpoint = activeAssetTab === 'vehicles' ? '/api/cars' : '/api/clients';
@@ -696,13 +772,7 @@
             const data = await response.json();
             assetListContainer.innerHTML = '';
 
-            // Add General Option
-            const generalDiv = document.createElement('div');
-            generalDiv.className = "group p-3 hover:bg-slate-50 rounded-xl cursor-pointer border border-transparent hover:border-slate-100 transition-all mb-1 flex items-center gap-3";
-            generalDiv.innerHTML = `<div class="w-8 h-8 rounded-lg bg-slate-100 text-slate-500 flex items-center justify-center text-[10px]"><i class="fas fa-ellipsis-h"></i></div>
-                                    <div class="flex flex-col"><span class="text-[11px] font-black text-slate-900 uppercase">None / General</span><span class="text-[9px] font-bold text-slate-400 uppercase tracking-widest leading-none">Standard Business Overhead</span></div>`;
-            generalDiv.onclick = () => selectItem(null);
-            assetListContainer.appendChild(generalDiv);
+            appendGeneralOption();
 
             const items = activeAssetTab === 'vehicles' ? (data.cars || []) : (data.clients || []);
 
@@ -724,7 +794,76 @@
             }
         } catch (err) {
             console.error('Fetch error:', err);
-            assetListContainer.innerHTML = '<div class="p-8 text-center"><i class="fas fa-triangle-exclamation text-lg text-rose-400 mb-2"></i><p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Could not load the list — retry</p></div>';
+            // A failed lookup used to replace the whole list, including the "None / General"
+            // option, so an expense could not even be recorded as a general overhead while the
+            // vehicle or client list was unavailable - and "retry" was a word, not a control.
+            // The unconditional option is rebuilt first, then the failure is reported above it
+            // with a Retry that actually re-issues the request.
+            assetListContainer.innerHTML = '';
+            appendGeneralOption();
+            const failure = document.createElement('div');
+            failure.className = 'p-6 text-center';
+            failure.innerHTML = '<div class="w-12 h-12 bg-rose-50 rounded-2xl flex items-center justify-center mx-auto mb-3 border border-rose-100">' +
+                '<i class="fas fa-triangle-exclamation text-rose-400"></i></div>' +
+                '<p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Could not load the ' +
+                (activeAssetTab === 'vehicles' ? 'vehicle' : 'client') + ' list</p>';
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'mt-4 px-4 py-2 bg-white border border-slate-200 rounded-xl text-[10px] font-black text-slate-600 uppercase tracking-widest hover:bg-slate-50 transition-all';
+            retry.textContent = 'Retry';
+            retry.onclick = () => fetchSelectionItems(term);
+            failure.appendChild(retry);
+            assetListContainer.appendChild(failure);
+        }
+    }
+
+    // Loads a record's relations into the form's two hidden fields and describes them in the
+    // read-only display beside them.
+    //
+    // The two foreign keys are handled INDEPENDENTLY here, which the two call sites this
+    // replaces did not do: both ran `if (expense.car_id) ... else if (expense.client_id) ...`,
+    // so for a row carrying both - which the schema permits, both columns being separately
+    // nullable, and which the API accepts in a single write - only the vehicle was loaded. The
+    // client's hidden field stayed empty, the submit handler drops an empty relation from the
+    // body, and PUT /api/expenses/:id writes both columns unconditionally, so opening such a
+    // record and changing only its amount silently detached it from its client. The response
+    // was 200, the toast said the expense was updated, and the client relation was gone with
+    // nothing to indicate it: the operator's edit destroyed a relation they never saw. Loading
+    // both means whatever is stored is what is submitted back, so an edit preserves what it
+    // did not touch.
+    //
+    // Replacing a relation stays a deliberate act: selectItem below still assigns exactly one
+    // and clears the other, so choosing a vehicle for a record that had a client moves it, and
+    // the display shows that before anything is saved.
+    function applyExpenseRelation(expense) {
+        const carIdInput = document.getElementById('selectedAssetId');
+        const clientIdInput = document.getElementById('selectedClientId');
+        const displayInput = document.getElementById('selectedAssetDisplay');
+
+        carIdInput.value = expense.car_id || '';
+        clientIdInput.value = expense.client_id || '';
+        displayInput.classList.remove('text-indigo-600', 'text-emerald-600', 'font-black');
+
+        // The joined display columns can be empty even when the id is set - GetExpenseByID
+        // COALESCEs them, and a plate or client name is itself nullable - so each label falls
+        // back to naming the kind of relation rather than rendering as a bare " (Vehicle)".
+        const carLabel = (expense.car_plate || 'Vehicle') + ' (Vehicle)';
+        const clientLabel = (expense.client_name || 'Client') + ' (Client)';
+
+        if (expense.car_id && expense.client_id) {
+            // Both are named, so the operator can see the whole of what the record holds and
+            // that saving will keep it. The vehicle accent is used for the pair because the
+            // vehicle is the more specific of the two relations.
+            displayInput.value = carLabel + ' + ' + clientLabel;
+            displayInput.classList.add('text-indigo-600', 'font-black');
+        } else if (expense.car_id) {
+            displayInput.value = carLabel;
+            displayInput.classList.add('text-indigo-600', 'font-black');
+        } else if (expense.client_id) {
+            displayInput.value = clientLabel;
+            displayInput.classList.add('text-emerald-600', 'font-black');
+        } else {
+            displayInput.value = 'General Expense / No Asset';
         }
     }
 
@@ -773,7 +912,20 @@
         const formData = new FormData(e.target);
         const data = Object.fromEntries(formData.entries());
         data.amount = parseFloat(data.amount);
-        data.date = new Date(data.date).toISOString();
+        // The date control holds a day only, so an edit has to recombine that day with the time
+        // of day of the record being edited - otherwise submitting the control's value alone
+        // rewrites the stored instant to midnight, losing a part of the record that was never on
+        // screen. When the day is untouched the original instant is sent back verbatim, which is
+        // exact; when the operator moves the record to another day, that day carries the original
+        // time of day and offset forward. A create has no prior instant, so it keeps sending
+        // midnight UTC for the chosen day exactly as before.
+        if (isExpenseEditMode && editingExpenseIso && editingExpenseIso.length > 10) {
+            data.date = editingExpenseIso.slice(0, 10) === data.date
+                ? editingExpenseIso
+                : data.date + 'T' + editingExpenseIso.slice(11);
+        } else {
+            data.date = new Date(data.date).toISOString();
+        }
         if (!data.car_id) delete data.car_id;
         if (!data.client_id) delete data.client_id;
 
@@ -826,6 +978,7 @@
         isExpenseEditMode = false;
         isExpenseDeleteMode = true;
         currentExpenseId = id;
+        editingExpenseIso = '';
         fetch('/api/expenses/' + id).then(function(r) { if (!r.ok) throw new Error(); return r.json(); }).then(function(expense) {
             document.querySelector('[name="date"]').value = expense.date ? expense.date.slice(0, 10) : '';
             // Finding 40: the fallback has to be the select's own option VALUE ("General",
@@ -835,15 +988,9 @@
             document.querySelector('[name="category"]').value = expense.category || 'General';
             document.querySelector('[name="description"]').value = expense.description || '';
             document.querySelector('[name="amount"]').value = expense.amount || 0;
-            if (expense.car_id) {
-                document.getElementById('selectedAssetId').value = expense.car_id;
-                document.getElementById('selectedAssetDisplay').value = (expense.car_plate || 'Vehicle') + ' (Vehicle)';
-            } else if (expense.client_id) {
-                document.getElementById('selectedClientId').value = expense.client_id;
-                document.getElementById('selectedAssetDisplay').value = (expense.client_name || 'Client') + ' (Client)';
-            } else {
-                document.getElementById('selectedAssetDisplay').value = 'General Expense / No Asset';
-            }
+            // Both relations, so a confirmation for a record holding a vehicle AND a client
+            // names both of the things about to be unlinked rather than only the vehicle.
+            applyExpenseRelation(expense);
             // The previous selector ('.px-6.py-5.border-b h3') matched the asset-selector
             // modal's header as well and only ever resolved correctly by document order.
             document.getElementById('expenseModalTitle').textContent = 'Delete Expense';
@@ -939,6 +1086,9 @@
         isExpenseEditMode = false;
         isExpenseDeleteMode = false;
         currentExpenseId = null;
+        // A create has no prior instant to preserve; leaving a previous edit's value here would
+        // stamp the new record with the time of day of the last record edited.
+        editingExpenseIso = '';
         document.getElementById('expenseForm').reset();
         document.getElementById('expenseDeleteConfirmArea').classList.add('hidden');
         const openSubmitBtn = document.querySelector('#expenseForm button[type="submit"]');
@@ -967,12 +1117,17 @@
             isExpenseEditMode = true;
             currentExpenseId = id;
 
+            // Remember the stored instant before it is narrowed to a day for the date control,
+            // so the submit handler can put the time of day back.
+            editingExpenseIso = expense.date || '';
             document.querySelector('[name="date"]').value = expense.date ? expense.date.slice(0, 10) : '';
-            // Bind the stored category verbatim. Falling back to 'General' here meant opening a
-            // record whose category is empty and saving it rewrote the category to "General
-            // Operations" without telling anyone; the hidden empty option in the select holds
-            // the stored value instead, so it is shown as "Unclassified" and saved back as it
-            // was found unless the operator picks a category themselves.
+            // Bind the stored category verbatim, so the form shows what the record actually
+            // holds rather than a substitute. The hidden empty option carries the value, which
+            // is why an unclassified record is presented as "Unclassified (saves as General)":
+            // the endpoint folds a blank category onto General on write - an empty string had no
+            // meaning distinct from General in any read path, but it formed its own unnamed
+            // bucket in the expense report - and the option's label is where the operator is
+            // told that before they save rather than after.
             document.querySelector('[name="category"]').value = expense.category || '';
             document.querySelector('[name="description"]').value = expense.description || '';
             document.querySelector('[name="amount"]').value = expense.amount || 0;
@@ -980,17 +1135,8 @@
             // delete was cancelled; both are handed back here so an edit always opens editable.
             setExpenseFormEnabled(true);
 
-            if (expense.car_id) {
-                document.getElementById('selectedAssetId').value = expense.car_id;
-                document.getElementById('selectedAssetDisplay').value = (expense.car_plate || 'Vehicle') + ' (Vehicle)';
-                document.getElementById('selectedAssetDisplay').className = 'w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none cursor-pointer bg-white transition-all text-indigo-600 font-black';
-            } else if (expense.client_id) {
-                document.getElementById('selectedClientId').value = expense.client_id;
-                document.getElementById('selectedAssetDisplay').value = (expense.client_name || 'Client') + ' (Client)';
-                document.getElementById('selectedAssetDisplay').className = 'w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none cursor-pointer bg-white transition-all text-emerald-600 font-black';
-            } else {
-                document.getElementById('selectedAssetDisplay').value = 'General Expense / No Asset';
-            }
+            // Load BOTH relations, so saving an edit cannot drop the one the form did not show.
+            applyExpenseRelation(expense);
 
             document.getElementById('expenseModalTitle').textContent = 'Edit Expenditure';
             document.getElementById('expenseModalSubtitle').textContent = 'Modify financial outflow record';
@@ -1020,6 +1166,20 @@
         const ic = document.getElementById('toastIcon');
         const tm = document.getElementById('toastMessage');
         const tp = document.getElementById('toastProgress');
+
+        // The toast markup sits AFTER this script in the document, and the first load's request
+        // is fired from here at parse time. A request that failed fast enough - a dead API on a
+        // cold load - therefore reached this function before the parser had created #toast, and
+        // it threw a TypeError on the null element. That took the error toast with it and, since
+        // the bootstrap call is not awaited, surfaced as an "Uncaught (in promise)" instead: the
+        // one moment the operator most needs to be told something is wrong was the one moment
+        // the telling broke. Wait for the document to finish, then raise the same toast.
+        if (!t || !ti || !ic || !tm || !tp) {
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', function () { showToast(msg, type); }, { once: true });
+            }
+            return;
+        }
 
         // Findings 73/75: read the live state BEFORE the className rebuild below wipes it.
         // Deriving "is a toast already resting on screen" afterwards made the toast-exit test
@@ -1071,7 +1231,11 @@
         }, 3500);
     }
 
-    fetchExpenses();
+    // The initial load. fetchExpenses handles its own failures and renders the error state, so a
+    // rejection here would have to come from the error path itself; catching it keeps such a
+    // second-order fault out of the console as an unhandled rejection and leaves a diagnosable
+    // line instead.
+    fetchExpenses().catch(function (e) { console.error('Initial expense load failed:', e); });
 </script>
 
 <!-- Toast Notification -->

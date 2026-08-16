@@ -129,6 +129,10 @@
     // means cars, while the keys below stay exactly as the routes require. Anything not listed
     // falls back to the raw type so a new module still reads sensibly.
     const REPORT_LABELS = { sales: 'Sales', expenses: 'Expenses', fleet: 'Vehicle Valuation' };
+    // File-name slugs, kept separate from the labels because a file name cannot carry spaces
+    // comfortably. Only 'fleet' actually differs from its key; the other two map to themselves so
+    // that adding a report cannot silently fall back to leaking a route key again.
+    const REPORT_FILE_SLUGS = { sales: 'sales', expenses: 'expenses', fleet: 'vehicle-valuation' };
 
     function rerunLastReport() {
         if (lastReportType) generateReport(lastReportType);
@@ -173,19 +177,30 @@
         }
     }
 
-    function applyDateFilter() {
+    // The one date guard for this page.
+    //
+    // An end date before the start date can only ever return nothing, and presenting that empty
+    // result as fact is misleading - "Ush 0" and "0 sales" for a period nobody asked about. This
+    // check lived inside applyDateFilter alone, so it only ran when the Apply button was pressed:
+    // setting an inverted range and then activating a report CARD went straight to the endpoint,
+    // which answered 200 with an empty payload, and the page rendered it. Every path that starts
+    // a report now calls this first, so the rule cannot be reached around. It returns true when
+    // the range is usable, and when it is not it explains why in the filter bar - the surface the
+    // dates were entered on - rather than failing silently.
+    function dateRangeUsable() {
         const from = document.getElementById('dateFrom').value;
         const to = document.getElementById('dateTo').value;
-        // An end date before the start date can only ever return nothing, and the page used to
-        // accept it silently and present that empty result as fact. Refuse it here, where the user
-        // can see why, rather than issuing a request that cannot succeed.
         if (from && to && from > to) {
-            const label = document.getElementById('activeFilterLabel');
             document.getElementById('activeFilterBar').classList.remove('hidden');
             document.getElementById('clearDateBtn').classList.remove('hidden');
-            label.textContent = 'End date is before start date — adjust the range';
-            return;
+            document.getElementById('activeFilterLabel').textContent = 'End date is before start date — adjust the range';
+            return false;
         }
+        return true;
+    }
+
+    function applyDateFilter() {
+        if (!dateRangeUsable()) return;
         updateFilterUI();
         rerunLastReport();
     }
@@ -269,7 +284,13 @@
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = 'mms-' + lastReportType + '-report-' + from + '-to-' + to + '.csv';
+        // The internal route key for the vehicle report is 'fleet', and the file name was built
+        // straight from it, so the export of a report the whole interface calls "Vehicle
+        // Valuation" arrived on disk as mms-fleet-report-....csv - the one word the system was
+        // asked to stop showing the user, in the one artefact they keep and send on. The key
+        // itself is untouched: the request path, the JSON keys and the Go identifiers all still
+        // say fleet, because changing any of them breaks the report. Only the label is mapped.
+        link.download = 'mms-' + (REPORT_FILE_SLUGS[lastReportType] || lastReportType) + '-report-' + from + '-to-' + to + '.csv';
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -278,6 +299,10 @@
     }
 
     async function generateReport(type) {
+        // Refuse an unusable range before anything else happens: before the type is remembered,
+        // before the loading state replaces whatever report is on screen, and before the request.
+        // A card click is the path that used to bypass the check entirely.
+        if (!dateRangeUsable()) return;
         lastReportType = type;
         updateFilterUI();
         setExportEnabled(false);
@@ -370,14 +395,18 @@
 
     // Findings 55/56/57: the six category colours are declared once so the donut, the bars and
     // the legend cannot disagree about which colour means which category.
-    const CATEGORY_PALETTE = [
-        { bar: 'bg-rose-500', hex: '#f43f5e' },
-        { bar: 'bg-amber-500', hex: '#f59e0b' },
-        { bar: 'bg-indigo-500', hex: '#6366f1' },
-        { bar: 'bg-emerald-500', hex: '#10b981' },
-        { bar: 'bg-purple-500', hex: '#a855f7' },
-        { bar: 'bg-cyan-500', hex: '#06b6d4' }
-    ];
+    // The colour for a category, from the one definition in the shared shell.
+    //
+    // This was a six-entry array indexed by the category's POSITION in a totals-descending
+    // list, so a colour identified a rank rather than a category: re-running the report over a
+    // different date range recoloured every slice, the chart disagreed with the ledger's chips
+    // about every category, and a seventh category wrapped around and repeated the first one's
+    // colour - which is exactly what happened once Transport existed. Keying by name fixes all
+    // three at once, and taking the key from the shell means the ledger and this report cannot
+    // drift apart again.
+    function categoryHex(name) {
+        return window.expenseCategoryStyle(name).hex;
+    }
 
     // Finding 55: the ring was a single div whose four borders were tinted, so it showed a fixed
     // 50/25/25 split across three hues no matter what the data said - against six real
@@ -391,7 +420,7 @@
             const share = Math.max(0, Number(cat.percentage) || 0);
             const from = cursor;
             cursor = Math.min(100, cursor + share);
-            stops.push(CATEGORY_PALETTE[i % CATEGORY_PALETTE.length].hex + ' ' + from.toFixed(4) + '% ' + cursor.toFixed(4) + '%');
+            stops.push(categoryHex(cat.category) + ' ' + from.toFixed(4) + '% ' + cursor.toFixed(4) + '%');
         });
         // Any residual arc is unattributed spend rather than a category, so it stays neutral.
         if (cursor < 100) stops.push('#e2e8f0 ' + cursor.toFixed(4) + '% 100%');
@@ -466,7 +495,7 @@
                 // 706px track, and the 0.05px bar was literally un-hoverable. A percentage floor
                 // would misrepresent the proportion, so the floor is expressed in pixels: the
                 // bar stays true to the data above 3px and is merely visible below it.
-                const swatch = CATEGORY_PALETTE[i % CATEGORY_PALETTE.length];
+                const swatchHex = categoryHex(cat.category);
                 // A share too small to read as a percentage is shown to more precision instead
                 // of collapsing to "0.0%".
                 const pctLabel = (pct > 0 && pct < 0.05) ? Number(pct).toFixed(3) : Number(pct).toFixed(1);
@@ -474,13 +503,13 @@
                 <div title="${catTip(cat)}">
                     <div class="flex justify-between items-center gap-2 text-[10px] font-black uppercase mb-1">
                         <span class="flex items-center gap-1.5 min-w-0">
-                            <span class="w-2 h-2 rounded-sm shrink-0" style="background:${swatch.hex}"></span>
+                            <span class="w-2 h-2 rounded-sm shrink-0" style="background:${swatchHex}"></span>
                             <span class="text-slate-600 truncate">${escapeHtml(cat.category || 'General')}</span>
                         </span>
                         <span class="text-rose-500 whitespace-nowrap">${pctLabel}%</span>
                     </div>
                     <div class="w-full bg-slate-200 rounded-full h-1.5">
-                        <div class="${swatch.bar} h-1.5 rounded-full transition-all duration-700" style="width: max(3px, ${pct}%)"></div>
+                        <div class="h-1.5 rounded-full transition-all duration-700" style="background:${swatchHex}; width: max(3px, ${pct}%)"></div>
                     </div>
                     <div class="flex justify-between gap-2 text-[9px] text-slate-400 mt-0.5">
                         <span class="truncate">${formatCurrency(cat.total)}</span>
@@ -523,7 +552,7 @@
                                 ${categories.map((cat, i) => `
                                     <div class="flex items-center justify-between gap-2 text-[9px] font-bold" title="${catTip(cat)}">
                                         <span class="flex items-center gap-1.5 min-w-0">
-                                            <span class="w-2 h-2 rounded-sm shrink-0" style="background:${CATEGORY_PALETTE[i % CATEGORY_PALETTE.length].hex}"></span>
+                                            <span class="w-2 h-2 rounded-sm shrink-0" style="background:${categoryHex(cat.category)}"></span>
                                             <span class="text-slate-500 uppercase truncate">${escapeHtml(cat.category || 'General')}</span>
                                         </span>
                                         <span class="text-slate-400 whitespace-nowrap">${(Number(cat.percentage || 0) > 0 && Number(cat.percentage) < 0.05) ? Number(cat.percentage).toFixed(3) : Number(cat.percentage || 0).toFixed(1)}%</span>
