@@ -17,7 +17,19 @@ func HashPassword(password string) (string, error) {
 
 func GetUserByEmail(db *sql.DB, email string) (*models.User, error) {
 	user := &models.User{}
-	query := `SELECT id, email, password, first_name, last_name, email_confirmed, company_name, location, phone1, phone2, created_at, updated_at 
+	// Every column below except id, email and password is nullable in the schema
+	// (init.sql declares the six name/contact columns without NOT NULL, and
+	// email_confirmed carries DEFAULT false rather than NOT NULL), while models.User types
+	// them as plain string and bool. A single NULL in any one of them therefore aborted
+	// rows.Scan with "converting NULL to string is unsupported" and failed the whole call —
+	// and because this is the function LoginAPI and AuthMiddleware both go through, one NULL
+	// column made the account unable to sign in at all, answering HTTP 500. COALESCE at the
+	// SQL boundary keeps the scan targets non-NULL by construction, which is the same remedy
+	// this project already applies to the nullable expense columns in expenses.go.
+	query := `SELECT id, email, password, COALESCE(first_name, '') as first_name, COALESCE(last_name, '') as last_name,
+			  COALESCE(email_confirmed, false) as email_confirmed, COALESCE(company_name, '') as company_name,
+			  COALESCE(location, '') as location, COALESCE(phone1, '') as phone1, COALESCE(phone2, '') as phone2,
+			  created_at, updated_at 
 			  FROM users WHERE email = $1`
 
 	err := db.QueryRow(query, email).Scan(
@@ -129,7 +141,13 @@ func UpdateUserProfile(db *sql.DB, userID string, updates map[string]interface{}
 
 func GetUserByID(db *sql.DB, userID string) (*models.User, error) {
 	user := &models.User{}
-	query := `SELECT id, email, password, first_name, last_name, email_confirmed, company_name, location, phone1, phone2, created_at, updated_at 
+	// Same NULL-tolerance requirement as GetUserByEmail above: this function backs the
+	// settings profile save and refresh, so a NULL in any nullable column here made a
+	// successful write report itself as a failure to fetch the fresh row.
+	query := `SELECT id, email, password, COALESCE(first_name, '') as first_name, COALESCE(last_name, '') as last_name,
+			  COALESCE(email_confirmed, false) as email_confirmed, COALESCE(company_name, '') as company_name,
+			  COALESCE(location, '') as location, COALESCE(phone1, '') as phone1, COALESCE(phone2, '') as phone2,
+			  created_at, updated_at 
 			  FROM users WHERE id = $1`
 
 	err := db.QueryRow(query, userID).Scan(

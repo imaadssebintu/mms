@@ -38,6 +38,15 @@ func LoginAPI(c *fiber.Ctx) error {
 			}
 			return c.Status(401).JSON(fiber.Map{"error": "Invalid credentials"})
 		}
+		// A sign-in that fails for a server-side reason answered "Database error" and
+		// recorded nothing at all, so the operator could not tell a database outage from a
+		// bad password and the log held only Fiber's access line — the same blindness that
+		// made the original /expenses failure impossible to diagnose. Only the error is
+		// written: the submitted address is deliberately kept out of the line, because it is
+		// caller-supplied on an unauthenticated endpoint and nobody should be able to choose
+		// what goes into the log. A missing account is not this branch; it is handled as 401
+		// immediately above, so this line cannot be provoked by an ordinary caller.
+		log.Printf("[AUTH] GetUserByEmail failed during login: %v", err)
 		return c.Status(500).JSON(fiber.Map{"error": "Database error"})
 	}
 
