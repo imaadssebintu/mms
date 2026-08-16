@@ -33,11 +33,18 @@ func GetDebtsDueForReminder(db *sql.DB, upcomingDays int, cooldownHours int) ([]
 		SELECT 
 			d.id AS debt_id,
 			d.client_id,
+			-- The reminder and statement paths read the same nullable columns the ledger does:
+			-- clients.email and cars.number_plate are both nullable in the schema, and both are
+			-- scanned into plain string fields below. A single row with either one NULL aborted
+			-- rows.Scan with "converting NULL to string is unsupported" and failed the WHOLE
+			-- operation - one client without an email address was enough to stop every overdue
+			-- statement in the run from being sent. COALESCE them at the SQL boundary, which is
+			-- the same treatment the expense, client and vehicle reads already use.
 			c.name AS client_name,
-			c.email AS client_email,
+			COALESCE(c.email, '') AS client_email,
 			cr.make AS car_make,
 			cr.model AS car_model,
-			cr.number_plate AS car_number_plate,
+			COALESCE(cr.number_plate, '') AS car_number_plate,
 			d.remaining_balance,
 			d.payment_deadline,
 			d.next_payment_date,
@@ -120,10 +127,12 @@ func GetDebtForReminder(db *sql.DB, debtID string) (*DebtReminder, error) {
 			d.id AS debt_id,
 			d.client_id,
 			c.name AS client_name,
-			c.email AS client_email,
+			-- Same NULL exposure as the batch query above; this one feeds the single manual
+			-- reminder, where a NULL plate on the vehicle failed the request outright.
+			COALESCE(c.email, '') AS client_email,
 			cr.make AS car_make,
 			cr.model AS car_model,
-			cr.number_plate AS car_number_plate,
+			COALESCE(cr.number_plate, '') AS car_number_plate,
 			d.remaining_balance,
 			d.payment_deadline,
 			d.next_payment_date,
@@ -205,12 +214,16 @@ func GetOverdueDebtsGroupedByClient(db *sql.DB) (map[string][]OverdueDebtInfo, e
 			d.id AS debt_id,
 			d.client_id,
 			c.name AS client_name,
-			c.email AS client_email,
+			-- This is the projection that broke the "Send Overdue Statements" action: a single
+			-- overdue client with no email address aborted the scan and the endpoint answered
+			-- HTTP 500, so no statement went out for anyone. phone and address were already
+			-- read through sql.NullString; email and the plate were not.
+			COALESCE(c.email, '') AS client_email,
 			c.phone AS client_phone,
 			c.address AS client_address,
 			cr.make AS car_make,
 			cr.model AS car_model,
-			cr.number_plate AS car_number_plate,
+			COALESCE(cr.number_plate, '') AS car_number_plate,
 			d.remaining_balance,
 			d.payment_deadline
 		FROM debts d

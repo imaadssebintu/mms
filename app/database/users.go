@@ -17,13 +17,25 @@ func HashPassword(password string) (string, error) {
 
 func GetUserByEmail(db *sql.DB, email string) (*models.User, error) {
 	user := &models.User{}
-	query := `SELECT id, email, password, first_name, last_name, email_confirmed, company_name, location, phone1, phone2, created_at, updated_at 
+	// Every column below except id, email and password is nullable in the schema
+	// (init.sql declares the six name/contact columns without NOT NULL, and
+	// email_confirmed carries DEFAULT false rather than NOT NULL), while models.User types
+	// them as plain string and bool. A single NULL in any one of them therefore aborted
+	// rows.Scan with "converting NULL to string is unsupported" and failed the whole call —
+	// and because this is the function LoginAPI and AuthMiddleware both go through, one NULL
+	// column made the account unable to sign in at all, answering HTTP 500. COALESCE at the
+	// SQL boundary keeps the scan targets non-NULL by construction, which is the same remedy
+	// this project already applies to the nullable expense columns in expenses.go.
+	query := `SELECT id, email, password, COALESCE(first_name, '') as first_name, COALESCE(last_name, '') as last_name,
+			  COALESCE(email_confirmed, false) as email_confirmed, COALESCE(company_name, '') as company_name,
+			  COALESCE(location, '') as location, COALESCE(phone1, '') as phone1, COALESCE(phone2, '') as phone2,
+			  COALESCE(token_version, 0) as token_version, created_at, updated_at 
 			  FROM users WHERE email = $1`
 
 	err := db.QueryRow(query, email).Scan(
 		&user.ID, &user.Email, &user.Password, &user.FirstName, &user.LastName,
 		&user.EmailConfirmed, &user.CompanyName, &user.Location, &user.Phone1, &user.Phone2,
-		&user.CreatedAt, &user.UpdatedAt,
+		&user.TokenVersion, &user.CreatedAt, &user.UpdatedAt,
 	)
 
 	if err != nil {
@@ -36,6 +48,24 @@ func UpdateUserPassword(db *sql.DB, userID string, newHash string) error {
 	query := "UPDATE users SET password = $1, updated_at = NOW() WHERE id = $2"
 	_, err := db.Exec(query, newHash, userID)
 	return err
+}
+
+// IncrementUserTokenVersion bumps users.token_version and returns the new value.
+//
+// Every session token carries the version that was current when it was issued, so a single
+// increment invalidates all of them at once. That is the mechanism behind sign-out and
+// password rotation actually ending other sessions: before it existed a token stayed usable
+// for its full 24-hour life whatever the account owner did, so a leaked cookie could not be
+// revoked by any means the application offered. RETURNING hands back the new value so a
+// caller that wants to keep the current session alive can mint a replacement token with it.
+func IncrementUserTokenVersion(db *sql.DB, userID string) (int, error) {
+	var version int
+	query := `UPDATE users SET token_version = COALESCE(token_version, 0) + 1, updated_at = NOW()
+			  WHERE id = $1 RETURNING token_version`
+	if err := db.QueryRow(query, userID).Scan(&version); err != nil {
+		return 0, err
+	}
+	return version, nil
 }
 
 func CreatePasswordResetToken(db *sql.DB, email, token string) error {
@@ -110,24 +140,38 @@ func UpdateUserProfile(db *sql.DB, userID string, updates map[string]interface{}
 		return nil
 	}
 
-	setClauses = append(setClauses, fmt.Sprintf("updated_at = $%d", i))
+	// updated_at is stamped from the server clock with NOW() and therefore consumes no
+	// placeholder. This clause previously emitted "updated_at = $i" and then appended userID
+	// as that argument, so the user id was bound into the timestamp slot and the trailing
+	// "WHERE id = $i+1" was left with nothing bound at all: PostgreSQL rejected the bind with
+	// "got N parameters but the statement requires N+1" - the same bind-arity class as the
+	// expense-listing defect - and every profile save returned HTTP 500. Emitting NOW() as a
+	// literal and binding userID once, for the WHERE predicate only, keeps the statement's
+	// declared parameter count equal to len(args) - the slice that is actually bound - by
+	// construction. This is the idiom UpdateUserPassword above already uses.
+	setClauses = append(setClauses, "updated_at = NOW()")
 	args = append(args, userID)
-	i++
 
-	query := fmt.Sprintf("UPDATE users SET %s WHERE id = $%d", strings.Join(setClauses, ", "), i)
+	query := fmt.Sprintf("UPDATE users SET %s WHERE id = $%d", strings.Join(setClauses, ", "), len(args))
 	_, err := db.Exec(query, args...)
 	return err
 }
 
 func GetUserByID(db *sql.DB, userID string) (*models.User, error) {
 	user := &models.User{}
-	query := `SELECT id, email, password, first_name, last_name, email_confirmed, company_name, location, phone1, phone2, created_at, updated_at 
+	// Same NULL-tolerance requirement as GetUserByEmail above: this function backs the
+	// settings profile save and refresh, so a NULL in any nullable column here made a
+	// successful write report itself as a failure to fetch the fresh row.
+	query := `SELECT id, email, password, COALESCE(first_name, '') as first_name, COALESCE(last_name, '') as last_name,
+			  COALESCE(email_confirmed, false) as email_confirmed, COALESCE(company_name, '') as company_name,
+			  COALESCE(location, '') as location, COALESCE(phone1, '') as phone1, COALESCE(phone2, '') as phone2,
+			  COALESCE(token_version, 0) as token_version, created_at, updated_at 
 			  FROM users WHERE id = $1`
 
 	err := db.QueryRow(query, userID).Scan(
 		&user.ID, &user.Email, &user.Password, &user.FirstName, &user.LastName,
 		&user.EmailConfirmed, &user.CompanyName, &user.Location, &user.Phone1, &user.Phone2,
-		&user.CreatedAt, &user.UpdatedAt,
+		&user.TokenVersion, &user.CreatedAt, &user.UpdatedAt,
 	)
 
 	if err != nil {

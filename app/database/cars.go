@@ -18,9 +18,43 @@ func CreateCar(db *sql.DB, car *models.Car) error {
 	).Scan(&car.ID, &car.CreatedAt, &car.UpdatedAt)
 }
 
+// carColumns is the projection every vehicle read shares.
+//
+// year, color, engine_number, chassis_number, purchase_price and number_plate are all nullable in
+// the schema while models.Car types them as plain int, string and float64, so a single NULL in
+// any of them aborted rows.Scan with "converting NULL to string is unsupported" and failed the
+// whole request — taking down the vehicles inventory (HTTP 500 "Failed to fetch cars"), the
+// vehicle detail lookup, the dashboard inventory panel and the expense page's relation selector
+// together. This is the same exposure that a NULL-valued client record demonstrated on the
+// clients endpoint, and it gets the same remedy: COALESCE at the SQL boundary, so the scan
+// targets are non-NULL by construction. sold carries DEFAULT false rather than NOT NULL, and
+// created_at/updated_at the same, so those are covered too.
+//
+// `price` remains the derived landed valuation (what the vehicle has cost: purchase plus every
+// expense booked against it), which is what the inventory column labelled VALUATION shows.
+//
+// `sale_price` is the stored cars.price column, exposed separately and unmodified. Those two
+// values are different facts about a vehicle and were being conflated: SellCar writes the agreed
+// transaction value into cars.price, but this projection replaced that column with the derived
+// valuation, so every read handed callers the cost basis and the sale price was unreachable
+// outside SQL. The sales report reads the column directly and therefore reported the sale price,
+// while the vehicle detail and the signed sale agreement showed purchase-plus-expenses in the
+// same place - two different figures presented as the price of the same sale. Both meanings are
+// needed, so both are returned, each under its own name.
+const carColumns = `id, make, model, COALESCE(year, 0) as year, COALESCE(color, '') as color,
+			  COALESCE(engine_number, '') as engine_number, COALESCE(chassis_number, '') as chassis_number,
+			  (COALESCE(purchase_price, 0) + COALESCE((SELECT SUM(amount) FROM expenses WHERE car_id = cars.id), 0)) as price,
+			  COALESCE(price, 0) as sale_price,
+			  COALESCE(purchase_price, 0) as purchase_price, COALESCE(sold, false) as sold, client_id, seller_id,
+			  COALESCE(number_plate, '') as number_plate,
+			  COALESCE(created_at, updated_at, NOW()) as created_at,
+			  COALESCE(updated_at, created_at, NOW()) as updated_at`
+
 func GetAllCars(db *sql.DB, search string, sold *bool, clientID string, limit, offset int) ([]*models.Car, int, error) {
 	var total int
-	whereClause := "WHERE (make ILIKE $1 OR model ILIKE $1 OR number_plate ILIKE $1)"
+	// COALESCE inside the predicate as well: `number_plate ILIKE $1` is NULL rather than false
+	// for a row with no plate, so such a row could never match a search - not even an empty one.
+	whereClause := "WHERE (make ILIKE $1 OR model ILIKE $1 OR COALESCE(number_plate, '') ILIKE $1)"
 	args := []interface{}{"%" + search + "%"}
 	argIdx := 1
 
@@ -44,10 +78,8 @@ func GetAllCars(db *sql.DB, search string, sold *bool, clientID string, limit, o
 
 	limitIdx := len(args) + 1
 	offsetIdx := len(args) + 2
-	query := `SELECT id, make, model, year, color, engine_number, chassis_number, 
-			  (COALESCE(purchase_price, 0) + COALESCE((SELECT SUM(amount) FROM expenses WHERE car_id = cars.id), 0)) as price, 
-			  purchase_price, sold, client_id, seller_id, number_plate, created_at, updated_at
-			  FROM cars ` + whereClause + ` ORDER BY created_at DESC LIMIT $` + string(rune(48+limitIdx)) + ` OFFSET $` + string(rune(48+offsetIdx))
+	query := `SELECT ` + carColumns + `
+			  FROM cars ` + whereClause + ` ORDER BY created_at DESC, id DESC LIMIT $` + string(rune(48+limitIdx)) + ` OFFSET $` + string(rune(48+offsetIdx))
 
 	args = append(args, limit, offset)
 	rows, err := db.Query(query, args...)
@@ -59,7 +91,7 @@ func GetAllCars(db *sql.DB, search string, sold *bool, clientID string, limit, o
 	var cars []*models.Car
 	for rows.Next() {
 		c := &models.Car{}
-		if err := rows.Scan(&c.ID, &c.Make, &c.Model, &c.Year, &c.Color, &c.EngineNumber, &c.ChassisNumber, &c.Price, &c.PurchasePrice, &c.Sold, &c.ClientID, &c.SellerID, &c.NumberPlate, &c.CreatedAt, &c.UpdatedAt); err != nil {
+		if err := rows.Scan(&c.ID, &c.Make, &c.Model, &c.Year, &c.Color, &c.EngineNumber, &c.ChassisNumber, &c.Price, &c.SalePrice, &c.PurchasePrice, &c.Sold, &c.ClientID, &c.SellerID, &c.NumberPlate, &c.CreatedAt, &c.UpdatedAt); err != nil {
 			return nil, 0, err
 		}
 		cars = append(cars, c)
@@ -69,11 +101,8 @@ func GetAllCars(db *sql.DB, search string, sold *bool, clientID string, limit, o
 
 func GetCarByID(db *sql.DB, id string) (*models.Car, error) {
 	c := &models.Car{}
-	query := `SELECT id, make, model, year, color, engine_number, chassis_number, 
-			  (COALESCE(purchase_price, 0) + COALESCE((SELECT SUM(amount) FROM expenses WHERE car_id = cars.id), 0)) as price, 
-			  purchase_price, sold, client_id, seller_id, number_plate, created_at, updated_at 
-			  FROM cars WHERE id = $1`
-	err := db.QueryRow(query, id).Scan(&c.ID, &c.Make, &c.Model, &c.Year, &c.Color, &c.EngineNumber, &c.ChassisNumber, &c.Price, &c.PurchasePrice, &c.Sold, &c.ClientID, &c.SellerID, &c.NumberPlate, &c.CreatedAt, &c.UpdatedAt)
+	query := `SELECT ` + carColumns + ` FROM cars WHERE id = $1`
+	err := db.QueryRow(query, id).Scan(&c.ID, &c.Make, &c.Model, &c.Year, &c.Color, &c.EngineNumber, &c.ChassisNumber, &c.Price, &c.SalePrice, &c.PurchasePrice, &c.Sold, &c.ClientID, &c.SellerID, &c.NumberPlate, &c.CreatedAt, &c.UpdatedAt)
 	if err != nil {
 		return nil, err
 	}
@@ -239,23 +268,63 @@ func GetSaleAgreementData(db *sql.DB, carID string) (map[string]interface{}, err
 		}
 	}
 
-	// Get installments (debts) for this car + buyer
+	// Get installments (debts) for this car + buyer.
+	//
+	// Each installment is reported with BOTH figures, because the agreement needs them for
+	// different purposes and they are not the same number once a payment has been made:
+	//
+	//   - "scheduled" is what the instalment was agreed at: its remaining balance plus every
+	//     payment already recorded against it. This is the schedule the buyer signed, so it is
+	//     what the contract has to state, and it is what makes the document reconcile - the
+	//     scheduled amounts sum to the financed balance (sale price less down payment).
+	//   - "outstanding" is what is still owed on it today.
+	//
+	// Only the second existed, under the name "amount", and the agreement printed it as the
+	// instalment schedule. That made the signed document change every time a payment was
+	// recorded: the instalment rows shrank, their total drifted away from the balance financed
+	// shown three lines above it, and a fully paid sale printed a schedule of zeros. Deriving
+	// the scheduled figure from the payments is exact - the transactions table records every
+	// payment against the debt that produced it - so nothing has to be stored to fix it.
+	//
+	// Only 'income' rows count towards the payments half of that sum, because only those are
+	// payments: RecordDebtPayment writes type='income' with the debt_id set, and the down-payment
+	// query below already relies on the same convention. Summing every transaction that merely
+	// carries the debt_id instead swept in a 'sale' row that had been linked to an instalment,
+	// which inflated that instalment's scheduled figure to more than the whole financed balance
+	// and made the document report that it did not reconcile when it did.
+	//
+	// Ordered by due date. SellCar inserts every instalment of a sale inside one transaction, so
+	// they all carry an identical created_at, and ordering on that alone left the row order of
+	// the printed schedule up to the planner - the same sale genuinely came back in different
+	// orders on consecutive queries, listing due dates out of sequence. created_at and id are
+	// kept as tiebreakers so two instalments falling due on the same date still print in a
+	// fixed order rather than an arbitrary one.
 	if car.ClientID != nil {
-		rows, err := db.Query(`SELECT id, remaining_balance, payment_deadline, next_payment_date, status, created_at
-							   FROM debts WHERE car_id = $1 AND client_id = $2
-							   ORDER BY created_at ASC`, carID, *car.ClientID)
+		rows, err := db.Query(`SELECT d.id, d.remaining_balance,
+									  d.remaining_balance + COALESCE((SELECT SUM(t.amount) FROM transactions t WHERE t.debt_id = d.id AND t.type = 'income'), 0) AS scheduled,
+									  d.payment_deadline, d.next_payment_date, d.status, d.created_at
+							   FROM debts d WHERE d.car_id = $1 AND d.client_id = $2
+							   ORDER BY d.payment_deadline ASC, d.created_at ASC, d.id ASC`, carID, *car.ClientID)
 		if err == nil {
 			defer rows.Close()
 			var installments []map[string]interface{}
+			var scheduledTotal, outstandingTotal float64
 			for rows.Next() {
 				var id string
-				var balance float64
+				var balance, scheduled float64
 				var deadline, nextPayment, createdAt time.Time
 				var status string
-				if err := rows.Scan(&id, &balance, &deadline, &nextPayment, &status, &createdAt); err == nil {
+				if err := rows.Scan(&id, &balance, &scheduled, &deadline, &nextPayment, &status, &createdAt); err == nil {
+					scheduledTotal += scheduled
+					outstandingTotal += balance
 					installments = append(installments, map[string]interface{}{
-						"id":                id,
+						"id": id,
+						// "amount" keeps its established meaning of the outstanding balance so
+						// no existing consumer changes behaviour; the agreement reads the two
+						// explicit keys below.
 						"amount":            balance,
+						"outstanding":       balance,
+						"scheduled":         scheduled,
 						"payment_deadline":  deadline,
 						"next_payment_date": nextPayment,
 						"status":            status,
@@ -263,6 +332,8 @@ func GetSaleAgreementData(db *sql.DB, carID string) (map[string]interface{}, err
 				}
 			}
 			data["installments"] = installments
+			data["installments_scheduled_total"] = scheduledTotal
+			data["installments_outstanding_total"] = outstandingTotal
 		}
 	}
 
@@ -273,6 +344,19 @@ func GetSaleAgreementData(db *sql.DB, carID string) (map[string]interface{}, err
 		data["down_payment"] = downPayment.Float64
 	} else {
 		data["down_payment"] = 0.0
+	}
+
+	// The date the sale was actually recorded, taken from the earliest income transaction that
+	// is not a debt payment - the down-payment entry SellCar writes inside the sale transaction.
+	//
+	// The agreement used time.Now() for this, so the contract stated that the sale happened on
+	// whatever day it was printed: reprinting a sale from three months ago produced a document
+	// dated today, over the same signatures. A sale date is a fact about the transaction, and
+	// this is where the transaction recorded it. Left absent when there is no such transaction,
+	// and the handler falls back to the vehicle's own last-modified timestamp.
+	var saleDate sql.NullTime
+	if err := db.QueryRow(`SELECT MIN(date) FROM transactions WHERE car_id = $1 AND type = 'income' AND debt_id IS NULL`, carID).Scan(&saleDate); err == nil && saleDate.Valid {
+		data["sale_date"] = saleDate.Time
 	}
 
 	return data, nil

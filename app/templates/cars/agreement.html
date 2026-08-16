@@ -4,6 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Sale Agreement - MMS Motors</title>
+    <!-- Inline icon, matching the shared shell. This document is deliberately rendered outside
+         the application shell, so it did not inherit the shell's icon and the browser fell back
+         to requesting /favicon.ico - a route this application does not serve, which answered 404
+         and logged a console error on every load of the contract. -->
+    <link rel="icon"
+        href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id=%27g%27%20x1=%270%27%20y1=%270%27%20x2=%271%27%20y2=%271%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%236366f1%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%23a855f7%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2732%27%20height=%2732%27%20rx=%278%27%20fill=%27url(%23g)%27/%3E%3Ctext%20x=%2716%27%20y=%2722%27%20font-family=%27Inter,system-ui,sans-serif%27%20font-size=%2718%27%20font-weight=%27800%27%20fill=%27white%27%20text-anchor=%27middle%27%3EM%3C/text%3E%3C/svg%3E">
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
 
@@ -142,6 +148,9 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
+            gap: 4px 16px;
+            /* Wrap the value under its label rather than crushing it out of the page. */
+            flex-wrap: wrap;
             padding: 6px 0;
             border-bottom: 1px solid #f1f5f9;
         }
@@ -163,6 +172,13 @@
             font-weight: 700;
             color: #0f172a;
             text-align: right;
+            /*
+             * A contract value must never be silently destroyed. .page clips its overflow, so a
+             * chassis number or an e-mail address that outgrew its half of the grid simply
+             * disappeared - no ellipsis, nothing scrollable. Long values now wrap instead.
+             */
+            overflow-wrap: anywhere;
+            min-width: 0;
         }
 
         .detail-value.highlight {
@@ -284,6 +300,13 @@
             font-size: 11px;
             color: #475569;
             line-height: 1.9;
+            /*
+             * Seven numbered legal clauses rendered as an unnumbered indented block, because the
+             * shared shell's Tailwind Preflight reset ol{list-style:none} applied to this document.
+             * The numbering is declared explicitly so it holds no matter what wraps the page.
+             */
+            list-style-type: decimal;
+            list-style-position: outside;
         }
 
         .terms ol li {
@@ -404,7 +427,13 @@
             text-transform: uppercase;
             letter-spacing: 1px;
             cursor: pointer;
-            border: none;
+            /*
+             * Was border: none, which is (0,1,1) and therefore out-specified .btn-back's own
+             * 1px slate border (0,1,0): the back button computed "0px none" at every state and
+             * viewport, so it read as a floating label rather than a control. A transparent
+             * border of the same width keeps the geometry identical for the filled buttons.
+             */
+            border: 1px solid transparent;
             transition: all 0.2s;
         }
 
@@ -417,14 +446,117 @@
             background: #0f172a;
         }
 
-        .btn-back {
+        .actions .btn-back {
             background: #ffffff;
             color: #475569;
             border: 1px solid #e2e8f0;
         }
 
-        .btn-back:hover {
-            background: #f8fafc;
+        /*
+         * The old hover background (#f8fafc) was within a hair of the page background, so the
+         * hovered control visually vanished. Hover now moves toward the brand tint instead.
+         */
+        .actions .btn-back:hover {
+            background: #eef2ff;
+            border-color: #c7d2fe;
+            color: #4338ca;
+        }
+
+        .actions button:focus-visible {
+            outline: 2px solid #6366f1;
+            outline-offset: 2px;
+        }
+
+        /* ---- Narrow-screen Styles ----
+         * This document had exactly one media query - @media print - so nothing about it could
+         * respond to width. On a phone the fixed two-column details grid could not collapse and
+         * .page{overflow:hidden} destroyed whatever did not fit: at 375px seven contract values
+         * disappeared with no ellipsis and nothing scrollable (manufacturer, year, chassis number,
+         * buyer phone and address among them), and at 320px sixteen. The rules below are scoped to
+         * screen so the A4 print layout is untouched.
+         */
+        @media screen and (max-width: 700px) {
+            body {
+                padding: 16px 12px;
+            }
+
+            .header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 20px;
+                padding: 28px 24px 24px;
+            }
+
+            .header-right {
+                text-align: left;
+            }
+
+            .body {
+                padding: 28px 24px 24px;
+            }
+
+            .footer {
+                padding: 16px 24px;
+            }
+
+            .details-grid {
+                grid-template-columns: 1fr;
+                padding: 16px 18px;
+            }
+
+            .detail-row {
+                align-items: flex-start;
+            }
+
+            .detail-value {
+                text-align: left;
+            }
+
+            .signatures,
+            .witnesses-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .summary-bar {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 6px;
+            }
+
+            .actions {
+                flex-wrap: wrap;
+            }
+
+            .actions button {
+                flex: 1 1 auto;
+                padding: 10px 18px;
+            }
+        }
+
+        /*
+         * The installment table has its own minimum width, so it gets a scroll container of its
+         * own rather than being clipped by .page.
+         */
+        .table-wrap {
+            overflow-x: auto;
+            /*
+             * Pure-CSS scroll shadows, because an overlay scrollbar paints nothing at rest: the
+             * shadow on an edge appears only while there is still table left to reach in that
+             * direction, so a narrow reader can see that the DUE DATE column exists.
+             */
+            background-image:
+                linear-gradient(to right, #ffffff 40%, rgba(255, 255, 255, 0)),
+                linear-gradient(to left, #ffffff 40%, rgba(255, 255, 255, 0)),
+                linear-gradient(to right, rgba(15, 23, 42, 0.16), rgba(15, 23, 42, 0)),
+                linear-gradient(to left, rgba(15, 23, 42, 0.16), rgba(15, 23, 42, 0));
+            background-position: left center, right center, left center, right center;
+            background-repeat: no-repeat;
+            background-size: 32px 100%, 32px 100%, 14px 100%, 14px 100%;
+            background-attachment: local, local, scroll, scroll;
+        }
+
+        .table-wrap .installment-table {
+            min-width: 380px;
         }
 
         /* ---- Print Styles ---- */
@@ -515,8 +647,8 @@
 </head>
 <body>
     <div class="actions">
-        <button class="btn-back" onclick="window.location.href='/cars'">← Back to Fleet</button>
-        <button class="btn-print" onclick="sendAgreementEmail()" id="emailAgreementBtn" style="background:#059669;color:#fff;">📧 Email to Buyer</button>
+        <button class="btn-back" onclick="window.location.href='/cars'">← Back to Vehicles</button>
+        <button class="btn-print" onclick="sendAgreementEmail(this)" id="emailAgreementBtn" style="background:#059669;color:#fff;">📧 Email to Buyer</button>
         <button class="btn-print" onclick="window.print()">🖨️ Print</button>
     </div>
 
@@ -644,6 +776,18 @@
                         <span class="detail-label">Balance Financed</span>
                         <span class="detail-value amount" style="color:#6366f1;">Ush {{.BalanceFormatted}}</span>
                     </div>
+                    <!-- What is still owed against the schedule, stated separately from the amount
+                         financed. Only the financed figure appeared here, so a document handed over
+                         at any point after the sale said nothing about how much of it had been
+                         settled - while the instalment table below, which was printing live
+                         balances, silently disagreed with it. Naming both is what lets the two be
+                         read together. -->
+                    {{if .HasInstallments}}
+                    <div class="detail-row">
+                        <span class="detail-label">Outstanding Balance To Date</span>
+                        <span class="detail-value amount">Ush {{.TotalOutstandingFormatted}}</span>
+                    </div>
+                    {{end}}
                 </div>
             </div>
 
@@ -651,11 +795,21 @@
             {{if .Installments}}
             <div class="section">
                 <div class="section-title">Installment Payment Plan</div>
+                <div class="table-wrap">
                 <table class="installment-table">
+                    <!-- Scheduled and outstanding are separate columns. The single "Amount"
+                         column was fed the live remaining balance, so this table was not the
+                         schedule it claimed to be: recording a payment rewrote the signed
+                         instalment amounts, the footer total drifted away from the Balance
+                         Financed stated above, and a fully settled sale printed a plan of zeros.
+                         Scheduled is the agreed amount (remaining balance plus everything already
+                         paid against that instalment) and always sums to the balance financed;
+                         outstanding is what is left on it today. -->
                     <thead>
                         <tr>
                             <th style="width:40px;">#</th>
-                            <th>Amount (UGX)</th>
+                            <th>Scheduled (UGX)</th>
+                            <th>Outstanding (UGX)</th>
                             <th style="text-align:right;">Due Date</th>
                         </tr>
                     </thead>
@@ -664,6 +818,7 @@
                         <tr>
                             <td style="color:#94a3b8;">{{addInt $i 1}}</td>
                             <td>Ush {{$inst.Amount}}</td>
+                            <td>Ush {{$inst.Outstanding}}</td>
                             <td>{{$inst.DueDate}}</td>
                         </tr>
                         {{end}}
@@ -671,11 +826,18 @@
                     <tfoot>
                         <tr>
                             <td></td>
-                            <td>Total Installments</td>
-                            <td>Ush {{.TotalInstallmentsFormatted}}</td>
+                            <td>Total Scheduled: Ush {{.TotalInstallmentsFormatted}}</td>
+                            <td>Total Outstanding: Ush {{.TotalOutstandingFormatted}}</td>
+                            <td style="text-align:right;">
+                                <!-- The schedule and the balance financed are computed from
+                                     different places, so the document states plainly whether they
+                                     agree instead of leaving the reader to add up the column. -->
+                                {{if .InstallmentsReconcile}}Reconciles with balance financed{{else}}Does not reconcile with balance financed{{end}}
+                            </td>
                         </tr>
                     </tfoot>
                 </table>
+                </div>
             </div>
             {{end}}
 
@@ -749,30 +911,60 @@
     </div>
 
     <div class="actions" style="margin-top:10px;">
-        <button class="btn-back" onclick="window.location.href='/cars'">← Back to Fleet</button>
-        <button class="btn-print" onclick="sendAgreementEmail()" id="emailAgreementBtn2" style="background:#059669;color:#fff;">📧 Email to Buyer</button>
+        <button class="btn-back" onclick="window.location.href='/cars'">← Back to Vehicles</button>
+        <button class="btn-print" onclick="sendAgreementEmail(this)" id="emailAgreementBtn2" style="background:#059669;color:#fff;">📧 Email to Buyer</button>
         <button class="btn-print" onclick="window.print()">🖨️ Print</button>
     </div>
 
     <script>
-        async function sendAgreementEmail() {
-            const btn = document.getElementById('emailAgreementBtn') || document.getElementById('emailAgreementBtn2');
-            btn.disabled = true;
+        // Guards against a second send while the first is still in flight, and reports progress on
+        // the button the user actually pressed. This document carries the same control twice - once
+        // at the top and once at the foot of the contract - and the previous version resolved
+        // `emailAgreementBtn || emailAgreementBtn2`, which always yields the TOP button: pressing
+        // the one at the foot appeared to do nothing at all for half a minute, because its feedback
+        // was written some two thousand pixels above the fold, and it carried no lock, so a
+        // double-click sent the buyer two copies of the agreement.
+        let agreementEmailInFlight = false;
+
+        async function sendAgreementEmail(clicked) {
+            if (agreementEmailInFlight) return;
+            const buttons = [
+                document.getElementById('emailAgreementBtn'),
+                document.getElementById('emailAgreementBtn2')
+            ].filter(Boolean);
+            const btn = clicked || buttons[0];
+            if (!btn) return;
+
+            agreementEmailInFlight = true;
+            // Both copies are locked and later restored together, so whichever one was pressed the
+            // other can never be left stuck.
+            buttons.forEach(function (b) { b.disabled = true; });
             btn.innerHTML = '⏳ Sending...';
+
+            const restore = function () {
+                agreementEmailInFlight = false;
+                buttons.forEach(function (b) {
+                    b.disabled = false;
+                    b.innerHTML = '📧 Email to Buyer';
+                });
+            };
+
             try {
                 const carId = window.location.pathname.match(/\/cars\/([^/]+)\/agreement/)[1];
                 const res = await fetch('/api/cars/' + carId + '/send-agreement', { method: 'POST' });
                 if (res.ok) {
                     btn.innerHTML = '✅ Sent!';
-                    setTimeout(() => { btn.innerHTML = '📧 Email to Buyer'; btn.disabled = false; }, 3000);
+                    setTimeout(restore, 3000);
                 } else {
-                    const err = await res.json();
-                    btn.innerHTML = '❌ ' + (err.error || 'Failed');
-                    setTimeout(() => { btn.innerHTML = '📧 Email to Buyer'; btn.disabled = false; }, 3000);
+                    // Report the failure as text rather than markup and without the server's
+                    // own message: this endpoint returns the underlying mail/service error on
+                    // 5xx, which both leaked internal detail and was written into innerHTML.
+                    btn.textContent = '❌ Failed to send';
+                    setTimeout(restore, 3000);
                 }
             } catch (e) {
-                btn.innerHTML = '❌ Failed';
-                setTimeout(() => { btn.innerHTML = '📧 Email to Buyer'; btn.disabled = false; }, 3000);
+                btn.textContent = '❌ Failed';
+                setTimeout(restore, 3000);
             }
         }
     </script>

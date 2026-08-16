@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"html/template"
+	"math"
 	"mms/app/database"
 	"mms/app/models"
 	"time"
@@ -55,31 +56,61 @@ func RenderAgreementHTML(db *sql.DB, carID string) (string, error) {
 		}
 	}
 
+	// This function renders the SAME template as the on-screen agreement
+	// (app/routes/cars/handlers.go ShowAgreement), so it has to supply the same fields and the
+	// same figures. It previously supplied neither: the struct carried no Outstanding field, so
+	// the emailed and PDF copies failed to render outright once the schedule gained its
+	// outstanding column, and the amounts it did supply were the wrong ones. Keeping the two
+	// paths congruent is what stops the printed and emailed copies of one contract disagreeing.
 	type FormattedInstallment struct {
-		Amount  string
-		DueDate string
+		Amount      string
+		Outstanding string
+		DueDate     string
+		Status      string
 	}
 	var formattedInstallments []FormattedInstallment
 	var totalInstallments float64
+	var totalOutstanding float64
 	for _, inst := range rawInstallments {
-		amt := 0.0
-		if a, ok := inst["amount"].(float64); ok {
-			amt = a
+		// "scheduled" is the instalment as agreed; "outstanding" is what is still owed on it.
+		// This read "amount" - the live remaining balance - so the emailed schedule shrank every
+		// time a payment was recorded and a fully paid sale mailed out a schedule of zeros.
+		scheduled := 0.0
+		if a, ok := inst["scheduled"].(float64); ok {
+			scheduled = a
 		}
-		totalInstallments += amt
+		outstanding := 0.0
+		if a, ok := inst["outstanding"].(float64); ok {
+			outstanding = a
+		}
+		totalInstallments += scheduled
+		totalOutstanding += outstanding
 
 		dueDateStr := "\u2014"
 		if dl, ok := inst["payment_deadline"].(time.Time); ok && !dl.IsZero() {
 			dueDateStr = dl.Format("January 2, 2006")
 		}
 
+		status := ""
+		if st, ok := inst["status"].(string); ok {
+			status = st
+		}
+
 		formattedInstallments = append(formattedInstallments, FormattedInstallment{
-			Amount:  formatNumAgreement(amt),
-			DueDate: dueDateStr,
+			Amount:      formatNumAgreement(scheduled),
+			Outstanding: formatNumAgreement(outstanding),
+			DueDate:     dueDateStr,
+			Status:      status,
 		})
 	}
 
-	price := car.Price
+	// The agreed sale price, not the derived landed valuation. See the equivalent comment in
+	// ShowAgreement: car.Price is purchase plus expenses, so mailing it to the buyer put the
+	// business's own cost basis on the contract in place of the buyer's obligation.
+	price := car.SalePrice
+	if price <= 0 {
+		price = car.Price
+	}
 	balance := price - downPayment
 
 	deadlineStr := ""
@@ -88,6 +119,20 @@ func RenderAgreementHTML(db *sql.DB, carID string) (string, error) {
 			deadlineStr = dl.Format("January 2, 2006")
 		}
 	}
+
+	// The date of the SALE, not of the printout - this used time.Now(), so a contract emailed or
+	// re-generated months after the fact claimed the sale happened that day. GeneratedDate below
+	// still records when the document was produced.
+	saleDate := car.UpdatedAt
+	if sd, ok := data["sale_date"].(time.Time); ok && !sd.IsZero() {
+		saleDate = sd
+	}
+
+	// Whether the schedule adds up to the financed balance, compared in whole cents for the same
+	// reason as in ShowAgreement: both sides originate in numeric(15,2) columns read into
+	// float64, so an exact comparison would trip over representation error, not a real gap.
+	installmentsReconcile := len(formattedInstallments) == 0 ||
+		int64(math.Round(totalInstallments*100)) == int64(math.Round(balance*100))
 
 	// Parse and execute the agreement template
 	tmpl := template.New("agreement.html").Funcs(template.FuncMap{
@@ -109,11 +154,15 @@ func RenderAgreementHTML(db *sql.DB, carID string) (string, error) {
 		"SellerName":                 sellerName,
 		"SellerPhone":                sellerPhone,
 		"SalePriceFormatted":         formatNumAgreement(price),
+		"LandedValuationFormatted":   formatNumAgreement(car.Price),
 		"DownPaymentFormatted":       formatNumAgreement(downPayment),
 		"BalanceFormatted":           formatNumAgreement(balance),
 		"TotalInstallmentsFormatted": formatNumAgreement(totalInstallments),
+		"TotalOutstandingFormatted":  formatNumAgreement(totalOutstanding),
+		"InstallmentsReconcile":      installmentsReconcile,
+		"HasInstallments":            len(formattedInstallments) > 0,
 		"PaymentDeadline":            deadlineStr,
-		"SaleDate":                   time.Now().Format("January 2, 2006"),
+		"SaleDate":                   saleDate.Format("January 2, 2006"),
 		"GeneratedDate":              time.Now().Format("January 2, 2006 15:04 MST"),
 		"Installments":               formattedInstallments,
 	})
@@ -205,7 +254,10 @@ func SendAgreementEmail(db *sql.DB, carID string) error {
 		car.Make, car.Model, car.NumberPlate,
 		car.Make, car.Model, car.Year,
 		car.NumberPlate,
-		formatNumAgreement(car.Price),
+		// The agreed sale price. This summary line quoted car.Price, the derived landed
+		// valuation, so the covering e-mail stated a different price from the agreement
+		// attached to it - and disclosed the business's cost basis to the buyer.
+		formatNumAgreement(agreementSalePrice(car)),
 		fmt.Sprintf("http://localhost:8082/cars/%s/agreement", carID),
 	)
 
@@ -213,18 +265,56 @@ func SendAgreementEmail(db *sql.DB, carID string) error {
 	return SendEmailWithAttachment(buyer.Email, subject, emailBody, attachmentName, pdfData)
 }
 
+// agreementSalePrice is the price a sale was agreed at: the stored sale price, falling back to
+// the derived landed valuation only when no sale price was recorded, so historical records can
+// never render as "0".
+func agreementSalePrice(car *models.Car) float64 {
+	if car.SalePrice > 0 {
+		return car.SalePrice
+	}
+	return car.Price
+}
+
+// formatNumAgreement formats an amount with thousand separators, stating cents when the amount
+// has any.
+//
+// This truncated to int(n), which on a contract is not a rounding preference but a misstatement:
+// a vehicle sold for 85,000,000.50 had its price printed, e-mailed and signed as "85,000,000",
+// and an instalment schedule of 32,500,000.13 + 32,500,000.12 printed as two rows of
+// "32,500,000" that appeared not to add up to the balance financed. Truncation could also lose a
+// whole unit outright, because a numeric(15,2) value read into float64 can arrive as
+// 8.9999999999, which int() renders as 8. Whole amounts - the overwhelming majority - are
+// unaffected and still print without a decimal part.
 func formatNumAgreement(n float64) string {
 	if n == 0 {
 		return "0"
 	}
-	intPart := int(n)
-	s := fmt.Sprintf("%d", intPart)
-	result := ""
+	return formatMoneyExact(n)
+}
+
+// formatMoneyExact renders an amount in whole cents with thousand separators, appending the cents
+// only when they are non-zero. Rounding is applied on the cent value rather than truncating, so
+// float representation error cannot shift the figure.
+func formatMoneyExact(n float64) string {
+	cents := int64(math.Round(n * 100))
+	sign := ""
+	if cents < 0 {
+		sign = "-"
+		cents = -cents
+	}
+	units := cents / 100
+	frac := cents % 100
+
+	s := fmt.Sprintf("%d", units)
+	grouped := ""
 	for i, c := range s {
 		if i > 0 && (len(s)-i)%3 == 0 {
-			result += ","
+			grouped += ","
 		}
-		result += string(c)
+		grouped += string(c)
 	}
-	return result
+	if frac == 0 {
+		return sign + grouped
+	}
+	return fmt.Sprintf("%s%s.%02d", sign, grouped, frac)
 }

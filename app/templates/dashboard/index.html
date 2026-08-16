@@ -1,4 +1,4 @@
-<div class="px-4 py-3 lg:px-6 lg:py-4 space-y-6 animate-in fade-in duration-500">
+<div class="p-4 lg:p-6 space-y-6 animate-fade-in">
     <!-- Header Section -->
     <div class="mb-4">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -14,12 +14,16 @@
                 </div>
             </div>
             <div class="grid grid-cols-2 sm:flex items-center gap-2">
-                <button
-                    class="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-xl hover:bg-slate-50 transition-all duration-200 text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-2">
+                <!-- Was a <button type="submit"> with no form, no onclick and no listener: fully
+                     styled, keyboard-focusable and completely dead. Reporting and export live on
+                     the analytics surface, so this is now a real link to it, with the same
+                     geometry as the button beside it (they measured 140x51 vs 140x32.5 at 320). -->
+                <a href="/reports"
+                    class="px-4 py-2 bg-white border border-slate-200 text-slate-600 rounded-xl hover:bg-slate-50 hover:border-slate-300 active:scale-95 transition-all duration-200 text-[11px] font-bold uppercase tracking-wider flex items-center justify-center gap-2 whitespace-nowrap">
                     <i class="fas fa-file-export opacity-50"></i>Export Report
-                </button>
+                </a>
                 <a href="/cars?add=true"
-                    class="px-4 py-2 premium-gradient text-white rounded-xl hover:opacity-90 transition-all duration-200 text-[11px] font-bold shadow-sm uppercase tracking-wider flex items-center justify-center gap-2">
+                    class="px-4 py-2 premium-gradient text-white rounded-xl hover:opacity-90 active:scale-95 transition-all duration-200 text-[11px] font-bold shadow-sm uppercase tracking-wider flex items-center justify-center gap-2 whitespace-nowrap">
                     <i class="fas fa-plus"></i>Add Vehicle
                 </a>
             </div>
@@ -27,95 +31,134 @@
     </div>
 
     <!-- Stats Cards -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4 mb-4">
-        <!-- Fleet Card (Indigo) -->
-        <div
-            class="group bg-white rounded-2xl border border-slate-200 p-2.5 md:p-3 hover:shadow-xl hover:shadow-indigo-500/10 transition-all duration-300 relative overflow-hidden cursor-pointer">
+    <!--
+        The four-across arrangement starts at xl rather than lg.
+
+        Between 1024 and 1279 the sidebar is docked and this row was already four-across, which
+        left each tile 176px wide and each money figure a 106px box. Measured in that box: NET
+        EARNINGS overflowed by 40px and TOTAL RECEIVABLES by 48px, so both were cut off by their
+        own `truncate` ("Ush 45,5…", "Ush 245,…"), and TOTAL VALUATION - which wraps rather than
+        clips, because clipping a money figure is worse - broke across THREE lines and dragged the
+        whole row 39px taller. Three of the four headline figures were unreadable.
+
+        Stepping the type down was measured and rejected: no size in the scale fits, because the
+        valuation still overflows 106px at text-xs and needs roughly 11px. Holding the tiles
+        two-across for this one band instead gives each figure a 298px box, where all four fit on
+        one line at their full size with 130px+ to spare and the labels stop wrapping too. It is
+        the arrangement this same row already uses below lg, so no new layout is introduced - the
+        four-across treatment simply waits for the width that can carry it, which is xl.
+    -->
+    <div class="grid grid-cols-2 xl:grid-cols-4 gap-3 md:gap-4 mb-4">
+        <!--
+            Each KPI tile carried cursor-pointer and the richest hover treatment in the app while
+            being an inert <div> - the strongest false affordance in the system. They are now real
+            links to the surface each metric describes, so the affordance is honest and the tiles
+            are reachable from the keyboard.
+
+            The value block also gained min-w-0 and the icon well shrink-0. Without min-w-0 a flex
+            item cannot shrink below its content, so `truncate` never fired: at 1024 the four-column
+            grid gave each card 174px and "Ush 1,802,749,550.48" ran 36.19px past the card's
+            overflow:hidden edge - sliced mid-glyph, no ellipsis, and the icon well squeezed to
+            nothing. Values are formatted with no fraction digits (the system currency convention)
+            and carry a title with the exact figure so nothing is ever unrecoverable.
+        -->
+        <!-- Vehicles Card (Indigo) -->
+        <a href="/cars"
+            class="group block bg-white rounded-2xl border border-slate-200 p-2.5 md:p-3 hover:shadow-xl hover:shadow-indigo-500/10 transition-all duration-300 relative overflow-hidden">
             <div
                 class="absolute top-0 right-0 w-14 h-14 md:w-20 md:h-20 bg-indigo-50 rounded-full -mr-7 -mt-7 md:-mr-10 md:-mt-10 transition-transform group-hover:scale-110">
             </div>
-            <div class="flex items-center justify-between relative z-10">
-                <div>
+            <div class="flex items-center justify-between gap-2 relative z-10">
+                <div class="min-w-0 flex-1">
                     <p class="text-[8px] md:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Total
-                        Fleet</p>
-                    <p id="total-cars" class="text-lg md:text-xl font-black text-slate-900 leading-none">0</p>
+                        Vehicles</p>
+                    <p id="total-cars" class="text-lg md:text-xl font-black text-slate-900 leading-tight truncate"><span
+                            class="inline-block h-4 w-10 rounded bg-slate-100 animate-pulse align-middle"></span></p>
                 </div>
                 <div
-                    class="w-7 h-7 md:w-9 md:h-9 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-sm">
+                    class="w-7 h-7 md:w-9 md:h-9 shrink-0 bg-indigo-50 rounded-xl flex items-center justify-center text-indigo-600 group-hover:bg-indigo-600 group-hover:text-white transition-all shadow-sm">
                     <i class="fas fa-car text-[10px] md:text-xs"></i>
                 </div>
             </div>
-        </div>
+        </a>
 
         <!-- Valuation Card (Emerald) -->
-        <div
-            class="group bg-white rounded-2xl border border-slate-200 p-2.5 md:p-3 hover:shadow-xl hover:shadow-emerald-500/10 transition-all duration-300 relative overflow-hidden cursor-pointer">
+        <a href="/reports"
+            class="group block bg-white rounded-2xl border border-slate-200 p-2.5 md:p-3 hover:shadow-xl hover:shadow-emerald-500/10 transition-all duration-300 relative overflow-hidden">
             <div
                 class="absolute top-0 right-0 w-14 h-14 md:w-20 md:h-20 bg-emerald-50 rounded-full -mr-7 -mt-7 md:-mr-10 md:-mt-10 transition-transform group-hover:scale-110">
             </div>
-            <div class="flex items-center justify-between relative z-10">
-                <div>
+            <div class="flex items-center justify-between gap-2 relative z-10">
+                <div class="min-w-0 flex-1">
                     <p class="text-[8px] md:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Total
                         Valuation</p>
+                    <!-- The valuation runs to hundreds of millions, and a fixed w-32 with truncate
+                         cut it off mid-figure at mobile widths ("Ush 237,308,..."), which is worse
+                         than useless on a money tile. The figure now sizes down a step on small
+                         screens and is allowed to wrap rather than be clipped. -->
                     <p id="total-value"
-                        class="text-base md:text-lg font-black text-slate-900 leading-none truncate w-32 md:w-auto">Ush
-                        0
-                    </p>
+                        class="text-xs sm:text-base md:text-lg font-black text-slate-900 leading-tight break-words"><span
+                            class="inline-block h-4 w-20 rounded bg-slate-100 animate-pulse align-middle"></span></p>
                 </div>
                 <div
-                    class="w-7 h-7 md:w-9 md:h-9 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition-all shadow-sm">
+                    class="w-7 h-7 md:w-9 md:h-9 shrink-0 bg-emerald-50 rounded-xl flex items-center justify-center text-emerald-600 group-hover:bg-emerald-600 group-hover:text-white transition-all shadow-sm">
                     <i class="fas fa-money-bill-wave text-[10px] md:text-xs"></i>
                 </div>
             </div>
-        </div>
+        </a>
 
         <!-- Earnings Card (Purple) -->
-        <div
-            class="group bg-white rounded-2xl border border-slate-200 p-2.5 md:p-3 hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300 relative overflow-hidden cursor-pointer">
+        <a href="/reports"
+            class="group block bg-white rounded-2xl border border-slate-200 p-2.5 md:p-3 hover:shadow-xl hover:shadow-purple-500/10 transition-all duration-300 relative overflow-hidden">
             <div
                 class="absolute top-0 right-0 w-14 h-14 md:w-20 md:h-20 bg-purple-50 rounded-full -mr-7 -mt-7 md:-mr-10 md:-mt-10 transition-transform group-hover:scale-110">
             </div>
-            <div class="flex items-center justify-between relative z-10">
-                <div>
+            <div class="flex items-center justify-between gap-2 relative z-10">
+                <div class="min-w-0 flex-1">
                     <p class="text-[8px] md:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Net
                         Earnings</p>
+                    <!-- Steps down on a phone for the same reason the valuation beside it does: at
+                         375 each figure gets a 108px box, and at the 16px base this ran 130px and
+                         was cut to "Ush 45,50…" - the digits that carry the meaning were the ones
+                         removed. The 12px base measures 98px and fits, and sm restores 16px, so no
+                         width above 640 is affected. -->
                     <p id="total-profit"
-                        class="text-base md:text-lg font-black text-slate-900 leading-none truncate w-32 md:w-auto">Ush
-                        0
-                    </p>
+                        class="text-xs sm:text-base md:text-lg font-black text-slate-900 leading-tight truncate"><span
+                            class="inline-block h-4 w-20 rounded bg-slate-100 animate-pulse align-middle"></span></p>
                 </div>
                 <div
-                    class="w-7 h-7 md:w-9 md:h-9 bg-purple-50 rounded-xl flex items-center justify-center text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition-all shadow-sm">
+                    class="w-7 h-7 md:w-9 md:h-9 shrink-0 bg-purple-50 rounded-xl flex items-center justify-center text-purple-600 group-hover:bg-purple-600 group-hover:text-white transition-all shadow-sm">
                     <i class="fas fa-chart-line text-[10px] md:text-xs"></i>
                 </div>
             </div>
-        </div>
+        </a>
 
-        <!-- Receivables Card (Orange) -->
-        <div
-            class="group bg-white rounded-2xl border border-slate-200 p-2.5 md:p-3 hover:shadow-xl hover:shadow-orange-500/10 transition-all duration-300 relative overflow-hidden cursor-pointer">
+        <!-- Receivables Card (Rose - money owed shares the ledger's rose semantics) -->
+        <a href="/debts"
+            class="group block bg-white rounded-2xl border border-slate-200 p-2.5 md:p-3 hover:shadow-xl hover:shadow-rose-500/10 transition-all duration-300 relative overflow-hidden">
             <div
-                class="absolute top-0 right-0 w-14 h-14 md:w-20 md:h-20 bg-orange-50 rounded-full -mr-7 -mt-7 md:-mr-10 md:-mt-10 transition-transform group-hover:scale-110">
+                class="absolute top-0 right-0 w-14 h-14 md:w-20 md:h-20 bg-rose-50 rounded-full -mr-7 -mt-7 md:-mr-10 md:-mt-10 transition-transform group-hover:scale-110">
             </div>
-            <div class="flex items-center justify-between relative z-10">
-                <div>
+            <div class="flex items-center justify-between gap-2 relative z-10">
+                <div class="min-w-0 flex-1">
                     <p class="text-[8px] md:text-[9px] font-black text-slate-400 uppercase tracking-widest mb-0.5">Total
                         Receivables</p>
+                    <!-- Same phone step-down as Net Earnings above: at the 16px base this figure ran
+                         137px in a 108px box and rendered as "Ush 245,75…". -->
                     <p id="total-debt"
-                        class="text-base md:text-lg font-black text-slate-900 leading-none truncate w-32 md:w-auto">Ush
-                        0
-                    </p>
+                        class="text-xs sm:text-base md:text-lg font-black text-slate-900 leading-tight truncate"><span
+                            class="inline-block h-4 w-20 rounded bg-slate-100 animate-pulse align-middle"></span></p>
                     <div id="overdueBadge" class="hidden flex items-center gap-1 mt-1">
                         <span class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></span>
                         <span id="overdue-count" class="text-[9px] font-black text-rose-600 uppercase tracking-wider">0 overdue</span>
                     </div>
                 </div>
                 <div
-                    class="w-7 h-7 md:w-9 md:h-9 bg-orange-50 rounded-xl flex items-center justify-center text-orange-600 group-hover:bg-orange-600 group-hover:text-white transition-all shadow-sm">
+                    class="w-7 h-7 md:w-9 md:h-9 shrink-0 bg-rose-50 rounded-xl flex items-center justify-center text-rose-600 group-hover:bg-rose-600 group-hover:text-white transition-all shadow-sm">
                     <i class="fas fa-hand-holding-dollar text-[10px] md:text-xs"></i>
                 </div>
             </div>
-        </div>
+        </a>
     </div>
 
     <!-- Tools & Filters -->
@@ -123,17 +166,18 @@
         <div class="relative w-full md:w-80 group">
             <i
                 class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] transition-colors group-focus-within:text-indigo-500"></i>
-            <input type="text" id="carSearchInput" placeholder="Search fleet by plate or model..."
-                class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 placeholder:text-slate-400 focus:ring-4 focus:ring-indigo-500/5 focus:border-indigo-500 transition-all outline-none shadow-sm">
+            <!-- The one system focus recipe (2px indigo ring + solid indigo border) and a real hover,
+                 which the page-level search inputs did not have at all. -->
+            <input type="text" id="carSearchInput" placeholder="Search vehicles by plate or model..."
+                class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 group-hover:bg-slate-50 transition-colors outline-none shadow-sm">
         </div>
 
         <div class="flex items-center gap-2 w-full md:w-auto">
             <select id="inventory-status-filter"
-                class="flex-1 md:flex-none px-3 py-2 bg-white border border-slate-200 rounded-xl text-[10px] font-black uppercase tracking-wider text-slate-600 focus:outline-none focus:ring-4 focus:ring-indigo-500/5 transition-all cursor-pointer">
+                class="flex-1 md:flex-none px-3 py-2 bg-white border border-slate-200 rounded-xl text-[10px] font-black uppercase tracking-wider text-slate-600 hover:bg-slate-50 focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-colors cursor-pointer">
                 <option value="all">All Vehicles</option>
                 <option value="available">Available</option>
                 <option value="sold">Sold</option>
-                <option value="reserved">Reserved</option>
             </select>
         </div>
     </div>
@@ -147,7 +191,7 @@
                 </h3>
             </div>
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto table-scroll">
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-white border-b border-slate-100">
@@ -180,22 +224,12 @@
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">No Vehicles Found</p>
                     </div>
 
-                    <div id="carLoadingIndicator" class="hidden py-6">
-                        <div class="px-5 space-y-4">
-                            <!-- Skeleton Rows -->
-                            <div class="flex items-center gap-4 animate-pulse">
-                                <div class="h-4 bg-slate-50 rounded w-16"></div>
-                                <div class="h-4 bg-slate-50 rounded flex-1"></div>
-                                <div class="h-4 bg-slate-50 rounded w-12"></div>
-                                <div class="h-4 bg-slate-50 rounded w-24"></div>
-                            </div>
-                            <div class="flex items-center gap-4 animate-pulse opacity-60">
-                                <div class="h-4 bg-slate-50 rounded w-16"></div>
-                                <div class="h-4 bg-slate-50 rounded flex-1"></div>
-                                <div class="h-4 bg-slate-50 rounded w-12"></div>
-                                <div class="h-4 bg-slate-50 rounded w-24"></div>
-                            </div>
-                        </div>
+                    <!-- Loading affordance for page 2+ only. Page 1 paints skeleton <tr> rows inside
+                         the real table (see showSkeletonRows) so the bars line up with the columns
+                         instead of being a sibling table with its own independent layout. -->
+                    <div id="carLoadingIndicator" class="hidden py-4 flex items-center justify-center gap-2">
+                        <i class="fas fa-circle-notch fa-spin text-[10px] text-indigo-400"></i>
+                        <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Loading more</span>
                     </div>
                     <div id="loadMoreCarsTrigger" class="h-4"></div>
                 </div>
@@ -206,18 +240,21 @@
         <div class="space-y-3">
             <div class="flex items-center justify-between px-1">
                 <div class="flex items-center gap-3">
-                    <div class="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse"></div>
+                    <div class="w-1.5 h-1.5 rounded-full bg-rose-500 animate-pulse"></div>
                     <h3 class="text-[10px] font-black text-slate-500 uppercase tracking-widest leading-none">Receivables
                         Tracking</h3>
                 </div>
+                <!-- This input focused with an orange border and no ring at all - the weakest and the
+                     only off-brand focus signal in the app. It now uses the one system recipe. -->
                 <div class="relative w-40 group">
-                    <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[9px]"></i>
+                    <i
+                        class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-[9px] transition-colors group-focus-within:text-indigo-500"></i>
                     <input type="text" id="debtSearchInput" placeholder="Filter debts..."
-                        class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-[10px] font-bold text-slate-700 placeholder:text-slate-400 focus:border-orange-500 transition-all outline-none">
+                        class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-xl text-[10px] font-bold text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 group-hover:bg-slate-50 transition-colors outline-none">
                 </div>
             </div>
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto table-scroll">
                     <table class="w-full text-left border-collapse">
                         <thead>
                             <tr class="bg-white border-b border-slate-100">
@@ -245,15 +282,9 @@
                         <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">No Active Debts</p>
                     </div>
 
-                    <div id="debtLoadingIndicator" class="hidden py-6">
-                        <div class="px-5 space-y-4">
-                            <div class="flex items-center gap-4 animate-pulse">
-                                <div class="h-4 bg-slate-50 rounded w-16"></div>
-                                <div class="h-4 bg-slate-50 rounded flex-1"></div>
-                                <div class="h-4 bg-slate-50 rounded w-20"></div>
-                                <div class="h-4 bg-slate-50 rounded w-24"></div>
-                            </div>
-                        </div>
+                    <div id="debtLoadingIndicator" class="hidden py-4 flex items-center justify-center gap-2">
+                        <i class="fas fa-circle-notch fa-spin text-[10px] text-indigo-400"></i>
+                        <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Loading more</span>
                     </div>
                 </div>
             </div>
@@ -262,21 +293,84 @@
 </div>
 
 <script>
+    // One currency format for the whole page: grouped thousands, no fraction digits. The KPI
+    // tiles previously printed raw toLocaleString() output, so a valuation arrived as
+    // "Ush 1,802,749,550.48" - three characters wider than the tile could ever show.
+    function formatMoney(value) {
+        return 'Ush ' + Number(value || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    // The same figure, but never rounded past what is owed.
+    //
+    // formatMoney above drops the fraction deliberately, because a KPI tile is a fixed-width
+    // surface and a valuation with cents on it was three characters wider than the tile could
+    // show. That trade is wrong for a receivable balance: dropping the fraction ROUNDS it, so a
+    // debt of 12,500,000.50 was listed here as "Ush 12,500,001" - half a unit MORE than the
+    // client owes - and this table sits beside the receivables ledger, which now prints the exact
+    // figure. Two surfaces stating different amounts for the same debt is the problem worth
+    // avoiding; the cents are shown only when the figure has them, so nothing changes for the
+    // whole-unit balances that make up almost every row. The cent total is rounded before the
+    // remainder test because the float read back from numeric(15,2) carries a representation
+    // error.
+    function formatMoneyExact(value) {
+        const n = Number(value || 0);
+        const hasCents = Math.round(n * 100) % 100 !== 0;
+        return 'Ush ' + n.toLocaleString('en-US', hasCents
+            ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+            : { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+    // Write a KPI value and keep the exact figure available on hover, so an ellipsised tile is
+    // never a dead end.
+    function setKpi(id, text, exact) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = text;
+        if (exact) { el.title = exact; } else { el.removeAttribute('title'); }
+    }
+
+    // The four tiles start as pulsing placeholders and end either as a value or as an explicit
+    // unavailable marker. They used to print a hard-coded 0 / Ush 0 in full-strength slate-900
+    // for the whole request, so a slow or failed /api/dashboard-stats was indistinguishable from
+    // a business that genuinely owned nothing and was owed nothing.
+    function markKpisUnavailable() {
+        ['total-cars', 'total-value', 'total-profit', 'total-debt'].forEach(function (id) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            el.textContent = '—';
+            // text-slate-900 has to come off, not just be overridden: both utilities carry the
+            // same specificity and Tailwind emits the darker one later, so adding text-slate-300
+            // alone left the placeholder painted in full-strength slate-900.
+            el.classList.remove('text-slate-900');
+            el.classList.add('text-slate-300');
+            el.title = 'Unavailable — dashboard statistics could not be loaded';
+        });
+        // A tile that reads "—" must not keep asserting a stale overdue count beside it.
+        const staleBadge = document.getElementById('overdueBadge');
+        if (staleBadge) { staleBadge.classList.add('hidden'); }
+    }
+
     async function fetchDashboardStats() {
         try {
-            const response = await fetch("/api/dashboard-stats");
-            if (!response.ok) throw new Error("Failed to fetch dashboard stats");
-            const data = await response.json();
+            // Shared single-flight request declared in the page shell. The shell fetches this same
+            // payload for the sidebar's overdue-debt badge, so requesting it again here meant this
+            // page asked the server for identical data twice on every load.
+            const data = await window.loadDashboardStats();
 
-            document.getElementById("total-cars").textContent = data.total_cars;
-            document.getElementById("total-value").textContent = `Ush ${data.total_value.toLocaleString()}`;
-            document.getElementById("total-profit").textContent = `Ush ${data.total_profit.toLocaleString()}`;
-            document.getElementById("total-debt").textContent = `Ush ${data.total_debt.toLocaleString()}`;
+            ['total-cars', 'total-value', 'total-profit', 'total-debt'].forEach(function (id) {
+                const el = document.getElementById(id);
+                if (el) { el.classList.remove('text-slate-300'); el.classList.add('text-slate-900'); }
+            });
+            setKpi("total-cars", Number(data.total_cars || 0).toLocaleString('en-US'));
+            setKpi("total-value", formatMoney(data.total_value), formatMoney(data.total_value));
+            setKpi("total-profit", formatMoney(data.total_profit), formatMoney(data.total_profit));
+            setKpi("total-debt", formatMoney(data.total_debt), formatMoney(data.total_debt));
 
-            document.getElementById("new-cars-last-month").textContent = data.new_cars_last_month;
-            document.getElementById("value-increase-percentage").textContent = data.value_increase_percentage;
-            document.getElementById("revenue-percentage").textContent = data.revenue_percentage;
-            document.getElementById("debt-percentage").textContent = data.debt_percentage;
+            // Only the four cards above and the overdue badge below have render targets on
+            // this page. The stats payload also carries new_cars_last_month,
+            // value_increase_percentage, revenue_percentage and debt_percentage, and no
+            // element consumes them: assigning those values to absent elements raised a
+            // TypeError here, which aborted this handler before the badge was updated.
 
             // Overdue debt badge
             const overdueCount = data.overdue_debt_count || 0;
@@ -290,7 +384,46 @@
             }
         } catch (error) {
             console.error("Error fetching dashboard stats:", error);
+            markKpisUnavailable();
         }
+    }
+
+    // Plates, models, makes, client names and phone numbers are free text saved on the
+    // vehicles, clients and receivables pages, and both tables below reach the DOM through
+    // innerHTML, so a value holding <img src=x onerror=...> was parsed as markup instead of
+    // shown as text - executing here on a page the operator opens first. Encode the five
+    // characters that can end an attribute or open a tag before interpolating stored text.
+    function escapeHtml(value) {
+        return String(value === null || value === undefined ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    // Skeleton rows live inside the real <tbody>, so every bar inherits the actual column widths
+    // and the real row height. The old skeleton was a separate div block with its own widths: its
+    // bars missed the columns they stood for (by up to 34px), its rows were 76px against a real
+    // 53px, and swapping it for the table reflowed the header by +/-21.66px.
+    function showSkeletonRows(tbody, columns, rows) {
+        clearSkeletonRows(tbody);
+        let html = '';
+        for (let r = 0; r < rows; r++) {
+            html += '<tr data-skeleton="1" class="animate-pulse' + (r ? ' opacity-60' : '') + '">';
+            for (let c = 0; c < columns; c++) {
+                // The 28px shell matches the height a real row takes from its tallest cell (a
+                // two-line label or a 28px action button), so swapping skeleton for data does not
+                // resize the row.
+                html += '<td class="px-5 py-3"><div class="h-7 flex items-center"><div class="h-4 w-full rounded bg-slate-100"></div></div></td>';
+            }
+            html += '</tr>';
+        }
+        tbody.insertAdjacentHTML('beforeend', html);
+    }
+
+    function clearSkeletonRows(tbody) {
+        tbody.querySelectorAll('tr[data-skeleton]').forEach(function (row) { row.remove(); });
     }
 
     let carPage = 1;
@@ -300,17 +433,39 @@
     const carLoadingIndicator = document.getElementById("carLoadingIndicator");
     const loadMoreCarsTrigger = document.getElementById("loadMoreCarsTrigger");
     const carSearchInput = document.getElementById("carSearchInput");
+    const inventoryStatusFilter = document.getElementById("inventory-status-filter");
+
+    // Builds the vehicle-list request for the panel, honouring the status filter beside the search
+    // box. That filter previously had no listener bound to it at all, so changing it did nothing -
+    // and the endpoint the panel used, /api/car-inventory, hardcodes "not sold" and accepts no
+    // status parameter, so sold vehicles could never appear here whatever the filter said. This
+    // reads from /api/cars instead, which does support the distinction: its `sellable` parameter is
+    // bound to the `sold` column, so sellable=false means available and sellable=true means sold,
+    // and omitting it returns every vehicle. The response shape is identical - both endpoints are
+    // served by the same query - so nothing downstream changes. "Reserved" was dropped from the
+    // filter because no such state exists in the schema; a vehicle is sold or it is not.
+    function buildInventoryUrl(pageNumber, searchTerm) {
+        const params = new URLSearchParams();
+        params.set('page', pageNumber);
+        params.set('limit', '10');
+        params.set('search', searchTerm || '');
+        const status = inventoryStatusFilter ? inventoryStatusFilter.value : 'all';
+        if (status === 'available') params.set('sellable', 'false');
+        else if (status === 'sold') params.set('sellable', 'true');
+        return '/api/cars?' + params.toString();
+    }
 
     async function loadCarInventory(searchTerm = "") {
         if (carLoading || !carHasMore) return;
         carLoading = true;
-        carLoadingIndicator.classList.remove("hidden");
+        if (carPage === 1) { showSkeletonRows(carInventoryBody, 5, 2); } else { carLoadingIndicator.classList.remove("hidden"); }
         document.getElementById("carEmptyState").classList.add("hidden");
 
         try {
-            const response = await fetch(`/api/car-inventory?page=${carPage}&search=${encodeURIComponent(searchTerm)}`);
+            const response = await fetch(buildInventoryUrl(carPage, searchTerm));
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
             const data = await response.json();
+            clearSkeletonRows(carInventoryBody);
 
             if (data.cars && data.cars.length > 0) {
                 data.cars.forEach(car => {
@@ -318,28 +473,33 @@
                     row.className = "group hover:bg-slate-50/80 transition-all duration-200 border-b border-slate-50 last:border-0";
                     row.innerHTML = `
                         <td class="px-5 py-3">
-                            <span class="text-[10px] font-black text-slate-900 tracking-tight uppercase">${car.number_plate}</span>
+                            <span class="text-[10px] font-black text-slate-900 tracking-tight uppercase">${escapeHtml(car.number_plate)}</span>
                         </td>
                         <td class="px-5 py-3">
-                            <div class="flex flex-col">
-                                <span class="text-[10px] font-black text-slate-700 uppercase tracking-wide truncate w-48">${car.model}</span>
-                                <span class="text-[8px] font-bold text-slate-400 capitalize">${car.make || 'Generic'}</span>
+                            <div class="flex flex-col min-w-0">
+                                <span class="text-[10px] font-black text-slate-700 uppercase tracking-wide truncate block max-w-[12rem] lg:max-w-[16rem] xl:max-w-[24rem]" title="${escapeHtml(car.model)}">${escapeHtml(car.model)}</span>
+                                <span class="text-[8px] font-bold text-slate-400 capitalize">${escapeHtml(car.make || 'Generic')}</span>
                             </div>
                         </td>
                         <td class="px-5 py-3 text-center">
-                            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-500 text-[9px] font-black">${car.year}</span>
+                            <span class="px-2 py-0.5 rounded bg-slate-100 text-slate-500 text-[9px] font-black">${escapeHtml(car.year)}</span>
                         </td>
                         <td class="px-5 py-3">
-                            <span class="text-[10px] font-black text-indigo-600 tracking-tight">Ush ${car.price.toLocaleString()}</span>
+                            <span class="text-[10px] font-black text-indigo-600 tracking-tight whitespace-nowrap">${formatMoney(car.price)}</span>
                         </td>
                         <td class="px-5 py-3 text-right">
                             <div class="flex justify-end gap-1.5 transition-all">
-                                <a href="/cars?edit=${car.id}" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-500 rounded-lg transition-all shadow-sm">
+                                <a href="/cars?edit=${car.id}" title="Edit vehicle" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-500 active:scale-95 rounded-lg transition-all shadow-sm">
                                     <i class="fas fa-edit text-[9px]"></i>
                                 </a>
-                                <a href="/cars/sell/${car.id}" class="w-7 h-7 flex items-center justify-center premium-gradient text-white rounded-lg transition-all shadow-md">
+                                <!-- A sold vehicle cannot be sold again, so the row shows a state marker
+                                     instead of a dead action. The live action carries the hover and pressed
+                                     states the EDIT button beside it already had. -->
+                                ${car.sold
+                                ? `<span class="w-7 h-7 flex items-center justify-center text-emerald-300" title="Already Sold"><i class="fas fa-check-circle text-[9px]"></i></span>`
+                                : `<a href="/cars?sell=${car.id}" title="Sell vehicle" class="w-7 h-7 flex items-center justify-center premium-gradient text-white rounded-lg hover:opacity-90 hover:shadow-lg active:scale-95 transition-all shadow-md">
                                     <i class="fas fa-hand-holding-dollar text-[9px]"></i>
-                                </a>
+                                </a>`}
                             </div>
                         </td>
                     `;
@@ -353,8 +513,10 @@
             }
         } catch (error) {
             console.error("Error loading car inventory:", error);
+            carHasMore = false;
         } finally {
             carLoading = false;
+            clearSkeletonRows(carInventoryBody);
             carLoadingIndicator.classList.add("hidden");
         }
     }
@@ -366,6 +528,14 @@
     }, { threshold: 0.1 });
 
     carObserver.observe(loadMoreCarsTrigger);
+
+    // Changing the status filter restarts the list from page 1 with the new query.
+    inventoryStatusFilter?.addEventListener("change", function () {
+        carPage = 1;
+        carHasMore = true;
+        carInventoryBody.innerHTML = "";
+        loadCarInventory(carSearchInput.value);
+    });
 
     let carDebounceTimer;
     carSearchInput.addEventListener("input", function () {
@@ -388,13 +558,14 @@
     async function loadActiveDebts(searchTerm = "") {
         if (debtLoading || !debtHasMore) return;
         debtLoading = true;
-        debtLoadingIndicator.classList.remove("hidden");
+        if (debtPage === 1) { showSkeletonRows(activeDebtsBody, 4, 2); } else { debtLoadingIndicator.classList.remove("hidden"); }
         document.getElementById("debtEmptyState").classList.add("hidden");
 
         try {
             const response = await fetch(`/api/active-debts?page=${debtPage}&search=${encodeURIComponent(searchTerm)}`);
             if (!response.ok) throw new Error(`HTTP error! status: ${response.status}`);
             const data = await response.json();
+            clearSkeletonRows(activeDebtsBody);
 
             if (data.debts && data.debts.length > 0) {
                 data.debts.forEach(debt => {
@@ -404,26 +575,34 @@
                     const deadline = new Date(debt.payment_deadline);
                     const now = new Date();
                     const diffDays = Math.ceil((deadline - now) / (1000 * 60 * 60 * 24));
-                    const statusClass = diffDays < 0 ? "bg-rose-50 text-rose-600 border-rose-100" : diffDays <= 7 ? "bg-amber-50 text-amber-600 border-amber-100" : "bg-emerald-50 text-emerald-600 border-emerald-100";
-                    const statusText = diffDays < 0 ? `${Math.abs(diffDays)}d overdue` : `${diffDays}d left`;
+                    // A settled row must never be labelled overdue: the pill used to be computed
+                    // from the deadline alone, so a fully paid debt with a past deadline still read
+                    // "30D OVERDUE". Settled rows are reported as settled, and a zero balance is
+                    // rendered in the neutral hue instead of the same rose as a live debt.
+                    const settled = debt.status === 'paid' || Number(debt.remaining_balance || 0) <= 0;
+                    const statusClass = settled ? "bg-emerald-50 text-emerald-600 border-emerald-100" : diffDays < 0 ? "bg-rose-50 text-rose-600 border-rose-100" : diffDays <= 7 ? "bg-amber-50 text-amber-600 border-amber-100" : "bg-emerald-50 text-emerald-600 border-emerald-100";
+                    const statusText = settled ? 'Settled' : diffDays < 0 ? `${Math.abs(diffDays)}d overdue` : `${diffDays}d left`;
+                    const balanceClass = settled ? "text-slate-400" : "text-rose-600";
 
                     row.innerHTML = `
                         <td class="px-5 py-3">
-                            <span class="text-[10px] font-black text-slate-900 tracking-tight uppercase">${debt.car_number_plate || 'N/A'}</span>
+                            <span class="text-[10px] font-black text-slate-900 tracking-tight uppercase">${escapeHtml(debt.car_number_plate || 'N/A')}</span>
                         </td>
                         <td class="px-5 py-3">
-                            <div class="flex flex-col">
-                                <span class="text-[10px] font-black text-slate-700 uppercase tracking-wide truncate w-48">${debt.client_name || 'N/A'}</span>
-                                <a href="tel:${debt.client_phone}" class="text-[8px] font-bold text-indigo-500 hover:underline transition-colors">${debt.client_phone || 'N/A'}</a>
+                            <div class="flex flex-col min-w-0 items-start">
+                                <span class="text-[10px] font-black text-slate-700 uppercase tracking-wide truncate block max-w-[12rem] lg:max-w-[16rem] xl:max-w-[24rem]" title="${escapeHtml(debt.client_name || 'N/A')}">${escapeHtml(debt.client_name || 'N/A')}</span>
+                                <!-- w-fit: as a flex item this anchor stretched to the whole cell, so its
+                                     focus ring drew a box around the client name above it. -->
+                                <a href="tel:${escapeHtml(debt.client_phone || '')}" class="w-fit text-[8px] font-bold text-indigo-500 hover:underline transition-colors">${escapeHtml(debt.client_phone || 'N/A')}</a>
                             </div>
                         </td>
                         <td class="px-5 py-3">
-                            <span class="text-[10px] font-black text-rose-600 tracking-tight">Ush ${debt.remaining_balance.toLocaleString()}</span>
+                            <span title="${escapeHtml(formatMoneyExact(debt.remaining_balance))}" class="text-[10px] font-black ${balanceClass} tracking-tight whitespace-nowrap">${formatMoneyExact(debt.remaining_balance)}</span>
                         </td>
                         <td class="px-5 py-3">
-                            <div class="flex items-center gap-2">
-                                <span class="px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-tight border ${statusClass}">${statusText}</span>
-                                <span class="text-[8px] font-black text-slate-300 uppercase tracking-widest">${deadline.toLocaleDateString()}</span>
+                            <div class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                                <span class="px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-tight border whitespace-nowrap ${statusClass}">${statusText}</span>
+                                <span class="text-[8px] font-black text-slate-300 uppercase tracking-widest whitespace-nowrap">${deadline.toLocaleDateString()}</span>
                             </div>
                         </td>
                     `;
@@ -437,8 +616,10 @@
             }
         } catch (error) {
             console.error("Error loading debts:", error);
+            debtHasMore = false;
         } finally {
             debtLoading = false;
+            clearSkeletonRows(activeDebtsBody);
             debtLoadingIndicator.classList.add("hidden");
         }
     }

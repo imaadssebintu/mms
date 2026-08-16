@@ -5,6 +5,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{.Title}} - MMS Motors</title>
+    <!-- Inline icon, so the browser stops requesting /favicon.ico - a route this application
+         does not serve, which answered 404 on every page load and logged a console error with
+         it. The glyph is the brand mark: a white "M" on the premium indigo-to-purple gradient. -->
+    <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20viewBox=%270%200%2032%2032%27%3E%3Cdefs%3E%3ClinearGradient%20id=%27g%27%20x1=%270%27%20y1=%270%27%20x2=%271%27%20y2=%271%27%3E%3Cstop%20offset=%270%27%20stop-color=%27%236366f1%27/%3E%3Cstop%20offset=%271%27%20stop-color=%27%23a855f7%27/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width=%2732%27%20height=%2732%27%20rx=%278%27%20fill=%27url(%23g)%27/%3E%3Ctext%20x=%2716%27%20y=%2722%27%20font-family=%27Inter,system-ui,sans-serif%27%20font-size=%2718%27%20font-weight=%27800%27%20fill=%27white%27%20text-anchor=%27middle%27%3EM%3C/text%3E%3C/svg%3E">
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -15,21 +19,247 @@
                         slate: { 50: '#f8fafc', 100: '#f1f5f9', 200: '#e2e8f0', 300: '#cbd5e1', 400: '#94a3b8', 500: '#64748b', 600: '#475569', 700: '#334155', 800: '#1e293b', 900: '#0f172a' }
                     },
                     fontFamily: { 'sans': ['Inter', 'system-ui', 'sans-serif'] },
-                    animation: { 'fade-in': 'fadeIn 0.5s ease-in-out', 'slide-in': 'slideIn 0.3s ease-out', 'pulse-slow': 'pulse-slow 2s infinite' },
+                    animation: { 'fade-in': 'fadeIn 0.5s ease-in-out', 'slide-in': 'slideIn 0.3s ease-out', 'pulse-slow': 'pulse-slow 2s infinite', 'zoom-in': 'zoomIn 0.3s cubic-bezier(0.34, 1.56, 0.64, 1)' },
                     keyframes: {
                         fadeIn: { 'from': { opacity: '0' }, 'to': { opacity: '1' } },
                         slideIn: { 'from': { transform: 'translateX(-100%)' }, 'to': { transform: 'translateX(0)' } },
-                        'pulse-slow': { '0%, 100%': { opacity: '1' }, '50%': { opacity: '0.5' } }
+                        'pulse-slow': { '0%, 100%': { opacity: '1' }, '50%': { opacity: '0.5' } }, zoomIn: { 'from': { opacity: '0', transform: 'scale(0.95)' }, 'to': { opacity: '1', transform: 'scale(1)' } }
                     }
                 }
             }
         }
     </script>
+    <script>
+        /*
+         * Shared page utilities.
+         *
+         * This block deliberately lives in <head>, ahead of the embed placeholder further down
+         * the document, because the page templates run their own scripts inline as they are
+         * parsed and some of them call these helpers synchronously. Defining them lower down -
+         * where the rest of the shell script lives - would leave them undefined for those
+         * calls.
+         */
+
+        /**
+         * Escape a value for safe interpolation into HTML.
+         *
+         * Every list on this system renders its rows by concatenating record fields into an
+         * innerHTML string. Those fields are operator-supplied free text (descriptions, names,
+         * number plates, notes), so an unescaped value is executed as markup rather than shown
+         * as text: a description of `<img src=x onerror=...>` produced a live DOM node and ran
+         * its handler with the signed-in session attached, on every render of the table. Every
+         * such interpolation now passes through here, which turns the five characters that can
+         * break out of text or attribute context into their entity forms and leaves everything
+         * else - including Unicode and emoji - byte-for-byte intact.
+         *
+         * Null and undefined collapse to the empty string so a missing field renders as nothing
+         * rather than the literal words "null" or "undefined".
+         */
+        window.escapeHtml = function (value) {
+            if (value === null || value === undefined) return '';
+            return String(value)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        };
+
+        /*
+         * Expense-category colour tokens — the single definition for the whole system.
+         *
+         * Two surfaces colour the same categories and they disagreed. The expense ledger keyed a
+         * map by category NAME, so Fuel was always amber. The expense report indexed a
+         * six-entry palette POSITIONALLY by the category's rank in a totals-descending list, so
+         * the colour of a category moved whenever the amounts moved: changing the date range
+         * recoloured the chart, the same category was amber in one range and indigo in the next,
+         * the report and the ledger disagreed about every category at once, and a seventh
+         * category wrapped around to repeat the first one's colour. A chart legend is only
+         * readable if a colour means one thing, so the mapping has to be by name and it has to
+         * be shared.
+         *
+         * Each entry carries both representations of one hue: `chip` is the Tailwind trio the
+         * ledger's pill uses, `hex` is the literal the charts need for a conic-gradient stop and
+         * an inline bar fill. Keeping them together is what stops the two drifting apart again.
+         * The hues are the ones already in use on those two surfaces; Transport takes cyan, the
+         * one hue the report's palette declared and no category had claimed.
+         *
+         * This block sits in <head> for the same reason as the helpers around it: page templates
+         * call into it from scripts that run while the document is still parsing.
+         */
+        window.EXPENSE_CATEGORY_STYLES = {
+            'Maintenance': { chip: 'bg-rose-50 text-rose-600 border-rose-100', hex: '#f43f5e' },
+            'Fuel': { chip: 'bg-amber-50 text-amber-600 border-amber-100', hex: '#f59e0b' },
+            'Insurance': { chip: 'bg-indigo-50 text-indigo-600 border-indigo-100', hex: '#6366f1' },
+            'Marketing': { chip: 'bg-purple-50 text-purple-600 border-purple-100', hex: '#a855f7' },
+            'Salary': { chip: 'bg-emerald-50 text-emerald-600 border-emerald-100', hex: '#10b981' },
+            'Transport': { chip: 'bg-cyan-50 text-cyan-600 border-cyan-100', hex: '#06b6d4' },
+            'General': { chip: 'bg-slate-50 text-slate-600 border-slate-100', hex: '#64748b' }
+        };
+
+        /*
+         * Hues for a category that is not in the map above. The column is free text, so one can
+         * exist - imported data, or a category retired from the form but still on old records.
+         * The choice is derived from the NAME rather than from the row's position, so it is the
+         * same colour on every surface, in every date range, and does not shift when another
+         * category's total changes. No Tailwind class is involved: these are only ever applied
+         * as inline styles on chart swatches, and an unmapped category still takes the neutral
+         * chip, which is what the ledger already did and is legible because the pill is
+         * labelled with the category name.
+         */
+        window.EXPENSE_CATEGORY_FALLBACK_HEXES = ['#0ea5e9', '#d946ef', '#84cc16', '#f97316', '#14b8a6', '#8b5cf6'];
+
+        /**
+         * The colour token for a category name, with `General` standing in for a blank one.
+         *
+         * A blank category means general overhead everywhere in this system - the API folds an
+         * empty value onto General on write, and the report's grouping folds NULL and empty the
+         * same way - so it resolves to the same token here rather than being treated as unknown.
+         */
+        window.expenseCategoryStyle = function (name) {
+            var key = (name === null || name === undefined) ? '' : String(name).trim();
+            if (key === '') key = 'General';
+            var mapped = window.EXPENSE_CATEGORY_STYLES[key];
+            if (mapped) return mapped;
+            // Sum the code units for a stable index. Any deterministic function of the name
+            // would do; this one is short, needs no dependency, and spreads adjacent names.
+            var hash = 0;
+            for (var i = 0; i < key.length; i++) {
+                hash = (hash + key.charCodeAt(i) * (i + 1)) % 100000;
+            }
+            var hexes = window.EXPENSE_CATEGORY_FALLBACK_HEXES;
+            return {
+                chip: window.EXPENSE_CATEGORY_STYLES['General'].chip,
+                hex: hexes[hash % hexes.length]
+            };
+        };
+
+        /**
+         * Fetch /api/dashboard-stats at most once per page load.
+         *
+         * The shell needs the overdue-debt count for the sidebar badge and the dashboard needs
+         * the same payload for its four KPI cards, so the endpoint was being requested twice on
+         * every dashboard load. The in-flight promise is cached and shared, which leaves one
+         * request per page while keeping both consumers independent. The promise is rejected -
+         * not swallowed - so each caller keeps its own failure handling.
+         */
+        window.loadDashboardStats = function () {
+            if (!window.__mmsDashboardStats) {
+                /*
+                 * Only a SUCCESS is cached. A rejected promise used to stay parked in this slot
+                 * for the rest of the page's life, so one failed request poisoned every later
+                 * caller: the sidebar's overdue badge could not come back after a transient
+                 * outage, however many times something asked for the figures, until a full
+                 * navigation replaced the page. Clearing the slot on failure means the next
+                 * caller issues a real request again, while a request already in flight is still
+                 * shared rather than duplicated. The identity check makes sure a stale failure
+                 * cannot evict a newer promise.
+                 */
+                const pending = fetch('/api/dashboard-stats').then(function (response) {
+                    if (!response.ok) throw new Error('Failed to fetch dashboard stats: ' + response.status);
+                    return response.json();
+                }).catch(function (err) {
+                    if (window.__mmsDashboardStats === pending) window.__mmsDashboardStats = null;
+                    throw err;
+                });
+                window.__mmsDashboardStats = pending;
+            }
+            return window.__mmsDashboardStats;
+        };
+
+        /*
+         * Every page here reports live financial figures, and the back/forward cache restores a
+         * page exactly as it was left - including totals that a transaction completed since has
+         * already changed. Reload on a cached restore so navigating Back cannot present stale
+         * money, and so any modal or button state frozen into the snapshot is rebuilt.
+         */
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) window.location.reload();
+        });
+
+        /**
+         * Announce an expired session once, and give the operator a way back in.
+         *
+         * A session lasts 24 hours and can also be ended deliberately (signing out elsewhere, a
+         * password change), so it can expire with a half-filled form on screen. Nothing used to
+         * notice: every page treated the resulting 401 as an ordinary failure and showed its own
+         * generic wording - the expense modal, for instance, said "Operation failed" and stayed
+         * open, so the only thing to do was press Save again, which failed again for the same
+         * invisible reason. This panel names the real cause and offers the one action that fixes
+         * it. It deliberately does NOT navigate on its own: the page underneath may hold typed
+         * work, and throwing it away without asking would be worse than the silence it replaces.
+         */
+        window.notifySessionExpired = function () {
+            if (window.__mmsSessionExpired) return;
+            window.__mmsSessionExpired = true;
+
+            const backdrop = document.createElement('div');
+            backdrop.id = 'sessionExpiredOverlay';
+            backdrop.className = 'fixed inset-0 z-[10002] bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4';
+            backdrop.setAttribute('role', 'alertdialog');
+            backdrop.setAttribute('aria-modal', 'true');
+            backdrop.setAttribute('aria-labelledby', 'sessionExpiredTitle');
+
+            const card = document.createElement('div');
+            card.className = 'glass-card w-full max-w-sm rounded-2xl p-6 text-center animate-zoom-in';
+            card.innerHTML =
+                '<div class="w-16 h-16 bg-rose-50 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-rose-100 shadow-sm">' +
+                '<i class="fas fa-triangle-exclamation text-xl text-rose-400"></i></div>' +
+                '<h3 id="sessionExpiredTitle" class="text-sm font-black text-slate-900 uppercase tracking-widest">Session Expired</h3>' +
+                '<p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">Sign in again to continue. Unsaved changes on this page will not be submitted.</p>' +
+                '<a href="/auth/login" class="mt-6 inline-flex items-center justify-center gap-2 px-5 py-2.5 premium-gradient text-white rounded-xl text-[10px] font-black uppercase tracking-widest hover:opacity-90 transition-all">' +
+                '<i class="fas fa-right-to-bracket"></i> Sign In Again</a>';
+
+            backdrop.appendChild(card);
+            document.body.appendChild(backdrop);
+            const action = card.querySelector('a');
+            if (action) action.focus();
+        };
+
+        /*
+         * One place that recognises an expired session, for every request this application makes.
+         *
+         * Each page owns its own fetch calls and its own error wording, so a 401 was reported as
+         * whatever that page says when something goes wrong - never as "you are signed out" and
+         * never with a way to sign back in. Wrapping fetch here, in <head> and ahead of every
+         * page script, catches it wherever it happens while leaving the response untouched for
+         * the caller's existing handling. Only same-origin responses are inspected: a
+         * cross-origin status is not ours to interpret.
+         */
+        (function () {
+            const nativeFetch = window.fetch.bind(window);
+
+            function isSameOrigin(input) {
+                try {
+                    const raw = typeof input === 'string' ? input : (input && input.url) || '';
+                    return new URL(raw, window.location.href).origin === window.location.origin;
+                } catch (error) {
+                    return false;
+                }
+            }
+
+            window.fetch = function (input, init) {
+                return nativeFetch(input, init).then(function (response) {
+                    if (response.status === 401 && isSameOrigin(input)) {
+                        window.notifySessionExpired();
+                    }
+                    return response;
+                });
+            };
+        })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <!-- Subresource integrity on the icon stylesheet: it is fetched from a third-party CDN, so
+         without an integrity hash a compromised or substituted file would execute as CSS inside
+         an authenticated page. The hash pins the exact 6.5.0 build. The two other external
+         resources cannot be pinned this way - the Google Fonts stylesheet is generated per user
+         agent and the Tailwind Play CDN is a versionless script - and replacing them with a
+         built local bundle is out of scope for this fix. -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+        integrity="sha384-/o6I2CkkWC//PSjvWC/eYN7l3xM3tJm8ZzVkCOfp//W05QcE3mlGskpoHB6XqI+B" crossorigin="anonymous" referrerpolicy="no-referrer">
     <style>
         .glass-card {
             background: #ffffff;
@@ -46,8 +276,33 @@
             background: linear-gradient(135deg, #6366f1 0%, #a855f7 100%);
         }
 
+        /*
+         * SEMANTIC PALETTE (system rule, applies to every page)
+         * ----------------------------------------------------
+         * brand   : .premium-gradient / indigo-500..600 -> brand marks, primary actions, focus
+         * emerald : success, settled, available
+         * amber   : the warning step of the status traffic light (a due date approaching),
+         *           between rose and emerald. It is ALSO a legitimate member of the
+         *           categorical scales - the expense-category chip map and the report chart
+         *           series - where hues carry identity rather than meaning. What amber must
+         *           never do is dress an interactive affordance: no button, focus ring or
+         *           toggle track may be amber, because those belong to the brand.
+         * rose    : error, overdue, destructive
+         * Orange is not in this vocabulary at all, and an off-brand focus hue is a defect.
+         */
+
+        /*
+         * A styled scrollbar with no height leaves horizontal scrollbars 0px tall, so every
+         * horizontally scrolling table (six of them across the app) silently hid its rightmost
+         * columns with no affordance at all. Both axes are declared here.
+         */
         ::-webkit-scrollbar {
             width: 6px;
+            /* Height governs HORIZONTAL scrollbars. Without it a horizontally scrollable
+               element rendered no scrollbar at all and occupied no space for one, which is why
+               a table wider than its container gave the pointer no way to reach the columns
+               past the right edge. */
+            height: 6px;
         }
 
         ::-webkit-scrollbar-track {
@@ -61,6 +316,88 @@
 
         ::-webkit-scrollbar-thumb:hover {
             background: #cbd5e1;
+        }
+
+        /* === Horizontally scrollable data tables ===
+           In the band where the sidebar docks but the window is still narrow (1024px) the
+           widest tables overflow their container by up to 170px, putting the row action
+           buttons - including delete - outside the visible area. This class gives those
+           scrollers a scrollbar that is always visible while the content overflows, expressed
+           in both the WebKit pseudo-elements and the standard scrollbar properties, so the
+           hidden columns are both discoverable and reachable by pointer. Colours are the
+           slate-100/300/400 ramp already declared above.
+
+           The background layers are the second half of the affordance: a styled
+           ::-webkit-scrollbar is inert under the overlay-scrollbar mode that modern Chrome
+           builds default to, so on a narrow viewport a table that hid its Actions column
+           offered no hint at all that more columns existed. These are pure-CSS scroll shadows -
+           the white masks travel with the content (local) while the shadows stay pinned to the
+           viewport edges (scroll), so a shadow is visible only while there is still content to
+           reach in that direction and it fades out at either end. */
+        .table-scroll {
+            overflow-x: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd5e1 #f1f5f9;
+            background-image:
+                linear-gradient(to right, #ffffff 40%, rgba(255, 255, 255, 0)),
+                linear-gradient(to left, #ffffff 40%, rgba(255, 255, 255, 0)),
+                linear-gradient(to right, rgba(15, 23, 42, 0.16), rgba(15, 23, 42, 0)),
+                linear-gradient(to left, rgba(15, 23, 42, 0.16), rgba(15, 23, 42, 0));
+            background-position: left center, right center, left center, right center;
+            background-repeat: no-repeat;
+            background-size: 44px 100%, 44px 100%, 16px 100%, 16px 100%;
+            background-attachment: local, local, scroll, scroll;
+        }
+
+        .table-scroll::-webkit-scrollbar {
+            height: 8px;
+        }
+
+        .table-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+
+        .table-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+
+        .table-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+
+        /* A scrollbar alone is a weak remedy for the docked band, because a table taller than
+           the viewport puts its horizontal scrollbar hundreds of pixels below the fold. The row
+           action column is therefore pinned to the right edge of the scroller so edit, delete
+           and sell stay on screen at every scroll position, at every width. The background is
+           opaque - and follows the row hover tint, slate-50 at 80% over white - so the columns
+           sliding underneath never show through. */
+        .table-scroll .actions-sticky {
+            position: sticky;
+            right: 0;
+            z-index: 1;
+            background-color: #ffffff;
+        }
+
+        /* A soft leading edge so the pinned column reads as a layer floating above the table
+           rather than as a column that swallowed the one beside it - without it, a wide table
+           at rest looks as though its last column is simply missing instead of scrolled under.
+           It is drawn as an overlay strip rather than a box-shadow because these tables use
+           border-collapse: collapse, and a cell's box-shadow is not painted in that mode. */
+        .table-scroll .actions-sticky::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: -10px;
+            width: 10px;
+            pointer-events: none;
+            background-image: linear-gradient(to right, rgba(15, 23, 42, 0), rgba(15, 23, 42, 0.09));
+        }
+
+        .table-scroll tr:hover>.actions-sticky {
+            background-color: #f9fbfd;
         }
 
         .sidebar-link {
@@ -83,6 +420,81 @@
             background-color: rgba(99, 102, 241, 0.1);
             color: #4f46e5;
             border-left: 3px solid #6366f1;
+        }
+
+        /*
+         * .sidebar-link:hover is (0,2,0) and beat .sidebar-link-active (0,1,0), so hovering the
+         * page you are already on dropped its tint from 10% to 5% - hover *reduced* emphasis and
+         * erased the "you are here" signal. The active link now deepens on hover instead.
+         */
+        .sidebar-link-active:hover {
+            background-color: rgba(99, 102, 241, 0.18);
+            color: #4338ca;
+        }
+
+        /*
+         * One keyboard-focus recipe for the whole system. There was none: eight of ten focusable
+         * targets per page fell back to Chrome's near-black UA ring, and the controls that did
+         * style focus used five different hues. !important is required because Tailwind's
+         * .focus\:outline-none:focus is (0,2,0) and the Play CDN sheet is injected after this
+         * block; text inputs keep their own indigo ring and are deliberately excluded.
+         */
+        a:focus-visible,
+        button:focus-visible,
+        summary:focus-visible,
+        select:focus-visible,
+        [role="button"]:focus-visible,
+        input[type="checkbox"]:focus-visible,
+        input[type="radio"]:focus-visible {
+            outline: 2px solid #6366f1 !important;
+            outline-offset: 2px;
+        }
+
+        /*
+         * Deliberately NOT styled: a date input contributes an extra tab stop for Chrome's own
+         * "Show date picker" button in the UA shadow DOM, which keeps Chrome's near-black ring
+         * because focus there leaves the host (:focus stops matching) and the recipe above
+         * cannot reach it. ::-webkit-calendar-picker-indicator:focus was measured never to match
+         * in Chrome 151 - the base pseudo-element accepts author styles but its :focus state does
+         * not - so such a rule is inert and was removed rather than left as dead CSS. The stop is
+         * still visibly focused, just off-brand; the editable segments carry the brand recipe.
+         */
+
+        /*
+         * Disabled vocabulary. The only disabled rule in the system was Preflight's
+         * :disabled{cursor:default}, so a disabled field kept full-strength slate-900 text and
+         * signalled nothing. A disabled control is now dimmed, muted and explicitly not clickable.
+         *
+         * opacity is !important for the same cascade reason as the focus recipe above: fifteen
+         * buttons carry Tailwind's hover:opacity-90, which at (0,2,0) outranks this rule's
+         * (0,1,1), so hovering a *disabled* button brightened it from 0.55 to 0.9 - hover made a
+         * dead control look more available than a live one. Disabled now wins in every state.
+         */
+        button:disabled,
+        input:disabled,
+        select:disabled,
+        textarea:disabled {
+            opacity: 0.55 !important;
+            cursor: not-allowed;
+        }
+
+        input:disabled,
+        select:disabled,
+        textarea:disabled {
+            background-color: #f8fafc;
+            color: #94a3b8;
+            border-color: #e2e8f0;
+        }
+
+        /* A toggle's visible track is a sibling of its sr-only input, so it needs its own hook. */
+        .peer:disabled ~ .toggle-track {
+            opacity: 0.55;
+            cursor: not-allowed;
+            background-color: #f1f5f9 !important;
+        }
+
+        .peer:disabled ~ .toggle-track::after {
+            background-color: #cbd5e1 !important;
         }
 
         /* === Smooth Modal & Toast Transitions === */
@@ -171,6 +583,41 @@
             transform: scale(0.95) translateY(8px) !important;
             opacity: 0 !important;
         }
+
+        /*
+         * The shell declared no print rules at all, so its fixed 56px bar and 224px drawer were
+         * painted on top of anything sent to a printer. Printing now yields the page content only.
+         */
+        @media print {
+
+            html,
+            body {
+                background: #ffffff !important;
+            }
+
+            header,
+            #sidebar,
+            #overlay,
+            #toast,
+            #toastNotification {
+                display: none !important;
+            }
+
+            .flex.h-screen.pt-14 {
+                display: block !important;
+                height: auto !important;
+                padding-top: 0 !important;
+            }
+
+            main {
+                overflow: visible !important;
+                height: auto !important;
+            }
+
+            .no-print {
+                display: none !important;
+            }
+        }
     </style>
 </head>
 
@@ -193,8 +640,11 @@
             <div class="flex items-center space-x-2">
                 <div class="hidden lg:flex items-center">
                     <div class="relative group">
+                        <!-- transition-colors, not transition-all: transition-all animated the focus
+                             ring's colour, so the ring faded in from near-black to indigo over 300ms
+                             instead of snapping to the brand hue. -->
                         <input type="text" placeholder="Search records..."
-                            class="w-64 pl-9 pr-4 py-1.5 text-[10px] font-bold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500/50 bg-slate-50 transition-all duration-300 group-hover:bg-white">
+                            class="w-64 pl-9 pr-4 py-1.5 text-[10px] font-bold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-slate-50 transition-colors duration-300 group-hover:bg-white">
                         <i
                             class="fas fa-search absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 text-[10px] group-hover:text-indigo-500 transition-colors"></i>
                     </div>
@@ -251,7 +701,7 @@
                                 <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest">Account &
                                     Settings</p>
                             </div>
-                            <a href="/profile"
+                            <a href="/settings#profile"
                                 class="flex items-center px-2 py-1.5 text-[10px] font-bold text-slate-600 hover:bg-slate-50 hover:text-indigo-600 rounded-xl transition-all duration-200 group">
                                 <i
                                     class="fas fa-id-card-clip w-5 mr-3 text-sm text-slate-400 group-hover:text-indigo-600"></i>
@@ -262,7 +712,7 @@
                                 <i class="fas fa-gear w-5 mr-3 text-sm text-slate-400 group-hover:text-indigo-600"></i>
                                 App Settings
                             </a>
-                            <a href="/notifications"
+                            <a href="/settings#notifications"
                                 class="flex items-center px-2 py-1.5 text-[10px] font-bold text-slate-600 hover:bg-slate-50 hover:text-indigo-600 rounded-xl transition-all duration-200 group">
                                 <i class="fas fa-bell w-5 mr-3 text-sm text-slate-400 group-hover:text-indigo-600"></i>
                                 Notifications
@@ -286,8 +736,11 @@
     </header>
 
     <div class="flex h-screen pt-14">
+        <!-- Below lg the drawer is a modal surface, so it sits above the scrim (z-[55]) and the
+             scrim sits above the fixed header (z-50) - previously the scrim was z-30 and left the
+             header fully bright and clickable over a modal overlay. -->
         <aside id="sidebar"
-            class="fixed lg:static inset-y-0 left-0 z-40 w-56 glass-sidebar transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out lg:mt-0"
+            class="fixed lg:static inset-y-0 left-0 z-[60] w-56 glass-sidebar transform -translate-x-full lg:translate-x-0 transition-transform duration-300 ease-in-out lg:mt-0"
             style="top: 3.5rem;">
             <div class="flex flex-col h-full">
                 <nav class="flex-1 overflow-y-auto sidebar-scrollbar p-3 pt-4 space-y-4">
@@ -300,7 +753,7 @@
                                 class="sidebar-link {{if eq $curr `dashboard`}}sidebar-link-active{{end}}"><i
                                     class="fas fa-house w-5 mr-1 text-[13px]"></i>Dashboard</a>
                             <a href="/cars" class="sidebar-link {{if eq $curr `cars`}}sidebar-link-active{{end}}"><i
-                                    class="fas fa-car w-5 mr-1 text-[13px]"></i>Fleet Management</a>
+                                    class="fas fa-car w-5 mr-1 text-[13px]"></i>Vehicles</a>
                             <a href="/clients"
                                 class="sidebar-link {{if eq $curr `clients`}}sidebar-link-active{{end}}"><i
                                     class="fas fa-users w-5 mr-1 text-[13px]"></i>Clients Directory</a>
@@ -339,7 +792,10 @@
                     <div class="flex items-center space-x-3 p-3 glass-card rounded-xl">
                         <div
                             class="w-8 h-8 rounded-lg premium-gradient flex items-center justify-center text-white shadow-sm">
-                            <i class="fas fa-shield-check text-xs"></i>
+                            <!-- fa-shield-check is a Font Awesome Pro glyph: under the Free 6.5.0
+                                 stylesheet this tile rendered as an empty gradient square on every
+                                 authenticated page. fa-shield-halved is the Free equivalent. -->
+                            <i class="fas fa-shield-halved text-xs"></i>
                         </div>
                         <div class="flex-1 min-w-0">
                             <p class="text-[10px] font-black text-slate-800 uppercase tracking-wider truncate">System
@@ -353,7 +809,7 @@
                 </div>
             </div>
         </aside>
-        <div id="overlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 hidden lg:hidden"></div>
+        <div id="overlay" class="fixed inset-0 bg-black bg-opacity-50 z-[55] hidden lg:hidden"></div>
         <main class="flex-1 overflow-y-auto">
             {{embed}}
         </main>
@@ -362,10 +818,34 @@
         document.addEventListener('DOMContentLoaded', function () { initializeSidebar(); initializeUserDropdown(); initializeSearch(); });
         function initializeSidebar() {
             const sidebar = document.getElementById('sidebar'); const overlay = document.getElementById('overlay'); const sidebarToggle = document.getElementById('sidebarToggle'); const menuIcon = document.getElementById('menuIcon'); const closeIcon = document.getElementById('closeIcon');
-            function toggleSidebar() { sidebar.classList.toggle('-translate-x-full'); overlay.classList.toggle('hidden'); menuIcon.classList.toggle('hidden'); closeIcon.classList.toggle('hidden'); }
-            sidebarToggle?.addEventListener('click', toggleSidebar); overlay?.addEventListener('click', toggleSidebar);
-            window.addEventListener('popstate', function () { if (window.innerWidth < 1024) { sidebar.classList.add('-translate-x-full'); overlay.classList.add('hidden'); menuIcon.classList.remove('hidden'); closeIcon.classList.add('hidden'); } });
-            window.addEventListener('resize', function () { if (window.innerWidth >= 1024) { sidebar.classList.remove('-translate-x-full'); overlay.classList.add('hidden'); menuIcon.classList.remove('hidden'); closeIcon.classList.add('hidden'); } });
+            const scrollHost = document.querySelector('main');
+
+            // One writer for the drawer's whole state. The toggle, popstate and resize handlers used
+            // to flip the four classes independently, and the resize handler had a >=1024 branch and
+            // no else: a single 1023 -> 1440 -> 1023 round trip therefore stripped -translate-x-full
+            // for the life of the document, leaving the drawer docked over the page with no scrim,
+            // the "open me" hamburger glyph still showing and - after one more click - a full-screen
+            // scrim with no drawer behind it that swallowed every click on the page.
+            function setSidebarOpen(open) {
+                const docked = window.innerWidth >= 1024;
+                sidebar.classList.toggle('-translate-x-full', !(open || docked));
+                // The scrim belongs to the mobile drawer only.
+                overlay.classList.toggle('hidden', !open || docked);
+                menuIcon.classList.toggle('hidden', open && !docked);
+                closeIcon.classList.toggle('hidden', !open || docked);
+                // Lock the page behind the open drawer. Set inline, because <main> carries
+                // overflow-y-auto and an axis utility would win over an overflow-hidden class.
+                if (scrollHost) scrollHost.style.overflow = (open && !docked) ? 'hidden' : '';
+            }
+            function isSidebarOpen() { return !sidebar.classList.contains('-translate-x-full'); }
+            // Re-park the drawer whenever the viewport changes in either direction.
+            function syncSidebarToViewport() { setSidebarOpen(false); }
+
+            sidebarToggle?.addEventListener('click', function () { setSidebarOpen(!isSidebarOpen()); });
+            overlay?.addEventListener('click', function () { setSidebarOpen(false); });
+            document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && window.innerWidth < 1024 && isSidebarOpen()) { setSidebarOpen(false); } });
+            window.addEventListener('popstate', syncSidebarToViewport);
+            window.addEventListener('resize', syncSidebarToViewport);
         }
         function initializeUserDropdown() {
             const userMenuButton = document.getElementById('userMenuButton'); const userDropdown = document.getElementById('userDropdown');
@@ -377,26 +857,41 @@
             const searchInput = document.querySelector('input[placeholder="Search records..."]');
             searchInput?.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); console.log('Search:', this.value); } });
         }
-        async function initializeSidebarDebtBadge() {
+        /*
+         * Populate the sidebar's overdue-receivables badge, and stay callable afterwards.
+         *
+         * This ran exactly once per page load, so a page that recovered from a failed request in
+         * place - the expenses ledger retrying after an outage, for instance - was left beside a
+         * shell still reporting nothing overdue. Exposing it lets a page heal the shell without a
+         * navigation. It is written to be safely re-callable: the zero case now HIDES the badge
+         * instead of leaving a stale count behind, so a refresh after the last receivable is
+         * settled reports the truth.
+         */
+        window.refreshSidebarDebtBadge = async function () {
+            const badge = document.getElementById("sidebarOverdueBadge");
+            if (!badge) return;
             try {
-                const response = await fetch("/api/dashboard-stats");
-                if (!response.ok) return;
-                const data = await response.json();
+                // Shared single-flight request (declared in <head>): the dashboard needs the
+                // same payload for its KPI cards, and this badge used to duplicate the call on
+                // every dashboard load.
+                const data = await window.loadDashboardStats();
                 const count = data.overdue_debt_count || 0;
-                const badge = document.getElementById("sidebarOverdueBadge");
-                if (count > 0 && badge) {
+                if (count > 0) {
                     badge.textContent = count > 99 ? "99+" : count;
                     badge.classList.remove("hidden");
+                } else {
+                    badge.classList.add("hidden");
                 }
             } catch (e) {
-                // Silently fail — badge just won't show
+                // Leave the badge as it stands. The figure is unknown, not zero, so replacing it
+                // with a "0" state would assert something this request did not establish.
             }
-        }
+        };
         // Kick off after DOM ready
         if (document.readyState === "loading") {
-            document.addEventListener("DOMContentLoaded", initializeSidebarDebtBadge);
+            document.addEventListener("DOMContentLoaded", window.refreshSidebarDebtBadge);
         } else {
-            initializeSidebarDebtBadge();
+            window.refreshSidebarDebtBadge();
         }
     </script>
 </body>

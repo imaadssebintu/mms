@@ -1,31 +1,38 @@
-<div class="p-4 lg:p-6 space-y-6 animate-in fade-in duration-500">
+<div class="p-4 lg:p-6 space-y-6 animate-fade-in">
     <!-- Header Section -->
     <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 px-1">
         <div>
             <h2 class="text-lg font-black text-slate-900 tracking-tight uppercase flex items-center gap-2.5">
-                <span class="w-1 h-6 bg-gradient-to-b from-orange-500 to-amber-500 rounded-full"></span>
+                <span class="w-1 h-6 premium-gradient rounded-full"></span>
                 Receivables Ledger
             </h2>
             <div class="flex items-center gap-2 mt-0.5">
                 <span class="text-slate-400 text-[9px] font-bold uppercase tracking-wider">SYSTEM NODE:
                     DEBT_REPOSITORY</span>
                 <span class="w-1 h-1 rounded-full bg-slate-300"></span>
-                <span class="text-orange-600 text-[9px] font-bold uppercase tracking-wider">ACTIVE COLLECTIONS</span>
+                <span class="text-indigo-600 text-[9px] font-bold uppercase tracking-wider">ACTIVE COLLECTIONS</span>
             </div>
         </div>
-        <div class="flex items-center gap-2">
+        <!-- flex-wrap: at exactly the md boundary the search box plus both buttons were ~1px
+             wider than the row, which pushed "Add Debt" a sliver past the viewport edge with no
+             way to scroll to it. Wrapping is preferred over shrinking any control. -->
+        <div class="flex flex-wrap items-center justify-end gap-2 w-full md:w-auto">
             <div class="relative group w-full md:w-72">
                 <i
-                    class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] group-focus-within:text-orange-500 transition-colors"></i>
+                    class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-[10px] group-focus-within:text-indigo-500 transition-colors"></i>
+                <!-- Brand indigo, matching the accent rule and primary button on this page and the
+                     same control on every other page. The ring alpha is raised from 5% so the
+                     focused state is perceivable: the author outline is transparent, so the ring
+                     and border are the only cues a keyboard user gets. -->
                 <input type="text" id="debtSearchInput" placeholder="Search client name or plate..."
-                    class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 placeholder:text-slate-400 focus:border-orange-500 focus:ring-4 focus:ring-orange-500/5 transition-all outline-none shadow-sm">
+                    class="w-full pl-9 pr-4 py-2 bg-white border border-slate-200 rounded-xl text-[11px] font-bold text-slate-700 placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 transition-all outline-none shadow-sm">
             </div>
             <button onclick="sendOverdueStatements()" id="overdueStmtBtn" title="Email overdue statements as PDF"
-                class="px-3 py-2 bg-white border border-slate-200 text-slate-600 text-[9px] font-black uppercase tracking-widest rounded-xl hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 active:scale-95 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap">
+                class="px-3 py-2 bg-white border border-slate-200 text-slate-600 text-[9px] font-black uppercase tracking-widest rounded-xl hover:bg-indigo-50 hover:border-indigo-200 hover:text-indigo-600 active:scale-95 transition-all shadow-sm flex items-center gap-2 whitespace-nowrap">
                 <i class="fas fa-file-invoice text-[8px]"></i> <span class="hidden md:inline">Email Statements</span>
             </button>
             <button
-                onclick="openDebtModal()" class="px-4 py-2 bg-gradient-to-br from-orange-500 to-amber-600 text-white text-[9px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center gap-2 whitespace-nowrap">
+                onclick="openDebtModal()" class="px-4 py-2 premium-gradient text-white text-[9px] font-black uppercase tracking-widest rounded-xl hover:opacity-90 active:scale-95 transition-all shadow-md flex items-center gap-2 whitespace-nowrap">
                 <i class="fas fa-plus text-[8px]"></i> <span>Add Debt</span>
             </button>
         </div>
@@ -34,58 +41,60 @@
     <!-- Stats Bar -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-orange-50 text-orange-500 flex items-center justify-center text-sm"><i
+            <div class="w-9 h-9 shrink-0 rounded-xl bg-indigo-50 text-indigo-500 flex items-center justify-center text-sm"><i
                     class="fas fa-hand-holding-dollar"></i></div>
-            <div>
+            <div class="min-w-0">
                 <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-tight">Total Pending
                 </p>
-                <p class="text-xs font-black text-slate-900 leading-none" id="stat-pending-amount">--</p>
+                <p class="text-xs font-black text-slate-900 leading-none truncate" id="stat-pending-amount">--</p>
             </div>
         </div>
         <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center text-sm"><i
+            <div class="w-9 h-9 shrink-0 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center text-sm"><i
                     class="fas fa-clock"></i></div>
-            <div>
+            <div class="min-w-0">
                 <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-tight">Overdue</p>
-                <p class="text-xs font-black text-slate-900 leading-none" id="stat-overdue-count">--</p>
+                <p class="text-xs font-black text-slate-900 leading-none truncate" id="stat-overdue-count">--</p>
             </div>
         </div>
         <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-500 flex items-center justify-center text-sm"><i
+            <div class="w-9 h-9 shrink-0 rounded-xl bg-emerald-50 text-emerald-500 flex items-center justify-center text-sm"><i
                     class="fas fa-calendar-check"></i></div>
-            <div>
+            <div class="min-w-0">
                 <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-tight">Repayment Rate
                 </p>
-                <p class="text-xs font-black text-slate-900 leading-none" id="stat-repayment-rate">74.2%</p>
+                <p class="text-xs font-black text-slate-900 leading-none truncate" id="stat-repayment-rate">74.2%</p>
             </div>
         </div>
         <div class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-3">
-            <div class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-500 flex items-center justify-center text-sm"><i
+            <div class="w-9 h-9 shrink-0 rounded-xl bg-indigo-50 text-indigo-500 flex items-center justify-center text-sm"><i
                     class="fas fa-users-viewfinder"></i></div>
-            <div>
+            <div class="min-w-0">
                 <p class="text-[8px] font-black text-slate-400 uppercase tracking-widest leading-tight">Active Debtors
                 </p>
-                <p class="text-xs font-black text-slate-900 leading-none" id="stat-debtor-count">--</p>
+                <p class="text-xs font-black text-slate-900 leading-none truncate" id="stat-debtor-count">--</p>
             </div>
         </div>
     </div>
 
     <!-- Debts Table Section -->
     <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden min-h-[400px]">
-        <div class="overflow-x-auto">
+        <!-- table-scroll gives this scroller a visible horizontal scrollbar and pins the actions
+             column (actions-sticky) to its right edge: in the band where the sidebar docks but
+             the window is still narrow this table overflows by ~100px, which put the payment,
+             reminder, edit and delete controls out of reach with no visible scroll affordance. -->
+        <div class="overflow-x-auto table-scroll">
             <table class="w-full text-left border-collapse">
                 <thead>
                     <tr class="bg-white border-b border-slate-100">
-                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-32">Asset
-                            Reference</th>
+                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-32 whitespace-nowrap">Asset Reference</th>
                         <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest">Client
                             Identity / Contact</th>
                         <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-32">
                             Balance Due</th>
-                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-40">Status
-                            / Timeline</th>
+                        <th class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest w-48 whitespace-nowrap">Status / Timeline</th>
                         <th
-                            class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right w-24">
+                            class="px-5 py-3 text-[9px] font-black text-slate-400 uppercase tracking-widest text-right w-24 actions-sticky">
                             Actions</th>
                     </tr>
                 </thead>
@@ -94,25 +103,32 @@
                 </tbody>
             </table>
 
-            <!-- Skeleton Loading State -->
-            <div id="loadingIndicator" class="hidden py-6">
-                <div class="px-5 space-y-4">
-                    <div class="flex items-center gap-4 animate-pulse">
-                        <div class="h-4 bg-slate-50 rounded w-28"></div>
-                        <div class="h-4 bg-slate-50 rounded flex-1"></div>
-                        <div class="h-4 bg-slate-50 rounded w-24"></div>
-                        <div class="h-4 bg-slate-50 rounded w-32"></div>
-                    </div>
-                    <div class="flex items-center gap-4 animate-pulse opacity-60">
-                        <div class="h-4 bg-slate-50 rounded w-28"></div>
-                        <div class="h-4 bg-slate-50 rounded flex-1"></div>
-                        <div class="h-4 bg-slate-50 rounded w-24"></div>
-                        <div class="h-4 bg-slate-50 rounded w-32"></div>
-                    </div>
-                </div>
+            <!-- Shown while a LATER page is fetched; page 1 injects placeholder rows into
+                 the real tbody instead, so they inherit the real column widths. -->
+            <div id="loadingIndicator" class="hidden py-4 flex items-center justify-center gap-2">
+                <i class="fas fa-circle-notch fa-spin text-slate-300 text-[11px]"></i>
+                <span class="text-[9px] font-black text-slate-400 uppercase tracking-widest">Loading more</span>
             </div>
 
-            <div id="noDataMessage" class="hidden py-16 text-center">
+            <!-- Finding 49: a no-match search used to show the all-settled state, telling the
+                 operator every debt was cleared while six unsettled receivables existed. The
+                 filtered case is now its own state, names the term that produced it, and
+                 offers a way back. -->
+            <div id="noMatchMessage" class="hidden py-16 text-center animate-zoom-in">
+                <div
+                    class="w-14 h-14 bg-indigo-50 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-indigo-100">
+                    <i class="fas fa-magnifying-glass text-lg text-indigo-300"></i>
+                </div>
+                <h3 class="text-[11px] font-black text-slate-900 uppercase">No Matching Receivables</h3>
+                <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">No debt matches <span
+                        id="noMatchTerm" class="text-slate-600"></span></p>
+                <button onclick="clearDebtFilters()"
+                    class="mt-6 px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-[10px] font-black text-slate-600 uppercase tracking-widest hover:bg-slate-50 active:scale-95 transition-all">
+                    Clear Filter
+                </button>
+            </div>
+
+            <div id="noDataMessage" class="hidden py-16 text-center animate-zoom-in">
                 <div
                     class="w-14 h-14 bg-slate-50 rounded-2xl flex items-center justify-center mx-auto mb-4 border border-slate-100">
                     <i class="fas fa-hand-holding-heart text-lg text-slate-300"></i>
@@ -120,6 +136,28 @@
                 <h3 class="text-[11px] font-black text-slate-900 uppercase">Clear Receivables</h3>
                 <p class="text-[9px] font-bold text-slate-400 uppercase tracking-widest mt-1">All debts have been
                     successfully settled</p>
+            </div>
+
+            <!-- A failed load used to leave this page completely silent: the catch below wrote one
+                 line to the console, the skeleton rows were cleared, and what remained was an empty
+                 table with four "--" tiles. That is indistinguishable from a ledger in which every
+                 receivable has been settled - the state the panel above describes - so the operator
+                 had no way to tell "nothing is owed" from "the server is failing", and no way to
+                 retry short of reloading the page. This panel is the same anatomy, radii, type scale
+                 and rose error hue as the one the expenses ledger already uses, so the two pages
+                 report a failure the same way. -->
+            <div id="debtsErrorMessage" class="hidden py-16 text-center animate-zoom-in">
+                <div
+                    class="w-16 h-16 bg-rose-50 rounded-3xl flex items-center justify-center mx-auto mb-4 border border-rose-100 shadow-sm">
+                    <i class="fas fa-triangle-exclamation text-xl text-rose-400"></i>
+                </div>
+                <h3 class="text-sm font-black text-slate-900 uppercase tracking-widest">Could Not Load Receivables</h3>
+                <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-1">The receivables service
+                    did not respond correctly</p>
+                <button onclick="fetchDebts(true)"
+                    class="mt-6 px-5 py-2.5 bg-white border border-slate-200 rounded-xl text-[10px] font-black text-slate-600 uppercase tracking-widest hover:bg-slate-50 active:scale-95 transition-all">
+                    Retry
+                </button>
             </div>
 
             <div id="loadMoreTrigger" class="h-4"></div>
@@ -150,25 +188,37 @@
                     <div class="space-y-1">
                         <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Client</label>
                         <input type="text" id="debtClientDisplay" readonly placeholder="Select client"
-                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg bg-slate-50 text-slate-500 cursor-not-allowed">
+                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg bg-slate-50 text-slate-500 cursor-not-allowed focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                     </div>
                     <div class="space-y-1">
                         <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Vehicle</label>
                         <input type="text" id="debtCarDisplay" readonly placeholder="Select vehicle"
-                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg bg-slate-50 text-slate-500 cursor-not-allowed">
+                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg bg-slate-50 text-slate-500 cursor-not-allowed focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                     </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-4">
                     <div class="space-y-1">
                         <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Remaining Balance (UGX) *</label>
+                        <!-- remaining_balance is numeric(15,2), and this field is populated from
+                             stored balances that carry cents. Without a step the input defaults to
+                             step="1", so any fractional balance failed constraint validation and the
+                             form silently refused to submit; min="0" keeps a negative balance out. -->
                         <input type="number" name="remaining_balance" id="debtBalanceField" required placeholder="0"
-                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
+                            step="0.01" min="0"
+                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                     </div>
                     <div class="space-y-1">
                         <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Status</label>
                         <select name="status" id="debtStatusField"
-                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all bg-white">
+                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all bg-white">
+                            <!-- "active" is the status the database assigns by default and the one
+                                 every debt created by a vehicle sale carries. It was missing from
+                                 this list, so opening such a debt for editing left the select with
+                                 no option matched (value "", selectedIndex -1) and saving any other
+                                 field wrote an empty status over it - silently, and reported as
+                                 success. -->
+                            <option value="active">Active</option>
                             <option value="pending">Pending</option>
                             <option value="partial">Partial</option>
                             <option value="paid">Paid</option>
@@ -181,12 +231,12 @@
                     <div class="space-y-1">
                         <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Payment Deadline *</label>
                         <input type="date" name="payment_deadline" id="debtDeadlineField" required
-                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
+                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                     </div>
                     <div class="space-y-1">
                         <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Next Payment Date</label>
                         <input type="date" name="next_payment_date" id="debtNextPayField"
-                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:ring-2 focus:ring-slate-900/5 focus:border-slate-400 outline-none transition-all">
+                            class="w-full text-xs font-semibold px-3 py-2.5 border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                     </div>
                 </div>
 
@@ -212,8 +262,16 @@
                         class="flex-1 py-2.5 rounded-xl text-xs font-black text-slate-500 bg-slate-50 hover:bg-slate-100 uppercase transition-all">
                         Cancel
                     </button>
+                    <!-- The primary action of this modal is the same kind of action as "Finalize
+                         Transaction" on the expense ledger, "Finalize Registration" on the vehicles
+                         page and "Save Client" on the clients page, and all three of those carry the
+                         shell's .premium-gradient brand primitive. This one was painted flat
+                         slate-900, so the one page where money is committed to a receivable looked
+                         like it belonged to a different product, and it was also missing the
+                         active:scale-95 press feedback the other three give. Same primitive, same
+                         hover and press behaviour, nothing else changed. -->
                     <button type="submit" id="debtSubmitBtn"
-                        class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white bg-slate-900 hover:bg-slate-800 uppercase shadow-lg transition-all flex items-center justify-center gap-2">
+                        class="flex-[2] py-2.5 rounded-xl text-xs font-black text-white premium-gradient hover:opacity-90 uppercase shadow-lg transition-all active:scale-95 flex items-center justify-center gap-2">
                         <i class="fas fa-plus"></i>
                         <span id="debtSubmitText">Create Debt</span>
                     </button>
@@ -225,7 +283,7 @@
 
 <!-- Payment History Modal -->
 <div id="historyModal"
-    class="fixed inset-0 z-[200] hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 transition-all duration-300 opacity-0">
+    class="fixed inset-0 z-[110] hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 transition-all duration-300 opacity-0">
     <div class="bg-white w-full max-w-lg max-h-[90vh] rounded-2xl shadow-2xl transform scale-95 transition-all duration-300 overflow-hidden flex flex-col">
         <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/30 shrink-0">
             <div class="flex flex-col gap-0.5">
@@ -273,7 +331,7 @@
 
 <!-- Record Payment Modal -->
 <div id="paymentModal"
-    class="fixed inset-0 z-[200] hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 transition-all duration-300 opacity-0">
+    class="fixed inset-0 z-[110] hidden bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 transition-all duration-300 opacity-0">
     <div class="bg-white w-full max-w-md max-h-[90vh] rounded-2xl shadow-2xl transform scale-95 transition-all duration-300 overflow-hidden flex flex-col">
         <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/30 shrink-0">
             <div class="flex flex-col gap-0.5">
@@ -288,7 +346,7 @@
             <form id="paymentForm" class="space-y-5">
                 <input type="hidden" id="paymentDebtId">
 
-                <div class="p-5 bg-amber-50/50 rounded-2xl border border-amber-100 space-y-2">
+                <div class="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
                     <div class="flex items-center justify-between">
                         <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Remaining Balance</span>
                         <span id="paymentRemainingDisplay" class="text-xs font-black text-rose-600">Ush 0</span>
@@ -299,16 +357,26 @@
                     <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Payment Amount (UGX) *</label>
                     <div class="relative">
                         <span class="absolute left-3 top-1/2 -translate-y-1/2 text-[10px] font-black text-slate-400">Ush</span>
-                        <input type="number" id="paymentAmountInput" required min="1" placeholder="Enter amount"
-                            class="w-full pl-10 pr-3 py-2.5 text-xs font-semibold border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500/10 focus:border-emerald-400 outline-none transition-all">
+                        <!-- The balance column is numeric(15,2), so a receivable can legitimately
+                             carry cents, and this control has to be able to express them. With no
+                             step attribute the browser applies step="1" and refuses any value with a
+                             fraction: a balance of 12,500,000.50 could not be typed at all, and the
+                             native message pointed at the two nearest whole numbers, so the debt
+                             could never be cleared. min was 1 for the same reason and made a balance
+                             below one unit unpayable. max is set from the balance whenever the modal
+                             opens, so an overpayment is refused by the control rather than travelling
+                             to the server to be rejected there. -->
+                        <input type="number" id="paymentAmountInput" required min="0.01" step="0.01"
+                            placeholder="Enter amount"
+                            class="w-full pl-10 pr-3 py-2.5 text-xs font-semibold border border-slate-200 rounded-lg focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 outline-none transition-all">
                     </div>
                 </div>
 
                 <div class="flex flex-wrap gap-2">
-                    <button type="button" onclick="quickPay(25)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:border-slate-300 transition-all">25%</button>
-                    <button type="button" onclick="quickPay(50)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:border-slate-300 transition-all">50%</button>
-                    <button type="button" onclick="quickPay(75)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:border-slate-300 transition-all">75%</button>
-                    <button type="button" onclick="quickPay(100)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-emerald-200 text-emerald-600 hover:bg-emerald-50 hover:border-emerald-300 transition-all">100%</button>
+                    <button type="button" onclick="quickPay(25)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:border-slate-300 active:scale-95 transition-all">25%</button>
+                    <button type="button" onclick="quickPay(50)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:border-slate-300 active:scale-95 transition-all">50%</button>
+                    <button type="button" onclick="quickPay(75)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-slate-200 rounded-lg text-slate-500 hover:bg-slate-50 hover:border-slate-300 active:scale-95 transition-all">75%</button>
+                    <button type="button" onclick="quickPay(100)" class="px-3 py-1.5 text-[9px] font-black uppercase tracking-wider border border-emerald-200 rounded-lg text-emerald-600 hover:bg-emerald-50 hover:border-emerald-300 active:scale-95 transition-all">100%</button>
                 </div>
 
                 <div class="flex items-center gap-3 pt-2">
@@ -325,10 +393,13 @@
 </div>
 
 <!-- Toast Notification -->
-<div id="toast" class="fixed top-6 right-6 z-[200] hidden">
-    <div id="toastInner" class="px-5 py-3 rounded-xl shadow-2xl border flex items-center gap-3 min-w-[280px] overflow-hidden relative">
+<!-- The toast must sit above every modal on this page: at z-[200] a failure raised while a
+     modal was open was composited beneath the modal's own backdrop-blur scrim, leaving the
+     only feedback illegible. -->
+<div id="toast" class="fixed top-20 right-6 z-[10001] hidden">
+    <div id="toastInner" class="px-5 py-3 rounded-xl shadow-2xl border flex items-center gap-3 min-w-[280px] max-w-[min(90vw,26rem)] overflow-hidden relative">
         <i id="toastIcon" class="fas fa-check-circle text-sm shrink-0"></i>
-        <span id="toastMessage" class="text-[11px] font-black uppercase tracking-widest flex-1"></span>
+        <span id="toastMessage" class="text-[11px] font-black uppercase tracking-widest flex-1 break-words"></span>
         <div id="toastProgress" class="absolute bottom-0 left-0 h-0.5 bg-current opacity-30" style="width:100%"></div>
     </div>
 </div>
@@ -342,11 +413,132 @@
     let isEditMode = false;
     let isDeleteMode = false;
     let currentDebtId = null;
+    // Handle for the search debounce. It was used by the search listener without ever being
+    // declared, so every keystroke threw a ReferenceError and the ledger was never re-queried.
+    let debounceTimer;
+    // Every record rendered into the table, keyed by debt id. The edit and delete modals
+    // are only ever opened from a rendered row, and the list response already carries every
+    // field they display, so they prefill from here instead of re-requesting a single debt.
+    let loadedDebts = {};
+
+    // The client name and vehicle plate a receivable row displays are free text saved on other
+    // pages, and the row below is assembled as an HTML string and assigned through innerHTML, so
+    // a value holding <img src=x onerror=...> was parsed as markup instead of shown as text.
+    // Encode the five characters that can end an attribute or open a tag before concatenating
+    // stored text - the phone value additionally lands inside a tel: href, where an unencoded
+    // quote would end the attribute, and a name containing a quote would otherwise break out of
+    // the title attributes added for finding 47.
+    function escapeHtml(value) {
+        return String(value === null || value === undefined ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    // Placeholder rows live in the real tbody so they inherit the real column model. Each cell
+    // mirrors the SHAPE of the cell it stands in for - including the real number of action
+    // squares - because a table laid out with `table-layout: auto` collapses any column whose
+    // placeholder carries no intrinsic width.
+    const SKELETON_CELLS = [
+        '<div class="h-7 flex items-center"><div class="h-4 w-[88px] rounded bg-slate-100"></div></div>',
+        '<div class="h-7 flex flex-col justify-center gap-1"><div class="h-3 w-[160px] rounded bg-slate-100"></div><div class="h-2 w-[72px] rounded bg-slate-100"></div></div>',
+        '<div class="h-7 flex items-center"><div class="h-4 w-[88px] rounded bg-slate-100"></div></div>',
+        '<div class="h-7 flex items-center gap-2"><div class="h-[18px] w-[76px] rounded bg-slate-100"></div><div class="h-3 w-[64px] rounded bg-slate-100"></div></div>',
+        '<div class="h-7 flex items-center justify-end gap-2"><div class="w-7 h-7 rounded-lg bg-slate-100"></div><div class="w-7 h-7 rounded-lg bg-slate-100"></div><div class="w-7 h-7 rounded-lg bg-slate-100"></div><div class="w-7 h-7 rounded-lg bg-slate-100"></div><div class="w-7 h-7 rounded-lg bg-slate-100"></div></div>'
+    ];
+
+    function showSkeletonRows(tbody, columns, rows) {
+        clearSkeletonRows(tbody);
+        var html = '';
+        for (var r = 0; r < rows; r++) {
+            html += '<tr data-skeleton="1" class="animate-pulse' + (r ? ' opacity-60' : '') + '">';
+            for (var c = 0; c < columns; c++) {
+                html += '<td class="px-5 py-3' + (c === columns - 1 ? ' text-right' : '') + '">' + (SKELETON_CELLS[c] || SKELETON_CELLS[0]) + '</td>';
+            }
+            html += '</tr>';
+        }
+        tbody.insertAdjacentHTML('beforeend', html);
+    }
+
+    function clearSkeletonRows(tbody) {
+        tbody.querySelectorAll('tr[data-skeleton]').forEach(function (row) { row.remove(); });
+    }
+
+    // Findings 76/77/78: the open half schedules a requestAnimationFrame and the close half a
+    // 300ms timeout, and neither was tracked on any of this page's three modals. Reopening one
+    // mid-close let the stale timeout re-hide it, and closing one mid-open let the stale frame
+    // re-apply the open classes over the close - which is the orphaned `opacity-100` on a
+    // hidden modal that was reported here and on /clients.
+    function openModalShell(m) {
+        clearTimeout(m._closeTimer);
+        m._closeTimer = null;
+        m.classList.remove('hidden');
+        m.classList.remove('opacity-100');
+        var card = m.children[0];
+        card.classList.remove('scale-100', 'translate-y-0');
+        card.classList.add('scale-95', 'translate-y-4');
+        void card.offsetWidth;
+        cancelAnimationFrame(m._openRaf);
+        m._openRaf = requestAnimationFrame(function () {
+            m._openRaf = null;
+            m.classList.add('opacity-100');
+            card.classList.remove('scale-95', 'translate-y-4');
+            card.classList.add('scale-100', 'translate-y-0');
+        });
+    }
+
+    function closeModalShell(m) {
+        cancelAnimationFrame(m._openRaf);
+        m._openRaf = null;
+        m.classList.remove('opacity-100');
+        var card = m.children[0];
+        card.classList.remove('scale-100', 'translate-y-0');
+        card.classList.add('scale-95', 'translate-y-4');
+        clearTimeout(m._closeTimer);
+        m._closeTimer = setTimeout(function () {
+            m._closeTimer = null;
+            m.classList.add('hidden');
+        }, 300);
+    }
 
     const tableBody = document.getElementById('debtsTableBody');
     const loadingIndicator = document.getElementById('loadingIndicator');
     const loadMoreTrigger = document.getElementById('loadMoreTrigger');
     const noDataMessage = document.getElementById('noDataMessage');
+    const noMatchMessage = document.getElementById('noMatchMessage');
+    const debtsErrorMessage = document.getElementById('debtsErrorMessage');
+
+    // Money for display, honest about cents.
+    //
+    // Every figure on this page was formatted with maximumFractionDigits: 0, which ROUNDS rather
+    // than truncates, so a balance of 12,500,000.50 was shown as "Ush 12,500,001" - half a unit
+    // MORE than was owed - and 555.55 as "Ush 556". An operator who typed the figure the row
+    // showed was then refused for overpaying, with the true amount visible nowhere but the
+    // tooltip. Cents are rendered only when the figure actually has them, so the ordinary
+    // whole-unit case reads exactly as it did before and no column has to grow for it. The test
+    // is made on the rounded cent total, because the float read back from numeric(15,2) carries
+    // a representation error that a direct remainder check would trip over.
+    function formatMoney(value) {
+        var n = Number(value || 0);
+        var hasCents = Math.round(n * 100) % 100 !== 0;
+        return n.toLocaleString(undefined, hasCents
+            ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
+            : { maximumFractionDigits: 0 });
+    }
+
+    // Returns the three live tiles to their unknown state. They are written only from a
+    // successful page-1 response, so after a failure they kept whatever the last good load put
+    // there - or the literal "--" of a first load - beside an empty table, which reads as
+    // "there is nothing owed" rather than "this could not be read". The repayment-rate tile is
+    // a fixed presentational figure and is deliberately left alone.
+    function resetDebtStats() {
+        ['stat-debtor-count', 'stat-pending-amount', 'stat-overdue-count'].forEach(function(id) {
+            var el = document.getElementById(id);
+            if (el) { el.textContent = '--'; el.title = ''; }
+        });
+    }
     const searchInput = document.getElementById('debtSearchInput');
     const modal = document.getElementById('debtModal');
 
@@ -359,34 +551,79 @@
     async function fetchDebts(reset) {
         reset = reset || false;
         if (loading || (!hasMore && !reset)) return;
-        if (reset) { page = 1; hasMore = true; tableBody.innerHTML = ''; noDataMessage.classList.add('hidden'); }
+        if (reset) {
+            page = 1; hasMore = true; tableBody.innerHTML = '';
+            noDataMessage.classList.add('hidden');
+            noMatchMessage.classList.add('hidden');
+            debtsErrorMessage.classList.add('hidden');
+            loadedDebts = {};
+        }
 
         loading = true;
-        if (page === 1) loadingIndicator.classList.remove('hidden');
+        if (page === 1) { showSkeletonRows(tableBody, 5, 2); }
+        else { loadingIndicator.classList.remove('hidden'); }
 
         try {
-            const response = await fetch('/api/debts?page=' + page + '&search=' + encodeURIComponent(searchTerm) + (clientFilter ? '&client_id=' + clientFilter : ''));
+            // Build the query with URLSearchParams: clientFilter arrives already decoded from
+            // the page URL, so concatenating it raw let an encoded '&' or '=' inside it open
+            // extra outbound parameters.
+            const query = new URLSearchParams({ page: page, search: searchTerm });
+            if (clientFilter) query.set('client_id', clientFilter);
+            const response = await fetch('/api/debts?' + query.toString());
             if (!response.ok) throw new Error('Ledger Access Failed');
             const data = await response.json();
 
             if (page === 1 && data.total !== undefined) {
                 document.getElementById('stat-debtor-count').textContent = data.total;
-                const totalPending = data.debts ? data.debts.reduce(function(sum, d) { return sum + d.remaining_balance; }, 0) : 0;
-                document.getElementById('stat-pending-amount').textContent = 'Ush ' + totalPending.toLocaleString();
-                const overdueCount = data.debts ? data.debts.filter(function(d) { return new Date(d.payment_deadline) < new Date(); }).length : 0;
+                document.getElementById('stat-debtor-count').title = String(data.total);
+                const totalPending = data.debts ? data.debts.reduce(function(sum, d) {
+                    return sum + (d.status === 'paid' ? 0 : (d.remaining_balance || 0));
+                }, 0) : 0;
+                var pendingText = 'Ush ' + formatMoney(totalPending);
+                document.getElementById('stat-pending-amount').textContent = pendingText;
+                document.getElementById('stat-pending-amount').title = pendingText;
+                const overdueCount = data.debts ? data.debts.filter(function(d) {
+                    // A settled receivable is never overdue, whatever its deadline says. Counting
+                    // it made this tile contradict both the row pills and the sidebar badge on
+                    // screen at the same time.
+                    if (d.status === 'paid' || d.remaining_balance <= 0) return false;
+                    return new Date(d.payment_deadline) < new Date();
+                }).length : 0;
                 document.getElementById('stat-overdue-count').textContent = overdueCount;
+                document.getElementById('stat-overdue-count').title = String(overdueCount);
             }
+
+            clearSkeletonRows(tableBody);
 
             if (data.debts && data.debts.length > 0) {
                 data.debts.forEach(function(debt) {
+                    loadedDebts[debt.id] = debt;
                     const row = document.createElement('tr');
                     row.className = "group hover:bg-slate-50/80 transition-all duration-200 border-b border-slate-50 last:border-0";
 
                     const deadline = new Date(debt.payment_deadline);
                     const now = new Date();
                     const diffDays = Math.ceil((deadline - now) / (1000 * 60 * 60 * 24));
-                    const statusClass = diffDays < 0 ? "bg-rose-50 text-rose-600 border-rose-100" : diffDays <= 7 ? "bg-amber-50 text-amber-600 border-amber-100" : "bg-emerald-50 text-emerald-600 border-emerald-100";
-                    const statusText = diffDays < 0 ? Math.abs(diffDays) + 'd overdue' : diffDays + 'd left';
+                    // Finding 83: status is authoritative. A paid record is settled no matter
+                    // what its deadline says, so it must not be described as overdue while its
+                    // own action group shows the settled tick. Only an unsettled record is
+                    // measured against its deadline: past due is the error hue, due within a
+                    // week is the warning hue, and anything further out is the success hue.
+                    const isSettled = debt.status === 'paid' || debt.remaining_balance <= 0;
+                    const statusClass = isSettled
+                        ? "bg-emerald-50 text-emerald-600 border-emerald-100"
+                        : diffDays < 0 ? "bg-rose-50 text-rose-600 border-rose-100"
+                        : diffDays <= 7 ? "bg-amber-50 text-amber-600 border-amber-100"
+                        : "bg-emerald-50 text-emerald-600 border-emerald-100";
+                    const statusText = isSettled
+                        ? 'settled'
+                        : diffDays < 0 ? Math.abs(diffDays) + 'd overdue' : diffDays + 'd left';
+                    // Finding 83: a nil balance is not an amount owed, so it stops borrowing the
+                    // colour that means "this is outstanding".
+                    const balanceClass = isSettled ? 'text-emerald-600' : 'text-rose-600';
+                    const balanceText = isSettled && debt.remaining_balance <= 0
+                        ? 'Cleared'
+                        : 'Ush ' + formatMoney(debt.remaining_balance);
 
                     // Installment plan indicator
                     var planHtml = '';
@@ -396,44 +633,48 @@
 
                     row.innerHTML =
                         '<td class="px-5 py-3">' +
-                            '<span class="text-[10px] font-black text-slate-900 tracking-tight uppercase">' + (debt.car_number_plate || 'N/A') + '</span>' +
+                            '<span title="' + escapeHtml(debt.car_number_plate || 'N/A') + '" class="block text-[10px] font-black text-slate-900 tracking-tight uppercase truncate">' + escapeHtml(debt.car_number_plate || 'N/A') + '</span>' +
                             planHtml +
                         '</td>' +
                         '<td class="px-5 py-3">' +
-                            '<div class="flex flex-col">' +
-                                '<span class="text-[10px] font-black text-slate-700 uppercase tracking-wide truncate w-64">' + (debt.client_name || 'N/A') + '</span>' +
-                                '<a href="tel:' + (debt.client_phone || '') + '" class="text-[8px] font-bold text-indigo-500 hover:underline transition-colors">' + (debt.client_phone || 'N/A') + '</a>' +
+                            // Finding 52: `items-start` plus `w-fit` keeps the phone anchor the
+                            // width of its own text. As a block-level child of a flex column it
+                            // filled the whole 498px cell, so its focus ring drew a rectangle
+                            // around the client name above it as well as the link itself.
+                            '<div class="flex flex-col items-start min-w-0">' +
+                                '<span title="' + escapeHtml(debt.client_name || 'N/A') + '" class="block max-w-[10rem] lg:max-w-[16rem] xl:max-w-[24rem] text-[10px] font-black text-slate-700 uppercase tracking-wide truncate">' + escapeHtml(debt.client_name || 'N/A') + '</span>' +
+                                '<a href="tel:' + escapeHtml(debt.client_phone || '') + '" class="w-fit max-w-full truncate rounded text-[8px] font-bold text-indigo-500 hover:underline transition-colors">' + escapeHtml(debt.client_phone || 'N/A') + '</a>' +
                             '</div>' +
                         '</td>' +
                         '<td class="px-5 py-3">' +
-                            '<span class="text-[10px] font-black text-rose-600 tracking-tight">Ush ' + debt.remaining_balance.toLocaleString() + '</span>' +
+                            '<span title="Ush ' + escapeHtml(Number(debt.remaining_balance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })) + '" class="text-[10px] font-black tracking-tight whitespace-nowrap ' + balanceClass + '">' + balanceText + '</span>' +
                         '</td>' +
                         '<td class="px-5 py-3">' +
-                            '<div class="flex items-center gap-2">' +
-                                '<span class="px-2 py-0.5 rounded text-[8px] font-black uppercase tracking-tight border ' + statusClass + '">' + statusText + '</span>' +
-                                '<span class="text-[8px] font-black text-slate-300 uppercase tracking-widest">' + deadline.toLocaleDateString() + '</span>' +
+                            '<div class="flex flex-wrap items-center gap-x-2 gap-y-1">' +
+                                '<span class="inline-block whitespace-nowrap px-2 py-0.5 rounded-lg text-[8px] font-black uppercase tracking-tight border ' + statusClass + '">' + statusText + '</span>' +
+                                '<span class="whitespace-nowrap text-[8px] font-black text-slate-300 uppercase tracking-widest">' + deadline.toLocaleDateString() + '</span>' +
                             '</div>' +
                         '</td>' +
-                        '<td class="px-5 py-3 text-right">' +
+                        '<td class="px-5 py-3 text-right actions-sticky">' +
                             '<div class="flex justify-end gap-2 transition-all duration-300">' +
                                 (debt.status !== 'paid' ?
-                                    '<button onclick="openPaymentModal(\'' + debt.id + '\', ' + debt.remaining_balance + ')" class="w-7 h-7 flex items-center justify-center bg-white border border-emerald-200 text-emerald-500 hover:bg-emerald-50 hover:border-emerald-400 rounded-lg transition-all shadow-sm" title="Record Payment">' +
+                                    '<button onclick="openPaymentModal(\'' + debt.id + '\', ' + debt.remaining_balance + ')" class="w-7 h-7 flex items-center justify-center bg-white border border-emerald-200 text-emerald-500 hover:bg-emerald-50 hover:border-emerald-400 rounded-lg transition-all shadow-sm active:scale-95" title="Record Payment">' +
                                         '<i class="fas fa-hand-holding-dollar text-[9px]"></i>' +
                                     '</button>' :
                                     '<span class="w-7 h-7 flex items-center justify-center text-emerald-300" title="Fully Paid"><i class="fas fa-check-circle text-[9px]"></i></span>'
-                                ) +								'<button onclick="openHistoryModal(\'' + debt.id + '\')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-sky-600 hover:border-sky-500 rounded-lg transition-all shadow-sm" title="Payment History">' +
+                                ) +								'<button onclick="openHistoryModal(\'' + debt.id + '\')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-sky-600 hover:border-sky-500 rounded-lg transition-all shadow-sm active:scale-95" title="Payment History">' +
 								    '<i class="fas fa-clock-rotate-left text-[9px]"></i>' +
 								'</button>' +
 								(debt.client_email ?
-								    '<button onclick="sendReminder(\'' + debt.id + '\')" class="w-7 h-7 flex items-center justify-center bg-white border border-amber-200 text-amber-500 hover:bg-amber-50 hover:border-amber-400 rounded-lg transition-all shadow-sm" title="Send Reminder Email">' +
+								    '<button onclick="sendReminder(\'' + debt.id + '\', this)" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-500 rounded-lg transition-all shadow-sm active:scale-95" title="Send Reminder Email">' +
 								        '<i class="fas fa-envelope text-[9px]"></i>' +
 								    '</button>' :
 								    ''
 								) +
-								'<button onclick="editDebt(\'' + debt.id + '\')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-500 rounded-lg transition-all shadow-sm">' +
+								'<button onclick="editDebt(\'' + debt.id + '\')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-500 rounded-lg transition-all shadow-sm active:scale-95">' +
                                     '<i class="fas fa-edit text-[9px]"></i>' +
                                 '</button>' +
-                                '<button onclick="deleteDebt(\'' + debt.id + '\')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-500 rounded-lg transition-all shadow-sm">' +
+                                '<button onclick="deleteDebt(\'' + debt.id + '\')" class="w-7 h-7 flex items-center justify-center bg-white border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-500 rounded-lg transition-all shadow-sm active:scale-95">' +
                                     '<i class="fas fa-trash text-[9px]"></i>' +
                                 '</button>' +
                             '</div>' +
@@ -443,19 +684,61 @@
                 page++;
                 hasMore = data.has_more;
             } else if (page === 1) {
-                noDataMessage.classList.remove('hidden');
+                // Finding 49: distinguish "nothing matched this filter" from "every receivable
+                // is settled". Claiming the ledger was clear while six unsettled debts existed
+                // was actively misleading.
+                if (searchTerm || clientFilter) {
+                    document.getElementById('noMatchTerm').textContent = searchTerm
+                        ? '\u201c' + searchTerm + '\u201d'
+                        : 'the selected client';
+                    noMatchMessage.classList.remove('hidden');
+                } else {
+                    noDataMessage.classList.remove('hidden');
+                }
                 hasMore = false;
             } else {
                 hasMore = false;
             }
-        } catch (error) { console.error('Ledger Sync Critical Failure:', error); }
-        finally { loading = false; loadingIndicator.classList.add('hidden'); }
+        } catch (error) {
+            // Report the failure instead of only logging it. Three things have to happen for the
+            // page to be honest and recoverable: hasMore has to go false, or the
+            // IntersectionObserver at the foot of the table keeps firing fetchDebts against an
+            // endpoint that is already failing and issues the same doomed request repeatedly; the
+            // error panel has to replace the empty table, because an empty table on this page
+            // means "everything is settled"; and the tiles have to stop showing figures, since a
+            // stale or "--" total beside an empty table reads as fact.
+            console.error('Ledger Sync Critical Failure:', error);
+            hasMore = false;
+            if (page === 1) {
+                tableBody.innerHTML = '';
+                noDataMessage.classList.add('hidden');
+                noMatchMessage.classList.add('hidden');
+                resetDebtStats();
+                debtsErrorMessage.classList.remove('hidden');
+            }
+            showToast('Could not load receivables. Please retry.', 'error');
+        }
+        finally {
+            loading = false;
+            clearSkeletonRows(tableBody);
+            loadingIndicator.classList.add('hidden');
+        }
     }
 
     function openDebtModal() {
         isEditMode = false; isDeleteMode = false; currentDebtId = null;
         document.getElementById('debtForm').reset();
         document.getElementById('debtIdField').value = '';
+        // A hidden input's value assignment writes its content attribute, so form.reset()
+        // restores rather than clears it. Without these two lines a modal opened earlier for
+        // an existing debt would leave that debt's client and vehicle attached to this new
+        // record while the displayed boxes read empty.
+        document.getElementById('debtClientIdField').value = '';
+        document.getElementById('debtCarIdField').value = '';
+        document.getElementById('debtClientDisplay').value = '';
+        document.getElementById('debtClientDisplay').title = '';
+        document.getElementById('debtCarDisplay').value = '';
+        document.getElementById('debtCarDisplay').title = '';
         document.getElementById('deleteConfirmArea').classList.add('hidden');
         document.getElementById('debtModalTitle').textContent = 'New Debt Record';
         document.getElementById('debtModalSubtitle').textContent = 'Register a new receivable';
@@ -465,75 +748,104 @@
         for (var i = 0; i < fields.length; i++) fields[i].disabled = false;
         document.getElementById('debtSubmitBtn').classList.remove('hidden');
         document.getElementById('debtSubmitBtn').style.display = '';
-        modal.classList.remove('hidden');
-        requestAnimationFrame(function() { modal.classList.add('opacity-100'); modal.children[0].classList.remove('scale-95', 'translate-y-4'); modal.children[0].classList.add('scale-100', 'translate-y-0'); });
+        openModalShell(modal);
     }
 
     function closeDebtModal() {
-        modal.classList.remove('opacity-100');
-        modal.children[0].classList.remove('scale-100', 'translate-y-0');
-        modal.children[0].classList.add('scale-95', 'translate-y-4');
-        setTimeout(function() { modal.classList.add('hidden'); }, 300);
+        closeModalShell(modal);
     }
 
-    async function editDebt(id) {
-        try {
-            var res = await fetch('/api/debts/' + id);
-            if (!res.ok) throw new Error();
-            var debt = await res.json();
+    // A date arriving from the API can be absent, null or Go's zero timestamp
+    // ("0001-01-01T00:00:00Z"), and a blank date input yields ''. new Date() turns each of
+    // those into an Invalid Date whose toISOString() throws, which used to abort the modal
+    // prefill and the submit handler before either could report anything to the user.
+    function isUsableDate(value) {
+        if (!value) return false;
+        var parsed = new Date(value);
+        return !isNaN(parsed.getTime()) && parsed.getFullYear() > 1;
+    }
 
-            isEditMode = true; isDeleteMode = false; currentDebtId = id;
-            document.getElementById('debtIdField').value = debt.id;
-            document.getElementById('debtClientIdField').value = debt.client_id || '';
-            document.getElementById('debtCarIdField').value = debt.car_id || '';
-            document.getElementById('debtClientDisplay').value = debt.client_name || '';
-            document.getElementById('debtCarDisplay').value = debt.car_number_plate || '';
-            document.getElementById('debtBalanceField').value = debt.remaining_balance || 0;
-            document.getElementById('debtDeadlineField').value = new Date(debt.payment_deadline).toISOString().slice(0, 10);
-            document.getElementById('debtNextPayField').value = new Date(debt.next_payment_date).toISOString().slice(0, 10);
-            document.getElementById('debtStatusField').value = debt.status || 'pending';
+    function toDateInputValue(value) {
+        return isUsableDate(value) ? new Date(value).toISOString().slice(0, 10) : '';
+    }
 
-            document.getElementById('deleteConfirmArea').classList.add('hidden');
-            document.getElementById('debtModalTitle').textContent = 'Edit Debt';
-            document.getElementById('debtModalSubtitle').textContent = 'Modify receivable record';
-            document.getElementById('debtSubmitText').textContent = 'Save Changes';
-            document.getElementById('debtSubmitBtn').querySelector('i').className = 'fas fa-check';
-            var editFields = document.querySelectorAll('#debtForm input, #debtForm select, #debtForm textarea');
-            for (var i = 0; i < editFields.length; i++) editFields[i].disabled = false;
-            document.getElementById('debtSubmitBtn').classList.remove('hidden');
-            document.getElementById('debtSubmitBtn').style.display = '';
+    // Fill the shared modal from a record held in loadedDebts. Both the edit and the delete
+    // affordance previously re-requested GET /api/debts/:id, which resolves against a single
+    // row of the whole ledger and therefore answered 404 for every debt but one, leaving the
+    // modal unopenable. The list response already carries every field shown here.
+    function prefillDebtModal(debt) {
+        document.getElementById('debtIdField').value = debt.id;
+        document.getElementById('debtClientIdField').value = debt.client_id || '';
+        document.getElementById('debtCarIdField').value = debt.car_id || '';
+        // Finding 47: these are read-only <input> elements, so a value wider than the box is
+        // simply cut off - an input cannot show an ellipsis and has no text node to hover. The
+        // full value is therefore carried as a title.
+        var clientDisplay = document.getElementById('debtClientDisplay');
+        var carDisplay = document.getElementById('debtCarDisplay');
+        clientDisplay.value = debt.client_name || '';
+        clientDisplay.title = debt.client_name || '';
+        carDisplay.value = debt.car_number_plate || '';
+        carDisplay.title = debt.car_number_plate || '';
+        document.getElementById('debtBalanceField').value = debt.remaining_balance || 0;
+        document.getElementById('debtDeadlineField').value = toDateInputValue(debt.payment_deadline);
+        document.getElementById('debtNextPayField').value = toDateInputValue(debt.next_payment_date);
+        var statusField = document.getElementById('debtStatusField');
+        statusField.value = debt.status || 'pending';
+        // A stored status the option list does not carry leaves the select unmatched (value "",
+        // selectedIndex -1), and saving the record then wrote that empty string over a perfectly
+        // valid status without a word to the user. "active" has been added to the list because it
+        // is the database default; anything else still unknown falls back to a real option so an
+        // empty status can never be submitted.
+        if (!statusField.value) statusField.value = 'pending';
+    }
 
-            modal.classList.remove('hidden');
-            requestAnimationFrame(function() { modal.classList.add('opacity-100'); modal.children[0].classList.remove('scale-95', 'translate-y-4'); modal.children[0].classList.add('scale-100', 'translate-y-0'); });
-        } catch (err) { console.error(err); showToast('Failed to load debt data', 'error'); }
+    function revealDebtModal() {
+        openModalShell(modal);
+    }
+
+    function editDebt(id) {
+        var debt = loadedDebts[id];
+        if (!debt) { showToast('Reload the ledger and try again', 'error'); return; }
+
+        isEditMode = true; isDeleteMode = false; currentDebtId = id;
+        prefillDebtModal(debt);
+
+        document.getElementById('deleteConfirmArea').classList.add('hidden');
+        document.getElementById('debtModalTitle').textContent = 'Edit Debt';
+        document.getElementById('debtModalSubtitle').textContent = 'Modify receivable record';
+        document.getElementById('debtSubmitText').textContent = 'Save Changes';
+        document.getElementById('debtSubmitBtn').querySelector('i').className = 'fas fa-check';
+        var editFields = document.querySelectorAll('#debtForm input, #debtForm select, #debtForm textarea');
+        for (var i = 0; i < editFields.length; i++) editFields[i].disabled = false;
+        document.getElementById('debtSubmitBtn').classList.remove('hidden');
+        document.getElementById('debtSubmitBtn').style.display = '';
+
+        revealDebtModal();
     }
 
     function deleteDebt(id) {
-        currentDebtId = id; isDeleteMode = true;
-        fetch('/api/debts/' + id).then(function(r) { return r.json(); }).then(function(debt) {
-            document.getElementById('debtIdField').value = debt.id;
-            document.getElementById('debtClientIdField').value = debt.client_id || '';
-            document.getElementById('debtCarIdField').value = debt.car_id || '';
-            document.getElementById('debtClientDisplay').value = debt.client_name || '';
-            document.getElementById('debtCarDisplay').value = debt.car_number_plate || '';
-            document.getElementById('debtBalanceField').value = debt.remaining_balance || 0;
-            document.getElementById('debtDeadlineField').value = new Date(debt.payment_deadline).toISOString().slice(0, 10);
-            document.getElementById('debtNextPayField').value = new Date(debt.next_payment_date).toISOString().slice(0, 10);
-            document.getElementById('debtStatusField').value = debt.status || 'pending';
+        var debt = loadedDebts[id];
+        if (!debt) { showToast('Reload the ledger and try again', 'error'); return; }
 
-            document.getElementById('debtModalTitle').textContent = 'Delete Debt';
-            document.getElementById('debtModalSubtitle').textContent = 'Warning - irreversible action';
-            document.getElementById('debtSubmitText').textContent = 'Delete Debt';
-            document.getElementById('debtSubmitBtn').querySelector('i').className = 'fas fa-trash';
-            document.getElementById('debtSubmitBtn').classList.add('hidden');
-            document.getElementById('debtSubmitBtn').style.display = 'none';
-            var fields = document.querySelectorAll('#debtForm input, #debtForm select, #debtForm textarea');
-            for (var i = 0; i < fields.length; i++) fields[i].disabled = true;
-            document.getElementById('deleteConfirmArea').classList.remove('hidden');
+        // Finding 48: isEditMode was left set by any earlier edit, so cancelling this delete
+        // took the edit branch below and re-presented an "EDIT DEBT / SAVE CHANGES" modal armed
+        // against this record with all five controls still disabled - and because FormData
+        // omits disabled controls, saving from that state would have PUT an empty body and
+        // blanked the record. Two identically-labelled CANCELs also ended up 64px apart.
+        currentDebtId = id; isDeleteMode = true; isEditMode = false;
+        prefillDebtModal(debt);
 
-            modal.classList.remove('hidden');
-            requestAnimationFrame(function() { modal.classList.add('opacity-100'); modal.children[0].classList.remove('scale-95', 'translate-y-4'); modal.children[0].classList.add('scale-100', 'translate-y-0'); });
-        }).catch(function(err) { console.error(err); showToast('Failed to load debt data', 'error'); });
+        document.getElementById('debtModalTitle').textContent = 'Delete Debt';
+        document.getElementById('debtModalSubtitle').textContent = 'Warning - irreversible action';
+        document.getElementById('debtSubmitText').textContent = 'Delete Debt';
+        document.getElementById('debtSubmitBtn').querySelector('i').className = 'fas fa-trash';
+        document.getElementById('debtSubmitBtn').classList.add('hidden');
+        document.getElementById('debtSubmitBtn').style.display = 'none';
+        var fields = document.querySelectorAll('#debtForm input, #debtForm select, #debtForm textarea');
+        for (var i = 0; i < fields.length; i++) fields[i].disabled = true;
+        document.getElementById('deleteConfirmArea').classList.remove('hidden');
+
+        revealDebtModal();
     }
 
     // ---- Record Payment Modal ----
@@ -543,31 +855,46 @@
     let currentPaymentRemaining = 0;
 
     function openPaymentModal(debtId, remainingBalance) {
+        // Finding 80: only one overlay at a time. Both of these are opened from a row action
+        // while the debt form may still be open, and nothing closed it first - so two stacked
+        // scrims darkened the page twice over and hit-testing resolved into the top overlay,
+        // leaving the form underneath visible but unreachable.
+        closeOtherOverlays(paymentModal);
         currentPaymentDebtId = debtId;
         currentPaymentRemaining = remainingBalance;
         document.getElementById('paymentDebtId').value = debtId;
-        document.getElementById('paymentAmountInput').value = '';
-        document.getElementById('paymentRemainingDisplay').textContent = 'Ush ' + remainingBalance.toLocaleString();
+        var input = document.getElementById('paymentAmountInput');
+        input.value = '';
+        // Bound the control by the actual balance, so the amount that would overpay the
+        // receivable cannot be submitted at all. Rounded to a whole number of cents because that
+        // is the precision the column stores; an unrounded float here would set a max the step
+        // rule can never satisfy.
+        input.max = (Math.round(Number(remainingBalance || 0) * 100) / 100).toFixed(2);
+        // Show the cents. This read maximumFractionDigits: 0, so a balance of 12,500,000.50 was
+        // displayed as "Ush 12,500,001" - rounded UP, above the true figure - and the operator
+        // typing what they saw was refused for overpaying by half a unit with no way to discover
+        // the real amount. Fixing both places means the figure shown is the figure that settles.
+        document.getElementById('paymentRemainingDisplay').textContent = 'Ush ' + Number(remainingBalance || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-        paymentModal.classList.remove('hidden');
-        requestAnimationFrame(function() {
-            paymentModal.classList.add('opacity-100');
-            paymentModal.children[0].classList.remove('scale-95', 'translate-y-4');
-            paymentModal.children[0].classList.add('scale-100', 'translate-y-0');
-        });
+        openModalShell(paymentModal);
     }
 
     function closePaymentModal() {
-        paymentModal.classList.remove('opacity-100');
-        paymentModal.children[0].classList.remove('scale-100', 'translate-y-0');
-        paymentModal.children[0].classList.add('scale-95', 'translate-y-4');
-        setTimeout(function() { paymentModal.classList.add('hidden'); }, 300);
+        closeModalShell(paymentModal);
     }
 
+    // Fills the amount field with a share of the outstanding balance, computed to the cent.
+    //
+    // This used to be Math.floor(balance * percent / 100), which truncated to whole units: the
+    // 100% button - the one an operator uses to close a receivable - filled 12,500,000 for a
+    // balance of 12,500,000.50 and left half a unit owing, so the debt stayed "partial" no matter
+    // how many times it was pressed. Rounding to cents keeps every share expressible by the
+    // control's step, and 100% now yields exactly the stored balance, so the receivable settles.
     function quickPay(percent) {
-        var amount = Math.floor(currentPaymentRemaining * percent / 100);
-        if (amount <= 0) return;
-        document.getElementById('paymentAmountInput').value = amount;
+        var cents = Math.round(Number(currentPaymentRemaining || 0) * 100);
+        var shareCents = percent >= 100 ? cents : Math.round(cents * percent / 100);
+        if (shareCents <= 0) return;
+        document.getElementById('paymentAmountInput').value = (shareCents / 100).toFixed(2);
     }
 
     if (paymentForm) {
@@ -579,10 +906,22 @@
                 showToast('Please enter a valid payment amount', 'error');
                 return;
             }
-            if (amount > currentPaymentRemaining) {
+            // Compare in whole cents. Comparing the floats directly could reject the exact
+            // payment that settles the debt, because a decimal balance read back as a float
+            // carries a representation error - the very reason a fractional receivable could not
+            // be cleared - and it also let a sub-cent amount through to be silently rounded by
+            // the database. Both sides are rounded to the precision the column actually stores.
+            var amountCents = Math.round(amount * 100);
+            var remainingCents = Math.round(Number(currentPaymentRemaining || 0) * 100);
+            if (Math.abs(amount * 100 - amountCents) > 1e-9) {
+                showToast('Payment amount cannot be finer than one cent', 'error');
+                return;
+            }
+            if (amountCents > remainingCents) {
                 showToast('Payment amount exceeds remaining balance', 'error');
                 return;
             }
+            amount = amountCents / 100;
 
             var btn = document.getElementById('paymentSubmitBtn');
             var orig = btn.innerHTML;
@@ -597,18 +936,25 @@
                 });
 
                 if (res.ok) {
+                    // Restore the button on the success path too. Nothing else re-enables it -
+                    // the modal's own re-enable loop covers input/select/textarea, not buttons -
+                    // so recording one payment used to kill the control for the page's lifetime.
+                    btn.disabled = false;
+                    btn.innerHTML = orig;
                     closePaymentModal();
                     fetchDebts(true);
                     showToast('Payment recorded successfully', 'success');
                 } else {
-                    var errData = await res.json();
-                    showToast(errData.error || 'Payment failed', 'error');
-                    btn.disabled = false;
-                    btn.innerHTML = orig;
+                    showToast(await failureMessage(res, 'Payment failed'), 'error');
                 }
             } catch (err) {
                 console.error(err);
                 showToast('Failed to record payment', 'error');
+            } finally {
+                // Restore on every outcome, success included. Only the failure branches used to
+                // restore it, so after a payment was recorded the button stayed disabled behind
+                // "Processing Payment..." and a second payment - a different instalment on the
+                // same debt, say - issued no request, showed no error and simply did nothing.
                 btn.disabled = false;
                 btn.innerHTML = orig;
             }
@@ -626,10 +972,16 @@
             const res = await fetch('/api/debts/send-overdue-statements', { method: 'POST' });
             if (res.ok) {
                 const data = await res.json();
-                showToast(data.message || 'Statements sent successfully', 'success');
+                const message = data.message || 'Statements sent successfully';
+                // This endpoint answers 200 even when some or all statements failed, reporting it
+                // inside the message ("Sent 0 overdue statement(s) ... 1 error(s): ..."). Painting
+                // that in the emerald success style told the operator every statement had gone out
+                // when none had, so a message that carries errors - or that sent nothing at all -
+                // is shown as the failure it is.
+                const partialFailure = /error\(s\)/i.test(message) || /^Sent 0 /.test(message);
+                showToast(message, partialFailure ? 'error' : 'success');
             } else {
-                const errData = await res.json();
-                showToast(errData.error || 'Failed to send statements', 'error');
+                showToast(await failureMessage(res, 'Failed to send statements'), 'error');
             }
         } catch (err) {
             console.error(err);
@@ -641,8 +993,25 @@
     }
 
     // ---- Send Reminder ----
-    async function sendReminder(debtId) {
+    // Sending a reminder goes out over SMTP and can take tens of seconds. The row button used to
+    // stay enabled and unchanged for the whole of it, so nothing on screen said the request was
+    // running and every further click sent another real e-mail to the client. The button is now
+    // locked and shows a spinner until the request settles, and the lock is keyed by debt so
+    // reminders for different debts remain independent.
+    var remindersInFlight = {};
+
+    async function sendReminder(debtId, btn) {
+        if (remindersInFlight[debtId]) return;
         if (!confirm('Send a reminder email for this debt?')) return;
+
+        remindersInFlight[debtId] = true;
+        var orig = btn ? btn.innerHTML : '';
+        if (btn) {
+            btn.disabled = true;
+            btn.classList.add('opacity-60', 'cursor-not-allowed');
+            btn.innerHTML = '<i class="fas fa-circle-notch fa-spin text-[9px]"></i>';
+            btn.title = 'Sending reminder...';
+        }
 
         try {
             var res = await fetch('/api/debts/' + debtId + '/send-reminder', { method: 'POST' });
@@ -650,26 +1019,37 @@
                 var data = await res.json();
                 showToast(data.message || 'Reminder sent successfully', 'success');
             } else {
-                var errData = await res.json();
-                showToast(errData.error || 'Failed to send reminder', 'error');
+                showToast(await failureMessage(res, 'Failed to send reminder'), 'error');
             }
         } catch (err) {
             console.error(err);
             showToast('Failed to send reminder', 'error');
+        } finally {
+            delete remindersInFlight[debtId];
+            if (btn) {
+                btn.disabled = false;
+                btn.classList.remove('opacity-60', 'cursor-not-allowed');
+                btn.innerHTML = orig;
+                btn.title = 'Send Reminder Email';
+            }
         }
     }
 
     // ---- Payment History Modal ----
     const historyModal = document.getElementById('historyModal');
 
+    // Finding 80: exactly one full-screen overlay may be visible. Anything already open is
+    // closed before the incoming one is revealed.
+    function closeOtherOverlays(keep) {
+        [modal, paymentModal, historyModal].forEach(function (m) {
+            if (m && m !== keep && !m.classList.contains('hidden')) { closeModalShell(m); }
+        });
+    }
+
     function openHistoryModal(debtId) {
         if (!historyModal) return;
-        historyModal.classList.remove('hidden');
-        requestAnimationFrame(function() {
-            historyModal.classList.add('opacity-100');
-            historyModal.children[0].classList.remove('scale-95', 'translate-y-4');
-            historyModal.children[0].classList.add('scale-100', 'translate-y-0');
-        });
+        closeOtherOverlays(historyModal);
+        openModalShell(historyModal);
 
         // Load payment history
         loadPaymentHistory(debtId);
@@ -677,10 +1057,7 @@
 
     function closeHistoryModal() {
         if (!historyModal) return;
-        historyModal.classList.remove('opacity-100');
-        historyModal.children[0].classList.remove('scale-100', 'translate-y-0');
-        historyModal.children[0].classList.add('scale-95', 'translate-y-4');
-        setTimeout(function() { historyModal.classList.add('hidden'); }, 300);
+        closeModalShell(historyModal);
     }
 
     async function loadPaymentHistory(debtId) {
@@ -701,7 +1078,7 @@
 
                 var list = document.getElementById('historyList');
                 var totalPaid = data.payments.reduce(function(sum, p) { return sum + p.amount; }, 0);
-                document.getElementById('historyTotalCount').textContent = 'Ush ' + totalPaid.toLocaleString() + ' (' + data.total + ' payment' + (data.total !== 1 ? 's' : '') + ')';
+                document.getElementById('historyTotalCount').textContent = 'Ush ' + formatMoney(totalPaid) + ' (' + data.total + ' payment' + (data.total !== 1 ? 's' : '') + ')';
 
                 data.payments.forEach(function(payment) {
                     var date = new Date(payment.date);
@@ -717,7 +1094,7 @@
                                 '<i class="fas fa-arrow-down"></i>' +
                             '</div>' +
                             '<div class="flex flex-col">' +
-                                '<span class="text-[11px] font-black text-slate-900">Ush ' + payment.amount.toLocaleString() + '</span>' +
+                                '<span class="text-[11px] font-black text-slate-900">Ush ' + formatMoney(payment.amount) + '</span>' +
                                 '<span class="text-[8px] font-bold text-slate-400 uppercase tracking-wider">' + formattedDate + ' at ' + formattedTime + '</span>' +
                             '</div>' +
                         '</div>' +
@@ -736,14 +1113,22 @@
 
     function cancelDelete() {
         isDeleteMode = false;
+        // Finding 48: the delete presentation is undone for BOTH exits, above the edit-mode
+        // branch and never inside it. On the closing path the strip used to stay visible and
+        // the submit button hidden, which the next open then inherited, and every control was
+        // left disabled - the state that makes a later save send an empty body.
+        var submitBtn = document.getElementById('debtSubmitBtn');
+        document.getElementById('deleteConfirmArea').classList.add('hidden');
+        submitBtn.classList.remove('hidden');
+        submitBtn.style.display = '';
+        submitBtn.disabled = false;
+        var fields = document.querySelectorAll('#debtForm input, #debtForm select, #debtForm textarea');
+        for (var i = 0; i < fields.length; i++) fields[i].disabled = false;
         if (isEditMode) {
-            document.getElementById('deleteConfirmArea').classList.add('hidden');
-            document.getElementById('debtSubmitBtn').classList.remove('hidden');
-            document.getElementById('debtSubmitBtn').style.display = '';
             document.getElementById('debtModalTitle').textContent = 'Edit Debt';
             document.getElementById('debtModalSubtitle').textContent = 'Modify receivable record';
             document.getElementById('debtSubmitText').textContent = 'Save Changes';
-            document.getElementById('debtSubmitBtn').querySelector('i').className = 'fas fa-check';
+            submitBtn.querySelector('i').className = 'fas fa-check';
         } else { closeDebtModal(); }
     }
 
@@ -764,8 +1149,27 @@
         var data = Object.fromEntries(fd.entries());
         delete data.id;
         data.remaining_balance = parseFloat(data.remaining_balance) || 0;
+
+        // The deadline is required by the markup; the next payment date is optional. Both
+        // were converted unconditionally, so an empty optional date threw a RangeError here
+        // — before the button state was even touched — and the click did nothing at all.
+        if (!isUsableDate(data.payment_deadline)) {
+            showToast('Enter a valid payment deadline', 'error');
+            return;
+        }
         data.payment_deadline = new Date(data.payment_deadline).toISOString();
-        data.next_payment_date = new Date(data.next_payment_date).toISOString();
+        data.next_payment_date = isUsableDate(data.next_payment_date)
+            ? new Date(data.next_payment_date).toISOString()
+            : data.payment_deadline;
+
+        // A receivable belongs to a client and a vehicle, and both are recorded when a sale
+        // is completed on the Vehicles page. This form carries them as read-only values, so
+        // when they are absent the record cannot be created and the request would fail in
+        // the database rather than here.
+        if (!isEditMode && (!data.client_id || !data.car_id)) {
+            showToast('Record a receivable from a vehicle sale — no client or vehicle is attached', 'error');
+            return;
+        }
 
         var btn = document.getElementById('debtSubmitBtn');
         var orig = btn.innerHTML;
@@ -778,10 +1182,39 @@
             } else {
                 res = await fetch('/api/debts/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
             }
-            if (res.ok) { closeDebtModal(); fetchDebts(true); showToast(isEditMode ? 'Debt updated' : 'Debt created', 'success'); e.target.reset(); }
-            else { var errData = await res.json(); showToast(errData.error || 'Failed', 'error'); btn.disabled = false; btn.innerHTML = orig; }
+            // The button must be restored on the success path too: it is shared by the
+            // create, edit and delete modes, and leaving it as the spinner markup removes
+            // the #debtSubmitText node that the next open of this modal writes to.
+            if (res.ok) { closeDebtModal(); fetchDebts(true); showToast(isEditMode ? 'Debt updated' : 'Debt created', 'success'); e.target.reset(); btn.disabled = false; btn.innerHTML = orig; }
+            else { showToast(await failureMessage(res, 'Failed'), 'error'); btn.disabled = false; btn.innerHTML = orig; }
         } catch (err) { console.error(err); showToast('Failed', 'error'); btn.disabled = false; btn.innerHTML = orig; }
     });
+
+    // Text for a failed request. Only 4xx bodies carry curated, user-facing messages
+    // ("Payment amount exceeds the remaining balance"); a 5xx body reports the caller's
+    // fallback instead, because a server fault has nothing the operator can act on. The
+    // endpoints no longer put driver or Go error text in any response - that detail now goes
+    // to the server log alone - so this branch is defence in depth rather than the only thing
+    // keeping internals off the screen. The body is parsed defensively because a gateway
+    // failure answers with HTML, not JSON.
+    async function failureMessage(res, fallback) {
+        if (res.status >= 500) return fallback;
+        var data = await res.json().catch(function() { return {}; });
+        return data.error || fallback;
+    }
+
+    // Finding 49: the way back from a filter that matched nothing. Clears both the typed
+    // term and any client_id arriving from the URL, and drops the parameter from the address
+    // bar so a reload does not silently re-apply it.
+    function clearDebtFilters() {
+        searchTerm = '';
+        clientFilter = '';
+        if (searchInput) searchInput.value = '';
+        if (window.history && window.history.replaceState) {
+            window.history.replaceState({}, '', window.location.pathname);
+        }
+        fetchDebts(true);
+    }
 
     function showToast(msg, type) {
         var t = document.getElementById('toast');
@@ -790,8 +1223,26 @@
         var tm = document.getElementById('toastMessage');
         var tp = document.getElementById('toastProgress');
 
+        // Findings 73/75: read the live state BEFORE the className rebuild below erases it.
+        // Deriving "a toast is already resting on screen" afterwards made the toast-exit test
+        // dead code, so a toast raised while another rested replayed the entry animation and
+        // threw the visible panel back off-screen before sliding it in again. Both timers
+        // belong to the outgoing toast and both have to be cleared - the untracked inner one
+        // was still pending after a handover and re-hid the incoming toast 300ms later.
+        var wasHidden = t.classList.contains('hidden');
+        var wasExiting = ti.classList.contains('toast-exit');
+        var atRest = !wasHidden && !wasExiting;
+
+        clearTimeout(t._hideTimeout);
+        clearTimeout(t._exitTimeout);
+        t._hideTimeout = null;
+        t._exitTimeout = null;
+
         tm.textContent = msg;
-        ti.className = 'px-5 py-3 rounded-xl shadow-2xl border flex items-center gap-3 min-w-[280px] overflow-hidden relative';
+        // max-w keeps a long server-supplied message (the statement summary can name a failing
+        // client and its error) inside the viewport instead of running off the right edge; the
+        // message span wraps within it.
+        ti.className = 'px-5 py-3 rounded-xl shadow-2xl border flex items-center gap-3 min-w-[280px] max-w-[min(90vw,26rem)] overflow-hidden relative';
         if (type === 'success') {
             ti.className += ' bg-emerald-50 border-emerald-200 text-emerald-700';
             ic.className = 'fas fa-check-circle text-emerald-500 text-sm shrink-0';
@@ -808,14 +1259,15 @@
         void tp.offsetWidth;
         void ti.offsetWidth;
 
-        ti.classList.add('toast-enter');
+        if (!atRest) { ti.classList.add('toast-enter'); }
         tp.classList.add('toast-progress');
 
-        clearTimeout(t._hideTimeout);
         t._hideTimeout = setTimeout(function() {
+            t._hideTimeout = null;
             ti.classList.remove('toast-enter');
             ti.classList.add('toast-exit');
-            setTimeout(function() {
+            t._exitTimeout = setTimeout(function() {
+                t._exitTimeout = null;
                 t.classList.add('hidden');
                 tp.classList.remove('toast-progress');
             }, 300);
